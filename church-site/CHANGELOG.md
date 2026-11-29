@@ -3,6 +3,10 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v1.7 — 2026-11-29
+- Campaign email assets: `email/assets/` is now published to `assets.rockstarinfo.com/church/email/` on every build, so emails can load images from a public URL.
+- Added `email/prayer-night-footer.html`, a 600px email footer banner for Ladies Prayer Night (table layout, inline styles, stacks on phones) for the GoHighLevel email builder. Uses `email/assets/church-logo-white.png`.
+
 ## v1.6 — 2026-11-29
 - Site wide scrolling banner above the header on every page, driven by `banner` in `site.config.json` (text, link, `endsAt`). Delete that entry and rebuild to take it down. The hosted loader also hides it on its own once `endsAt` passes.
 - Banner live now: "Ladies Prayer Night: Register Here", linking to the event registration page, ending 2026-12-30 7 AM Central.
