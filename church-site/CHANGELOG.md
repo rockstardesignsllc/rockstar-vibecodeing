@@ -3,6 +3,10 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v1.6 — 2026-11-29
+- Site wide scrolling banner above the header on every page, driven by `banner` in `site.config.json` (text, link, `endsAt`). Delete that entry and rebuild to take it down. The hosted loader also hides it on its own once `endsAt` passes.
+- Banner live now: "Ladies Prayer Night: Register Here", linking to the event registration page, ending 2026-12-30 7 AM Central.
+
 ## v1.5 — 2026-11-25
 - Home page: updated the weekly message video.
 
