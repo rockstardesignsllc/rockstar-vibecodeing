@@ -91,6 +91,32 @@ def header():
 </header>'''
 
 
+def banner():
+    """Optional site-wide scrolling banner above the header, driven by "banner" in site.config.json.
+
+    Remove the "banner" entry (or set it to null) to take it down. "endsAt" (ISO 8601) also hides it
+    automatically in the hosted loader once that moment passes.
+    """
+    b = CONFIG.get("banner")
+    if not b:
+        return ""
+    def item(repeat):
+        hidden = ' aria-hidden="true"' if repeat else ""
+        tab = ' tabindex="-1"' if repeat else ""
+        return (
+            f'    <span class="alert-banner__item"{hidden}><a href="{b["href"]}"{tab}>{b["text"]}</a>'
+            '<span class="alert-banner__sep" aria-hidden="true">•</span></span>'
+        )
+
+    copies = "\n".join(item(i > 0) for i in range(16))
+    return f'''<!-- SITE BANNER (site.config.json "banner") -->
+<div class="alert-banner alert-banner--scroll" id="lcg-banner" role="region" aria-label="Announcement">
+  <div class="alert-banner__track">
+{copies}
+  </div>
+</div>'''
+
+
 def footer_link(item):
     ext = ' target="_blank" rel="noopener"' if item.get("external") else ""
     return f'            <a href="{item["href"]}"{ext}>{item["label"]}</a>'
@@ -334,16 +360,23 @@ def stamp_comment(meta):
 def build_page(meta):
     """Full standalone page (dist/) — paste-the-whole-thing fallback / backup."""
     prepend, body = read_body(meta)
-    parts = [stamp_comment(meta), prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta), "", schema_block(meta), "", scripts(meta)]
+    parts = [stamp_comment(meta), banner(), prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta), "", schema_block(meta), "", scripts(meta)]
     return fill("\n".join(p for p in parts if p != "") + "\n")
 
 
 def visible_html(meta):
     """Markup only (no <script> tags) — what the hosted loader injects."""
     prepend, body = read_body(meta)
-    parts = [prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta)]
+    parts = [banner(), prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta)]
     html = fill("\n".join(p for p in parts if p != ""))
     return re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.S)
+
+
+def banner_expiry():
+    b = CONFIG.get("banner")
+    if not b or not b.get("endsAt"):
+        return ""
+    return f"  if(Date.now()>=Date.parse({json.dumps(b['endsAt'])})){{var bn=document.getElementById('lcg-banner');if(bn){{bn.remove();}}}}\n"
 
 
 def build_loader(meta):
@@ -356,6 +389,7 @@ def build_loader(meta):
         f"  var A='{ASSETS_BASE}';\n"
         "  var mount=document.getElementById('lcg-app'); if(!mount){return;}\n"
         "  mount.innerHTML=" + json.dumps(visible_html(meta)) + ";\n"
+        + banner_expiry() +
         "  // Stylesheet goes INSIDE the mount (body), not <head>: GoHighLevel manages\n"
         "  // and rewrites <head>, which drops a link injected there; body content persists.\n"
         f"  if(!document.getElementById('lcg-css')){{var l=document.createElement('link');l.id='lcg-css';l.rel='stylesheet';l.href=A+'/styles.css?v={CONFIG['version']}';mount.insertBefore(l,mount.firstChild);}}\n"
