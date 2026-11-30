@@ -1,5 +1,11 @@
 # Rockstar AI Audit changelog
 
+## v1.23: New client onboarding with an Approve button
+- Every 10 minutes a cron trigger reads the Auto signup form (Dealer Enrollment AI) in Rockstar Designs. Each new dealership is kept in the new `OnboardDesk` Durable Object (migration v5) and Mat gets an email with a "Review and approve" link.
+- The review page (`pages/onboard-review.html` v1.0, at `/coach/setup/onboard/<id>`, behind the existing Cloudflare Access) shows the form answers, lets Mat fix the name and address, pick the snapshot (remembered per product line) and tick which logins to create. Staff come from the Dealership Staff Enrollment form, matched by dealership name; GM, owner and similar titles default to admin.
+- Approve creates the sub-account from the snapshot with the agency token (`GHL_AGENCY_TOKEN` secret, `GHL_COMPANY_ID` var), creates each login with a random password (users set their own with "Forgot password"), tags the client contact `sub-account created`, adds a note and emails Mat a summary with the manual next steps (phone number, A2P 10DLC, domain, lead routing). A same-name sub-account blocks approval unless "Create it anyway" is ticked. Pressing Approve again after a failure never makes the sub-account or a user twice.
+- Nothing is created without Mat's click. Powersports is added later as another entry in `onboard/products.ts`.
+
 ## v1.22: Practice calls HighLevel's call list misses; Rex stays the customer
 - HighLevel's message export leaves some conversations out entirely, so a practice call on Rex's line (2026-11-23, from a tester who said "Jones Ford") was never seen, never scored and never emailed. Each check now also reads the newest conversations: any conversation whose last call in the past day has no match in the export has its calls read directly. The test box finds such calls too.
 - Practice scoring: a step Rex did in the Rep's place (when Rex slipped out of the customer role) is not applicable, neither credit nor a miss.

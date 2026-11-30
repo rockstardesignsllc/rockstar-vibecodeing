@@ -1,0 +1,177 @@
+/** Turns HighLevel form submissions into signups and staff members. */
+import type { ProductForms } from './products';
+
+export interface Person {
+	first: string;
+	last: string;
+	email: string;
+	phone: string;
+}
+
+export interface StaffMember extends Person {
+	submission_id: string;
+	title: string;
+	schedule: string;
+	submitted_at: string;
+}
+
+export interface Address {
+	address: string;
+	city: string;
+	state: string;
+	postal_code: string;
+	country: string;
+}
+
+export type SignupStatus = 'pending' | 'creating' | 'created' | 'failed' | 'dismissed';
+
+export interface CreatedUser {
+	email: string;
+	name: string;
+	role: 'admin' | 'user';
+	id?: string;
+	error?: string;
+}
+
+export interface Signup {
+	id: string;
+	product: string;
+	token: string;
+	submitted_at: string;
+	contact_id: string;
+	dealership: string;
+	legal_name: string;
+	registration_type: string;
+	ein: string;
+	address_raw: string;
+	address: Address;
+	dealer_phone: string;
+	dealer_email: string;
+	website: string;
+	inventory_page: string;
+	hours: string;
+	crm_email: string;
+	lead_providers: string[];
+	timezone: string;
+	main: Person;
+	billing: { name: string; phone: string; email: string };
+	pdf_url: string;
+	status: SignupStatus;
+	notified?: boolean;
+	location_id?: string;
+	location_name?: string;
+	users?: CreatedUser[];
+	approved_at?: string;
+	last_error?: string;
+}
+
+/** One submission as HighLevel's form submissions list returns it. */
+export interface Submission {
+	id: string;
+	contactId?: string;
+	createdAt?: string;
+	name?: string;
+	email?: string;
+	pdfUrl?: string;
+	others?: Record<string, unknown>;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const str = (value: unknown): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '');
+
+export const isSubmission = (value: unknown): value is Submission => isRecord(value) && typeof value.id === 'string';
+
+/** A US number as +1XXXXXXXXXX, an international one as + and its digits, else the text as given. */
+export function normalPhone(raw: string): string {
+	const digits = raw.replace(/\D/g, '');
+	if (digits.length === 10) return `+1${digits}`;
+	if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
+	if (raw.trim().startsWith('+') && digits.length >= 8 && digits.length <= 15) return `+${digits}`;
+	return raw.trim();
+}
+
+export function normalWebsite(raw: string): string {
+	const site = raw.trim();
+	if (!site) return '';
+	return /^https?:\/\//i.test(site) ? site : `https://${site}`;
+}
+
+/** Dealership names compared loosely, so "Jay Hodge Ford" and "jay hodge ford " match. */
+export const nameKey = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+const US_STATES =
+	'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC';
+const STATE = new RegExp(`\\b(${US_STATES.split(' ').join('|')})\\b\\.?\\s*(\\d{5}(?:-\\d{4})?)?\\s*$`, 'i');
+
+/**
+ * Best effort split of a one-line US address ("948 AR-287, Morrilton, AR 72110"). Whatever can't be split stays in
+ * the street line, and the review page lets Mat fix it before anything is created.
+ */
+export function splitAddress(raw: string): Address {
+	const text = raw.replace(/\s*\n\s*/g, ', ').replace(/\s+/g, ' ').trim().replace(/,?\s*(USA|United States)\.?$/i, '');
+	const empty: Address = { address: text, city: '', state: '', postal_code: '', country: 'US' };
+	const match = STATE.exec(text);
+	if (!match || match.index === 0) return empty;
+	const before = text.slice(0, match.index).replace(/,\s*$/, '');
+	const parts = before.split(',').map(p => p.trim()).filter(Boolean);
+	if (parts.length < 2) return empty;
+	const city = parts.pop() ?? '';
+	return { address: parts.join(', '), city, state: (match[1] ?? '').toUpperCase(), postal_code: match[2] ?? '', country: 'US' };
+}
+
+const providers = (value: unknown): string[] => (isRecord(value) ? Object.values(value).map(str).filter(Boolean) : []);
+
+/** "America/Chicago (GMT-06:00)" becomes "America/Chicago". */
+const timezone = (value: unknown): string => str(value).split(' ')[0] ?? '';
+
+export function readSignup(product: ProductForms, sub: Submission, token: string): Signup {
+	const o = sub.others ?? {};
+	const f = product.fields;
+	const get = (id: string): string => str(o[id]);
+	const addressRaw = get(f.address);
+	return {
+		id: sub.id,
+		product: product.key,
+		token,
+		submitted_at: sub.createdAt ?? new Date().toISOString(),
+		contact_id: sub.contactId ?? '',
+		dealership: get(f.dealership_name) || str(sub.name),
+		legal_name: get(f.legal_name),
+		registration_type: get(f.registration_type),
+		ein: get(f.ein),
+		address_raw: addressRaw,
+		address: splitAddress(addressRaw),
+		dealer_phone: normalPhone(get(f.dealer_phone)),
+		dealer_email: get(f.dealer_email).toLowerCase(),
+		website: normalWebsite(get(f.website)),
+		inventory_page: get(f.inventory_page),
+		hours: get(f.hours),
+		crm_email: get(f.crm_email),
+		lead_providers: providers(o[f.lead_providers]),
+		timezone: timezone(o.Timezone),
+		main: {
+			first: str(o.first_name),
+			last: str(o.last_name),
+			email: (str(o.email) || str(sub.email)).toLowerCase(),
+			phone: normalPhone(str(o.phone))
+		},
+		billing: { name: get(f.billing_name), phone: normalPhone(get(f.billing_phone)), email: get(f.billing_email).toLowerCase() },
+		pdf_url: sub.pdfUrl ?? '',
+		status: 'pending'
+	};
+}
+
+export function readStaff(product: ProductForms, sub: Submission): StaffMember & { dealership: string } {
+	const o = sub.others ?? {};
+	return {
+		submission_id: sub.id,
+		dealership: str(o[product.fields.dealership_name]),
+		first: str(o.first_name),
+		last: str(o.last_name),
+		email: (str(o.email) || str(sub.email)).toLowerCase(),
+		phone: normalPhone(str(o.phone)),
+		title: str(o[product.fields.staff_title]),
+		schedule: str(o[product.fields.staff_schedule]),
+		submitted_at: sub.createdAt ?? ''
+	};
+}

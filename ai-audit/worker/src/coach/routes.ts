@@ -8,6 +8,7 @@
  *   GET  /coach/d/<location>?key=&date=        the manager dashboard for one day
  *   GET  /coach/d/<location>/call/<id>?key=    one call's full summary
  *   GET  /coach/d/<location>/rec/<id>?key=     that call's recording (a practice call's comes from the practice line's sub-account)
+ *   /coach/setup/onboard and /coach/admin/onboard  new client onboarding, see onboard/routes.ts
  *   POST /coach/practice/lookup                Rex looks up a practice code mid-call   (Authorization: Bearer COACH_PRACTICE_KEY)
  * Each dealership lives in its own DealerCoach Durable Object, named by its HighLevel location id.
  */
@@ -21,6 +22,7 @@ import { recording } from './ghl';
 import { callPage, dashboardPage, dashboardUrl, staffPage } from './render';
 import { PRACTICE_CODE_DAYS, practiceLines } from './practice';
 import { pdfToText } from './score';
+import { handleOnboardApi, reviewPage } from '../onboard/routes';
 import { DEPARTMENTS, isInboundDepartment, isStaffDepartment, type DealerConfigInput, type Department, type InboundDepartment, type StaffMember } from './types';
 
 const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
@@ -282,6 +284,8 @@ export async function handleCoach(request: Request, env: Env, parts: string[], u
 			return parts[0] === 'setup' ? Response.redirect(`${env.COACH_BASE_URL}/coach/setup`, 302) : json(403, { error: `use ${env.COACH_BASE_URL}` });
 		}
 		if (parts.length === 1 && parts[0] === 'setup' && request.method === 'GET') return html(200, SETUP_PAGE);
+		if (parts.length === 3 && parts[0] === 'setup' && parts[1] === 'onboard' && request.method === 'GET') return reviewPage();
+		if (parts[0] === 'admin' && parts[1] === 'onboard') return handleOnboardApi(request, env, parts.slice(2), url);
 		if (parts[0] === 'admin') return handleAdmin(request, env, parts.slice(1));
 	}
 	if (parts[0] === 'd') return handleDealerView(request, env, parts.slice(1), url);
