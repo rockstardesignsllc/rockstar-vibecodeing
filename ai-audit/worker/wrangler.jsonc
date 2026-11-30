@@ -12,15 +12,19 @@
 			{ "name": "AUDIT_SESSIONS", "class_name": "AuditSession" },
 			{ "name": "DEMO_SESSIONS", "class_name": "DemoSession" },
 			{ "name": "DEALER_COACH", "class_name": "DealerCoach" },
-			{ "name": "COACH_DIRECTORY", "class_name": "CoachDirectory" }
+			{ "name": "COACH_DIRECTORY", "class_name": "CoachDirectory" },
+			{ "name": "ONBOARD_DESK", "class_name": "OnboardDesk" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["AuditSession"] },
 		{ "tag": "v2", "new_sqlite_classes": ["DemoSession"] },
 		{ "tag": "v3", "new_sqlite_classes": ["DealerCoach"] },
-		{ "tag": "v4", "new_sqlite_classes": ["CoachDirectory"] }
+		{ "tag": "v4", "new_sqlite_classes": ["CoachDirectory"] },
+		{ "tag": "v5", "new_sqlite_classes": ["OnboardDesk"] }
 	],
+	// Checks the client signup forms for new dealers (see src/onboard)
+	"triggers": { "crons": ["*/10 * * * *"] },
 	"ratelimits": [
 		// New audits per visitor IP, per minute
 		{ "name": "START_LIMITER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
@@ -37,6 +41,8 @@
 		"MODEL": "claude-sonnet-5-5",
 		"COACH_BASE_URL": "https://callcoach.rockstarai.app",
 		"COACH_APP_URL": "https://app.rockstarinfo.com",
+		// HighLevel agency id that new client sub-accounts are created under
+		"GHL_COMPANY_ID": "kdvJKWJ33KmUtrkpYhPx",
 		// Phone numbers answered by Rex, the practice call coach (HighLevel Voice AI). Calls to them are scored as practice calls
 		"COACH_PRACTICE_LINES": "+12695750069"
 	}

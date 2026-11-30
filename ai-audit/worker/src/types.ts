@@ -2,6 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { DealerCoach } from './coach/dealer';
 import type { CoachDirectory } from './coach/directory';
 import type { DemoSession } from './demo/session';
+import type { OnboardDesk } from './onboard/desk';
 import type { AuditSession } from './session';
 
 export interface Env {
@@ -9,6 +10,7 @@ export interface Env {
 	DEMO_SESSIONS: DurableObjectNamespace<DemoSession>;
 	DEALER_COACH: DurableObjectNamespace<DealerCoach>;
 	COACH_DIRECTORY: DurableObjectNamespace<CoachDirectory>;
+	ONBOARD_DESK: DurableObjectNamespace<OnboardDesk>;
 	START_LIMITER: RateLimit;
 	MESSAGE_LIMITER: RateLimit;
 	ALLOWED_ORIGINS: string;
@@ -28,6 +30,10 @@ export interface Env {
 	ANTHROPIC_BASE_URL?: string;
 	HIGHLEVEL_TOKEN?: string;
 	ADMIN_KEY?: string;
+	/** Agency-level HighLevel Private Integration token, used to create sub-accounts and users. */
+	GHL_AGENCY_TOKEN?: string;
+	/** The HighLevel agency (company) id the sub-accounts are created under. */
+	GHL_COMPANY_ID?: string;
 }
 
 export type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;

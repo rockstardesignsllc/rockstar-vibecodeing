@@ -211,3 +211,16 @@ posts to `POST /coach-demo/leads` (`worker/src/coachdemo.ts`); the answer carrie
 `COACH_PRACTICE_LINES`, so the number never sits in the page source. The Worker then saves the contact in Rockstar
 Designs (tag `call coach demo started`) and emails mat@rockstarinfo.com. Page source: `pages-2027/aifordealers/22-call-coach-demo.html`
 and `pages-2027/aiforpowersports/21-call-coach-demo.html` on the `rockstar-2027-pages` branch.
+
+## New client onboarding (Approve button)
+When a dealer fills in the signup form, Mat gets an email with a review link. Pressing Approve on that page creates the HighLevel sub-account from the snapshot and the logins. Code: `worker/src/onboard/`, page: `pages/onboard-review.html`.
+
+One-time setup:
+1. HighLevel agency view > Settings > Private Integrations > Create new integration, named "Rockstar onboarding", with scopes `locations.write`, `locations.readonly`, `users.write`, `users.readonly`, `snapshots.readonly`. Copy the token.
+2. Cloudflare > Workers > rockstar-ai-audit > Settings > Variables and Secrets > add secret `GHL_AGENCY_TOKEN` with that token.
+3. The Rockstar Designs token (`HIGHLEVEL_TOKEN`) needs the `forms.readonly` scope to read the signup forms. Add it to that Private Integration if the review emails don't arrive.
+4. `/coach/setup` and `/coach/admin` are already behind Cloudflare Access, which covers the review page and its API.
+
+Checking by hand: `POST /coach/admin/onboard/check` and `GET /coach/admin/onboard` (header `x-admin-key`) run a check now and list every signup with its review link.
+
+Adding Powersports: add an entry to `worker/src/onboard/products.ts` with its dealer form, staff form and field ids. The first time, pick the Powersports snapshot on the review page; it is remembered.

@@ -147,7 +147,7 @@ ${link}
 }
 
 /** Sends Mat the email from Rockstar Designs' Call Coach setup when it has one, else with the Worker's own token. */
-async function notifyMat(env: Env, subject: string, html: string): Promise<void> {
+export async function notifyMat(env: Env, subject: string, html: string): Promise<void> {
 	const coach = env.DEALER_COACH.get(env.DEALER_COACH.idFromName(env.HIGHLEVEL_LOCATION_ID));
 	try {
 		if (await coach.notify(NOTIFY_TO, subject, html)) return;

@@ -1,0 +1,184 @@
+<!-- Rockstar new client review v1.0 | Updated 2026-11-30 21:30 UTC -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>New Client Review</title>
+<style>
+	:root { --ink:#16181d; --muted:#5f6672; --line:#d9dde3; --bg:#f4f5f7; --ok:#1a9c4b; --bad:#d93025; --red:#e02b2b; --black:#111214; --warn:#fff6e0; }
+	* { box-sizing:border-box; }
+	body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+	header { background:#fff; border-top:6px solid var(--black); border-bottom:4px solid var(--red); }
+	header > div, main { max-width:820px; margin:0 auto; padding:16px; }
+	header span { display:block; font-size:12px; font-weight:700; letter-spacing:.24em; text-transform:uppercase; color:var(--red); }
+	h1 { font-size:26px; line-height:1.2; margin:2px 0 0; }
+	h2 { font-size:18px; margin:0 0 12px; padding-left:10px; border-left:4px solid var(--red); }
+	.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-top:18px; }
+	label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+	input[type=text], select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+	.row { display:flex; gap:12px; flex-wrap:wrap; }
+	.row > div { flex:1 1 200px; }
+	table { width:100%; border-collapse:collapse; font-size:14px; }
+	th, td { text-align:left; padding:8px 8px 8px 0; border-top:1px solid var(--line); vertical-align:top; }
+	td.k { color:var(--muted); white-space:nowrap; width:1%; }
+	.users td input[type=text] { padding:6px 8px; }
+	.users select { padding:6px 8px; width:auto; }
+	button { font:inherit; font-weight:700; padding:12px 20px; border-radius:8px; border:0; background:var(--red); color:#fff; cursor:pointer; margin:16px 8px 0 0; }
+	button.light { background:#fff; color:var(--ink); border:1px solid var(--line); }
+	button:disabled { opacity:.5; cursor:wait; }
+	.note { background:var(--warn); border-radius:8px; padding:10px 12px; margin-top:12px; font-size:14px; }
+	.pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:700; background:#eef0f3; }
+	.pill.created { background:#e8f6ee; color:#0e5c2c; }
+	.pill.failed { background:#fdecea; color:#8c1d15; }
+	.check { display:flex; gap:8px; align-items:center; font-weight:600; font-size:14px; margin-top:14px; }
+	#msg { position:sticky; bottom:12px; margin-top:16px; padding:12px 14px; border-radius:8px; display:none; white-space:pre-wrap; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+	#msg.ok { display:block; background:#e8f6ee; color:#0e5c2c; }
+	#msg.bad { display:block; background:#fdecea; color:#8c1d15; }
+	.muted { color:var(--muted); font-size:14px; }
+	@media (max-width:640px) { .users th:nth-child(4), .users td:nth-child(4) { display:none; } }
+</style>
+</head>
+<body>
+<header><div><span>Rockstar new client</span><h1 id="title">Loading…</h1></div></header>
+<main>
+	<div id="app"></div>
+	<div id="msg"></div>
+</main>
+<script>
+(() => {
+	const app = document.getElementById('app');
+	const msg = document.getElementById('msg');
+	const id = location.pathname.split('/').filter(Boolean).pop();
+	const token = new URLSearchParams(location.search).get('t') || '';
+	const api = `/coach/admin/onboard/${encodeURIComponent(id)}`;
+	const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+	const say = (text, ok) => { msg.textContent = text; msg.className = ok ? 'ok' : 'bad'; };
+	const adminTitle = /\b(gm|general manager|owner|dealer principal|president|ceo|coo|gsm|general sales manager|director)\b/i;
+	let data = null;
+
+	const field = (key, label, value) => `<div><label for="f_${key}">${label}</label><input type="text" id="f_${key}" value="${esc(value)}"></div>`;
+	const info = (k, v) => (v ? `<tr><td class="k">${k}</td><td>${esc(v)}</td></tr>` : '');
+
+	function userRow(u, i) {
+		return `<tr data-i="${i}">
+			<td><input type="checkbox" class="u_on" ${u.on ? 'checked' : ''}></td>
+			<td><input type="text" class="u_first" value="${esc(u.first)}"> <input type="text" class="u_last" value="${esc(u.last)}"></td>
+			<td><input type="text" class="u_email" value="${esc(u.email)}"></td>
+			<td>${esc(u.title)}</td>
+			<td><select class="u_role"><option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
+		</tr>`;
+	}
+
+	function render() {
+		const s = data.signup;
+		document.title = `${s.dealership} | New Client Review`;
+		document.getElementById('title').textContent = s.dealership;
+		const done = s.status === 'created';
+		const users = [{ first: s.main.first, last: s.main.last, email: s.main.email, phone: s.main.phone, title: 'Signed up (main contact)', role: 'admin', on: true }]
+			.concat(data.staff.filter(m => m.email !== s.main.email).map(m => ({ first: m.first, last: m.last, email: m.email, phone: m.phone, title: m.title, role: adminTitle.test(m.title) ? 'admin' : 'user', on: true })));
+		data.users = users;
+		const snaps = data.snapshots.map(sn => `<option value="${esc(sn.id)}" ${sn.id === data.default_snapshot ? 'selected' : ''}>${esc(sn.name)}${sn.type ? ` (${esc(sn.type)})` : ''}</option>`).join('');
+		const dupes = data.duplicates.length
+			? `<div class="note"><b>Heads up:</b> a sub-account with this name already exists (${data.duplicates.map(d => esc(d.name) + ' ' + esc(d.id)).join(', ')}).<label class="check"><input type="checkbox" id="f_dupe"> Create it anyway (second store)</label></div>`
+			: '';
+		const warnings = data.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('');
+		const created = done || s.location_id
+			? `<div class="card"><h2>Created</h2><p><span class="pill ${esc(s.status)}">${esc(s.status)}</span> ${s.location_id ? `<a href="https://app.rockstarinfo.com/v2/location/${esc(s.location_id)}/dashboard" target="_blank" rel="noopener">Open ${esc(s.location_name || s.dealership)}</a>` : ''}</p>
+				<ul>${(s.users || []).map(u => `<li>${esc(u.name)} (${esc(u.email)}), ${esc(u.role)}${u.error ? ` <b style="color:var(--bad)">failed: ${esc(u.error)}</b>` : ''}</li>`).join('')}</ul>
+				${s.last_error ? `<div class="note">${esc(s.last_error)}</div>` : ''}</div>`
+			: '';
+		app.innerHTML = `
+			<p class="muted">${esc(data.product_label)} signup from ${esc(s.submitted_at.replace('T', ' ').slice(0, 16))} UTC · <span class="pill ${esc(s.status)}">${esc(s.status)}</span>${s.pdf_url ? ` · <a href="${esc(s.pdf_url)}" target="_blank" rel="noopener">Form PDF</a>` : ''}</p>
+			${warnings}${created}
+			<div class="card"><h2>Sub-account</h2>
+				${dupes}
+				<div class="row">${field('name', 'Sub-account name', s.location_name || s.dealership)}${field('phone', 'Business phone', s.dealer_phone || s.main.phone)}</div>
+				<div class="row">${field('email', 'Business email', s.dealer_email || s.main.email)}${field('website', 'Website', s.website)}</div>
+				<p class="muted" style="margin:12px 0 0">From the form: ${esc(s.address_raw || 'no address')}</p>
+				<div class="row">${field('address', 'Street', s.address.address)}${field('city', 'City', s.address.city)}</div>
+				<div class="row">${field('state', 'State', s.address.state)}${field('postal_code', 'ZIP', s.address.postal_code)}${field('country', 'Country', s.address.country || 'US')}</div>
+				<div class="row">${field('timezone', 'Time zone', s.timezone)}<div><label for="f_snapshot">Snapshot</label><select id="f_snapshot"><option value="">Pick one…</option>${snaps}</select></div></div>
+			</div>
+			<div class="card"><h2>Logins to create</h2>
+				<p class="muted" style="margin:0">Everyone ticked gets a login. Staff come from the Staff Enrollment form (matched by dealership name). Reload the page if someone is still filling it in.</p>
+				<table class="users"><thead><tr><th></th><th>Name</th><th>Email</th><th>Title</th><th>Role</th></tr></thead><tbody>${users.map(userRow).join('')}</tbody></table>
+			</div>
+			<div class="card"><h2>From the signup form</h2><table>
+				${info('Legal name', s.legal_name)}${info('Registration', s.registration_type)}${info('EIN', s.ein)}${info('Hours', s.hours)}${info('Inventory page', s.inventory_page)}
+				${info('CRM ADF/XML email', s.crm_email)}${info('Lead providers', s.lead_providers.join(', '))}${info('Billing contact', [s.billing.name, s.billing.phone, s.billing.email].filter(Boolean).join(', '))}
+			</table></div>
+			<button id="approve" ${data.agency_ready && !done ? '' : 'disabled'}>${s.location_id && !done ? 'Finish creating' : done ? 'Already created' : 'Approve and create sub-account'}</button>
+			${done ? '' : '<button class="light" id="dismiss">Not a real client, dismiss</button>'}`;
+		document.getElementById('approve').onclick = approve;
+		const dismiss = document.getElementById('dismiss');
+		if (dismiss) dismiss.onclick = dismissIt;
+	}
+
+	const val = k => document.getElementById('f_' + k).value.trim();
+
+	async function post(path, body) {
+		const res = await fetch(api + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, ...body }) });
+		const out = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+		if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
+		return out;
+	}
+
+	async function approve() {
+		const users = [...document.querySelectorAll('.users tbody tr')]
+			.filter(tr => tr.querySelector('.u_on').checked)
+			.map(tr => ({
+				first: tr.querySelector('.u_first').value.trim(),
+				last: tr.querySelector('.u_last').value.trim(),
+				email: tr.querySelector('.u_email').value.trim().toLowerCase(),
+				phone: data.users[Number(tr.dataset.i)].phone || '',
+				role: tr.querySelector('.u_role').value
+			}));
+		const body = {
+			location: { name: val('name'), phone: val('phone'), email: val('email'), website: val('website'), address: val('address'), city: val('city'), state: val('state'), postal_code: val('postal_code'), country: val('country'), timezone: val('timezone') },
+			snapshot_id: val('snapshot'),
+			users,
+			allow_duplicate: Boolean(document.getElementById('f_dupe')?.checked)
+		};
+		if (!body.snapshot_id) return say('Pick a snapshot first.', false);
+		if (!confirm(`Create the sub-account "${body.location.name}" with ${users.length} login(s)?`)) return;
+		const btn = document.getElementById('approve');
+		btn.disabled = true;
+		say('Creating the sub-account and logins. This takes up to a minute…', true);
+		try {
+			data.signup = await post('/approve', body);
+			say('Done. The sub-account is created and the summary email is on its way.', true);
+			render();
+		} catch (e) {
+			say(e.message, false);
+			btn.disabled = false;
+		}
+	}
+
+	async function dismissIt() {
+		if (!confirm('Dismiss this signup? Nothing is created.')) return;
+		try {
+			await post('/dismiss', {});
+			say('Dismissed.', true);
+			await load();
+		} catch (e) {
+			say(e.message, false);
+		}
+	}
+
+	async function load() {
+		const res = await fetch(`${api}?t=${encodeURIComponent(token)}`);
+		const out = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+		if (!res.ok) {
+			document.getElementById('title').textContent = 'Signup not found';
+			return say(out.error || `HTTP ${res.status}`, false);
+		}
+		data = out;
+		render();
+	}
+	load();
+})();
+</script>
+</body>
+</html>

@@ -13,6 +13,9 @@
  *
  * Call Coach (call scoring and coaching for dealerships) lives under /coach, see coach/routes.ts.
  *
+ * New client onboarding (signup form -> Mat approves -> sub-account created) is under /coach/setup/onboard and
+ * /coach/admin/onboard, see onboard/routes.ts. The cron trigger checks the signup forms every 10 minutes.
+ *
  * The hidden Rex demo pages post their form to POST /coach-demo/leads, see coachdemo.ts.
  */
 import { DealerCoach } from './coach/dealer';
@@ -22,10 +25,12 @@ import { deliverLead, practiceNumber, readLead } from './coachdemo';
 import { demoEmbed } from './demo/embed';
 import { DemoSession, type DemoResult } from './demo/session';
 import { sameText } from './admin';
+import { OnboardDesk } from './onboard/desk';
+import { desk } from './onboard/routes';
 import { AuditSession, MAX_MESSAGE_CHARS, type SessionResult } from './session';
 import type { Env } from './types';
 
-export { AuditSession, CoachDirectory, DealerCoach, DemoSession };
+export { AuditSession, CoachDirectory, DealerCoach, DemoSession, OnboardDesk };
 
 const SESSION_ID = /^[0-9a-f]{64}$/;
 const MAX_BODY_BYTES = MAX_MESSAGE_CHARS * 4 + 256;
@@ -181,5 +186,9 @@ export default {
 		}
 
 		return json(405, { error: 'method not allowed' }, origin);
+	},
+
+	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+		ctx.waitUntil(desk(env).poll());
 	}
 } satisfies ExportedHandler<Env>;
