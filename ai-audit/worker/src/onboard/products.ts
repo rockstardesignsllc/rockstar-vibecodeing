@@ -6,6 +6,8 @@
 export interface ProductForms {
 	key: string;
 	label: string;
+	/** Picks the Deal Desk build: powersports has no subprime version. */
+	vertical: 'auto' | 'powersports';
 	/** The one form per dealership with the business details. */
 	dealer_form_id: string;
 	/** The form each staff member fills in. Matched to the dealership by the dealership name field. */
@@ -14,6 +16,7 @@ export interface ProductForms {
 	created_tag: string;
 	fields: {
 		dealership_name: string;
+		/** The free-text address box. HighLevel's built-in address fields win when the form has them. */
 		address: string;
 		dealer_email: string;
 		dealer_phone: string;
@@ -37,6 +40,7 @@ export const PRODUCTS: Record<string, ProductForms> = {
 	auto: {
 		key: 'auto',
 		label: 'Auto',
+		vertical: 'auto',
 		dealer_form_id: 'XWUcwgqIG5LiuOE1SNNy', // Dealer Enrollment AI (aifordealers.com/signup-ai-enrollment)
 		staff_form_id: 'kXyt1slyN5KZAxf2O5tj', // Dealership Staff Enrollment (aifordealers.com/staff-enrollment)
 		created_tag: 'sub-account created',

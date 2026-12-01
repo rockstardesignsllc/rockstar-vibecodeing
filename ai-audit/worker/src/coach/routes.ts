@@ -8,7 +8,7 @@
  *   GET  /coach/d/<location>?key=&date=        the manager dashboard for one day
  *   GET  /coach/d/<location>/call/<id>?key=    one call's full summary
  *   GET  /coach/d/<location>/rec/<id>?key=     that call's recording (a practice call's comes from the practice line's sub-account)
- *   /coach/setup/onboard and /coach/admin/onboard  new client onboarding, see onboard/routes.ts
+ *   /coach/setup/onboard, /coach/admin/onboard and /coach/logo  new client onboarding, see onboard/routes.ts
  *   POST /coach/practice/lookup                Rex looks up a practice code mid-call   (Authorization: Bearer COACH_PRACTICE_KEY)
  * Each dealership lives in its own DealerCoach Durable Object, named by its HighLevel location id.
  */
@@ -22,7 +22,7 @@ import { recording } from './ghl';
 import { callPage, dashboardPage, dashboardUrl, staffPage } from './render';
 import { PRACTICE_CODE_DAYS, practiceLines } from './practice';
 import { pdfToText } from './score';
-import { handleOnboardApi, reviewPage } from '../onboard/routes';
+import { handleOnboardApi, logoResponse, reviewPage } from '../onboard/routes';
 import { DEPARTMENTS, isInboundDepartment, isStaffDepartment, type DealerConfigInput, type Department, type InboundDepartment, type StaffMember } from './types';
 
 const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
@@ -288,6 +288,7 @@ export async function handleCoach(request: Request, env: Env, parts: string[], u
 		if (parts[0] === 'admin' && parts[1] === 'onboard') return handleOnboardApi(request, env, parts.slice(2), url);
 		if (parts[0] === 'admin') return handleAdmin(request, env, parts.slice(1));
 	}
+	if (parts.length === 2 && parts[0] === 'logo' && request.method === 'GET') return logoResponse(env, parts[1] ?? '', url);
 	if (parts[0] === 'd') return handleDealerView(request, env, parts.slice(1), url);
 	if (parts.length === 2 && parts[0] === 'practice' && parts[1] === 'lookup') return handlePracticeLookup(request, env);
 	return json(404, { error: 'not found' });

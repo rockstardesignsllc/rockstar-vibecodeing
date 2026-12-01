@@ -3,12 +3,14 @@ import { sameText } from '../admin';
 import { notifyMat } from '../coachdemo';
 import type { Env } from '../types';
 import * as ghl from './agency';
-import { approvedEmail, reviewEmail } from './emails';
+import { dealDeskLines, defaultSubdomain, type DealDeskInput, type DealDeskRequest, type Logo } from './dealdesk';
+import { approvedEmail, dealDeskEmail, reviewEmail } from './emails';
 import { ADMIN_TITLES, PRODUCTS, type ProductForms } from './products';
 import { nameKey, readSignup, readStaff, type CreatedUser, type Signup, type StaffMember } from './signup';
 
 const SIGNUP = 'signup:';
 const SNAPSHOT_DEFAULT = 'snapshot:';
+const LOGO = 'logo:';
 const LAST_POLL = 'last_poll';
 /** How far back each check looks. Submissions already seen are skipped, so overlap is harmless. */
 const LOOK_BACK_DAYS = 7;
@@ -24,6 +26,8 @@ export type DeskResult<T> = { ok: true; value: T } | { ok: false; status: number
 export interface ReviewData {
 	signup: Signup;
 	product_label: string;
+	product_vertical: ProductForms['vertical'];
+	default_subdomain: string;
 	staff: StaffMember[];
 	snapshots: ghl.Snapshot[];
 	default_snapshot: string;
@@ -37,6 +41,7 @@ export interface ApproveInput {
 	snapshot_id: string;
 	users: ghl.NewUser[];
 	allow_duplicate: boolean;
+	deal_desk?: DealDeskInput;
 }
 
 export interface PollSummary {
@@ -53,6 +58,12 @@ const fail = <T>(status: number, error: string): DeskResult<T> => ({ ok: false, 
 
 export const reviewUrl = (env: Env, signup: Pick<Signup, 'id' | 'token'>): string =>
 	`${env.COACH_BASE_URL}/coach/setup/onboard/${signup.id}?t=${signup.token}`;
+
+export const logoUrl = (env: Env, signup: Pick<Signup, 'id'>, logoToken: string): string =>
+	`${env.COACH_BASE_URL}/coach/logo/${signup.id}?t=${logoToken}`;
+
+const deskNote = (desk: DealDeskRequest, product: ProductForms, signup: Signup): string =>
+	`DEAL DESK TO BUILD (${desk.saved_at})\n${dealDeskLines(desk, product, signup.website).map(([k, v]) => `${k}: ${v}`).join('\n')}`;
 
 export const roleFor = (title: string): 'admin' | 'user' => (ADMIN_TITLES.test(title) ? 'admin' : 'user');
 
@@ -72,6 +83,54 @@ export class OnboardDesk extends DurableObject<Env> {
 	private async checked(id: string, token: string): Promise<DeskResult<Signup>> {
 		const signup = await this.signup(id);
 		if (!signup || !token || !sameText(token, signup.token)) return fail(404, 'This signup was not found. Use the link in the newest email.');
+		return { ok: true, value: signup };
+	}
+
+	/** Keeps the Deal Desk answers on the signup. A new logo replaces the old one; without one the old logo stays. */
+	private async keepDealDesk(signup: Signup, product: ProductForms, input: DealDeskInput): Promise<Signup> {
+		const { logo, ...answers } = input;
+		if (product.vertical === 'powersports') answers.calculator_type = 'standard';
+		const logoToken = signup.logo_token ?? randomToken();
+		if (logo) await this.ctx.storage.put(LOGO + signup.id, logo);
+		const hasLogo = Boolean(logo) || Boolean(signup.deal_desk?.logo_url);
+		const desk: DealDeskRequest = { ...answers, logo_url: hasLogo ? logoUrl(this.env, signup, logoToken) : '', saved_at: new Date().toISOString() };
+		const saved: Signup = { ...signup, deal_desk: desk, logo_token: logoToken };
+		await this.save(saved);
+		return saved;
+	}
+
+	/** The dealer logo, for its public address. */
+	async logo(id: string, logoToken: string): Promise<Logo | null> {
+		const signup = await this.signup(id);
+		if (!signup?.logo_token || !logoToken || !sameText(logoToken, signup.logo_token)) return null;
+		return (await this.ctx.storage.get<Logo>(LOGO + id)) ?? null;
+	}
+
+	/**
+	 * Orders the Deal Desk for a dealer whose sub-account already exists: the answers go on the signup, in a note on
+	 * the client contact and in an email to Mat.
+	 */
+	async orderDealDesk(id: string, token: string, input: DealDeskInput): Promise<DeskResult<Signup>> {
+		const found = await this.checked(id, token);
+		if (!found.ok) return found;
+		const product = PRODUCTS[found.value.product];
+		if (!product) return fail(500, `Unknown product line ${found.value.product}`);
+		const signup = await this.keepDealDesk(found.value, product, input);
+		const desk = signup.deal_desk;
+		if (!desk) return fail(500, 'The Deal Desk answers were not saved.');
+		if (signup.contact_id) {
+			try {
+				await ghl.noteContact(this.env, signup.contact_id, deskNote(desk, product, signup));
+			} catch (error) {
+				console.error('onboard: Deal Desk note failed', error);
+			}
+		}
+		try {
+			const email = dealDeskEmail(signup, product, desk);
+			await notifyMat(this.env, email.subject, email.html);
+		} catch (error) {
+			console.error('onboard: Deal Desk email failed', error);
+		}
 		return { ok: true, value: signup };
 	}
 
@@ -109,7 +168,7 @@ export class OnboardDesk extends DurableObject<Env> {
 
 	private async notify(signup: Signup, product: ProductForms): Promise<void> {
 		try {
-			const email = reviewEmail(this.env, signup, product.label, reviewUrl(this.env, signup));
+			const email = reviewEmail(signup, product.label, reviewUrl(this.env, signup));
 			await notifyMat(this.env, email.subject, email.html);
 			await this.save({ ...signup, notified: true });
 		} catch (error) {
@@ -160,6 +219,8 @@ export class OnboardDesk extends DurableObject<Env> {
 			value: {
 				signup,
 				product_label: product.label,
+				product_vertical: product.vertical,
+				default_subdomain: defaultSubdomain(signup.dealership),
 				staff,
 				snapshots,
 				default_snapshot: (await this.ctx.storage.get<string>(SNAPSHOT_DEFAULT + product.key)) ?? '',
@@ -200,6 +261,7 @@ export class OnboardDesk extends DurableObject<Env> {
 			if (dupes.length) return fail(409, `A sub-account named "${dupes[0]?.name}" already exists. Tick "Create it anyway" if this is a second store.`);
 		}
 
+		if (input.deal_desk) signup = await this.keepDealDesk(signup, product, input.deal_desk);
 		signup = { ...signup, status: 'creating', last_error: undefined };
 		await this.save(signup);
 		try {
@@ -246,13 +308,14 @@ export class OnboardDesk extends DurableObject<Env> {
 		if (signup.contact_id) {
 			try {
 				await ghl.tagContact(this.env, signup.contact_id, [product.created_tag]);
-				await ghl.noteContact(this.env, signup.contact_id, `SUB-ACCOUNT CREATED (${signup.approved_at})\n${signup.location_name}: ${link}\nUsers: ${(signup.users ?? []).map(u => `${u.name} <${u.email}> ${u.role}${u.error ? ' (FAILED)' : ''}`).join(', ') || 'none'}`);
+				const created = `SUB-ACCOUNT CREATED (${signup.approved_at})\n${signup.location_name}: ${link}\nUsers: ${(signup.users ?? []).map(u => `${u.name} <${u.email}> ${u.role}${u.error ? ' (FAILED)' : ''}`).join(', ') || 'none'}`;
+				await ghl.noteContact(this.env, signup.contact_id, signup.deal_desk ? `${created}\n\n${deskNote(signup.deal_desk, product, signup)}` : created);
 			} catch (error) {
 				console.error('onboard: tagging the client contact failed', error);
 			}
 		}
 		try {
-			const email = approvedEmail(this.env, signup, product.label, link);
+			const email = approvedEmail(signup, product, link);
 			await notifyMat(this.env, email.subject, email.html);
 		} catch (error) {
 			console.error('onboard: summary email failed', error);

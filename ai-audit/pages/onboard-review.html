@@ -1,4 +1,4 @@
-<!-- Rockstar new client review v1.0 | Updated 2026-11-30 21:30 UTC -->
+<!-- Rockstar new client review v1.1 | Updated 2026-12-01 17:20 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@
 	h2 { font-size:18px; margin:0 0 12px; padding-left:10px; border-left:4px solid var(--red); }
 	.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-top:18px; }
 	label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
-	input[type=text], select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+	input[type=text], input[type=file], select, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
 	.row { display:flex; gap:12px; flex-wrap:wrap; }
 	.row > div { flex:1 1 200px; }
 	table { width:100%; border-collapse:collapse; font-size:14px; }
@@ -37,6 +37,12 @@
 	#msg.ok { display:block; background:#e8f6ee; color:#0e5c2c; }
 	#msg.bad { display:block; background:#fdecea; color:#8c1d15; }
 	.muted { color:var(--muted); font-size:14px; }
+	textarea { min-height:64px; resize:vertical; }
+	.logo-box { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+	.logo-box input { flex:1 1 220px; }
+	.logo-box img { max-height:72px; max-width:240px; border:1px solid var(--line); border-radius:8px; padding:6px; background:#fff; }
+	.swatch { display:inline-block; width:18px; height:18px; border-radius:4px; border:1px solid var(--line); vertical-align:middle; }
+	#desk_fields[hidden], #grid_fields[hidden], img[hidden] { display:none; }
 	@media (max-width:640px) { .users th:nth-child(4), .users td:nth-child(4) { display:none; } }
 </style>
 </head>
@@ -57,6 +63,9 @@
 	const say = (text, ok) => { msg.textContent = text; msg.className = ok ? 'ok' : 'bad'; };
 	const adminTitle = /\b(gm|general manager|owner|dealer principal|president|ceo|coo|gsm|general sales manager|director)\b/i;
 	let data = null;
+	let logoData = '';
+	const MAX_LOGO_SIDE = 800;
+	const MAX_LOGO_CHARS = 1100000;
 
 	const field = (key, label, value) => `<div><label for="f_${key}">${label}</label><input type="text" id="f_${key}" value="${esc(value)}"></div>`;
 	const info = (k, v) => (v ? `<tr><td class="k">${k}</td><td>${esc(v)}</td></tr>` : '');
@@ -69,6 +78,144 @@
 			<td>${esc(u.title)}</td>
 			<td><select class="u_role"><option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
 		</tr>`;
+	}
+
+	function deskCard(s, users) {
+		const d = s.deal_desk || {};
+		const g = d.grid || {};
+		const opt = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
+		const alerts = (d.alert_emails || users.map(u => u.email)).filter(Boolean).join(', ');
+		const ordered = d.saved_at ? `<p class="muted" style="margin:0 0 8px">Saved ${esc(d.saved_at.replace('T', ' ').slice(0, 16))} UTC. Change anything and save again.</p>` : '';
+		const created = s.status === 'created';
+		return `<div class="card"><h2>Deal Desk</h2>
+			${ordered}
+			<label class="check"><input type="checkbox" id="d_on" ${created && !d.saved_at ? '' : 'checked'}> Build a Deal Desk (payment calculator) for this dealer</label>
+			<div id="desk_fields">
+				<label for="d_logo">Dealer logo</label>
+				<div class="logo-box"><input type="file" id="d_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">${d.logo_url ? `<img id="d_preview" src="${esc(d.logo_url)}" alt="Current logo">` : '<img id="d_preview" alt="" hidden>'}</div>
+				<p class="muted" style="margin:4px 0 0">Used on the pages and the social sharing images. ${d.logo_url ? 'Pick a file only to replace it.' : ''}</p>
+				<div class="row">
+					<div><label for="d_type">Calculator</label><select id="d_type">${opt('standard', 'Standard (lease and credit slider)', d.calculator_type || 'standard')}${data.product_vertical === 'powersports' ? '' : opt('subprime', 'Subprime (no lease, payments subject to lender approval)', d.calculator_type)}</select></div>
+					<div><label for="d_layout">Default layout</label><select id="d_layout">${opt('adjustable', 'Adjustable (customer slides payment, down, term)', d.layout || 'adjustable')}${opt('grid', 'Multi-Payment grid (9 payments)', d.layout)}</select></div>
+				</div>
+				<div id="grid_fields" ${d.layout === 'grid' ? '' : 'hidden'}>
+					<div class="row">
+						<div><label for="d_rate">Grid fixed rate %</label><input type="text" id="d_rate" placeholder="14.99" value="${esc(g.rate)}"></div>
+						<div><label for="d_rate_display">Rate on the page</label><select id="d_rate_display">${opt('hidden', 'Hidden', g.rate_display || 'hidden')}${opt('shown', 'Shown', g.rate_display)}</select></div>
+					</div>
+					<div class="row">
+						<div><label for="d_terms">3 terms (months)</label><input type="text" id="d_terms" placeholder="48,60,72" value="${esc(g.terms)}"></div>
+						<div><label for="d_downs">3 down payments</label><input type="text" id="d_downs" placeholder="1000,2000,3000" value="${esc(g.down_payments)}"></div>
+					</div>
+				</div>
+				<div class="row">
+					<div><label for="d_subdomain">Subdomain</label><input type="text" id="d_subdomain" value="${esc(d.subdomain || data.default_subdomain)}"></div>
+					<div><label for="d_color">Accent color <span class="swatch" id="d_swatch" style="background:${esc(d.accent_color || 'transparent')}"></span></label><input type="text" id="d_color" placeholder="#003478, or blank to match the logo" value="${esc(d.accent_color)}"></div>
+				</div>
+				<label for="d_alerts">Quote alert emails</label>
+				<textarea id="d_alerts">${esc(alerts)}</textarea>
+				<p class="muted" style="margin:4px 0 0">Everyone here gets an email when a customer is put in the Deal Desk. Separate with commas.</p>
+				<label for="d_notes">Notes for the build (optional)</label>
+				<textarea id="d_notes" placeholder="Anything special: brand colors, rebates, a second store…">${esc(d.notes)}</textarea>
+				${created ? '<button id="d_save">Save and send Deal Desk details</button>' : ''}
+			</div>
+		</div>`;
+	}
+
+	function shrinkLogo(file) {
+		return new Promise((resolve, reject) => {
+			const url = URL.createObjectURL(file);
+			const img = new Image();
+			img.onload = () => {
+				const scale = Math.min(1, MAX_LOGO_SIDE / Math.max(img.naturalWidth || MAX_LOGO_SIDE, img.naturalHeight || MAX_LOGO_SIDE));
+				const canvas = document.createElement('canvas');
+				canvas.width = Math.max(1, Math.round((img.naturalWidth || MAX_LOGO_SIDE) * scale));
+				canvas.height = Math.max(1, Math.round((img.naturalHeight || MAX_LOGO_SIDE) * scale));
+				canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+				URL.revokeObjectURL(url);
+				let out = canvas.toDataURL('image/png');
+				if (out.length > MAX_LOGO_CHARS) out = canvas.toDataURL('image/webp', 0.9);
+				if (out.length > MAX_LOGO_CHARS || !out.startsWith('data:image/webp') && !out.startsWith('data:image/png')) {
+					const flat = document.createElement('canvas');
+					flat.width = canvas.width;
+					flat.height = canvas.height;
+					const ctx = flat.getContext('2d');
+					ctx.fillStyle = '#fff';
+					ctx.fillRect(0, 0, flat.width, flat.height);
+					ctx.drawImage(canvas, 0, 0);
+					out = flat.toDataURL('image/jpeg', 0.85);
+				}
+				if (out.length > MAX_LOGO_CHARS) reject(new Error('That logo is too large even after shrinking. Try a smaller file.'));
+				else resolve(out);
+			};
+			img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as an image.')); };
+			img.src = url;
+		});
+	}
+
+	function wireDesk() {
+		const on = document.getElementById('d_on');
+		const fields = document.getElementById('desk_fields');
+		const sync = () => { fields.hidden = !on.checked; };
+		on.onchange = sync;
+		sync();
+		document.getElementById('d_layout').onchange = e => { document.getElementById('grid_fields').hidden = e.target.value !== 'grid'; };
+		document.getElementById('d_color').oninput = e => { const v = e.target.value.trim(); document.getElementById('d_swatch').style.background = /^#[0-9a-f]{6}$/i.test(v) ? v : 'transparent'; };
+		document.getElementById('d_logo').onchange = async e => {
+			const file = e.target.files[0];
+			if (!file) return;
+			try {
+				logoData = await shrinkLogo(file);
+				const preview = document.getElementById('d_preview');
+				preview.src = logoData;
+				preview.hidden = false;
+			} catch (err) {
+				logoData = '';
+				e.target.value = '';
+				say(err.message, false);
+			}
+		};
+		const save = document.getElementById('d_save');
+		if (save) save.onclick = saveDesk;
+	}
+
+	/** The Deal Desk answers, or null when the box is unticked. Throws with a message Mat can act on. */
+	function deskAnswers() {
+		if (!document.getElementById('d_on').checked) return null;
+		const d = data.signup.deal_desk || {};
+		if (!logoData && !d.logo_url) throw new Error('Add the dealer logo for the Deal Desk, or untick "Build a Deal Desk".');
+		const layout = document.getElementById('d_layout').value;
+		return {
+			calculator_type: document.getElementById('d_type').value,
+			layout,
+			grid: layout === 'grid' ? { rate: val2('d_rate'), rate_display: document.getElementById('d_rate_display').value, terms: val2('d_terms'), down_payments: val2('d_downs') } : undefined,
+			accent_color: val2('d_color'),
+			subdomain: val2('d_subdomain'),
+			alert_emails: val2('d_alerts').split(/[\s,;]+/).filter(Boolean),
+			notes: val2('d_notes'),
+			logo: logoData || undefined
+		};
+	}
+
+	async function saveDesk() {
+		let deal_desk;
+		try {
+			deal_desk = deskAnswers();
+		} catch (e) {
+			return say(e.message, false);
+		}
+		if (!deal_desk) return say('Tick "Build a Deal Desk" first.', false);
+		const btn = document.getElementById('d_save');
+		btn.disabled = true;
+		try {
+			data.signup = await post('/deal-desk', { deal_desk });
+			logoData = '';
+			say('Saved. The Deal Desk details are in your email and on the client contact.', true);
+			render();
+		} catch (e) {
+			say(e.message, false);
+			btn.disabled = false;
+		}
 	}
 
 	function render() {
@@ -105,6 +252,7 @@
 				<p class="muted" style="margin:0">Everyone ticked gets a login. Staff come from the Staff Enrollment form (matched by dealership name). Reload the page if someone is still filling it in.</p>
 				<table class="users"><thead><tr><th></th><th>Name</th><th>Email</th><th>Title</th><th>Role</th></tr></thead><tbody>${users.map(userRow).join('')}</tbody></table>
 			</div>
+			${deskCard(s, users)}
 			<div class="card"><h2>From the signup form</h2><table>
 				${info('Legal name', s.legal_name)}${info('Registration', s.registration_type)}${info('EIN', s.ein)}${info('Hours', s.hours)}${info('Inventory page', s.inventory_page)}
 				${info('CRM ADF/XML email', s.crm_email)}${info('Lead providers', s.lead_providers.join(', '))}${info('Billing contact', [s.billing.name, s.billing.phone, s.billing.email].filter(Boolean).join(', '))}
@@ -114,9 +262,11 @@
 		document.getElementById('approve').onclick = approve;
 		const dismiss = document.getElementById('dismiss');
 		if (dismiss) dismiss.onclick = dismissIt;
+		wireDesk();
 	}
 
 	const val = k => document.getElementById('f_' + k).value.trim();
+	const val2 = k => document.getElementById(k).value.trim();
 
 	async function post(path, body) {
 		const res = await fetch(api + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, ...body }) });
@@ -135,19 +285,27 @@
 				phone: data.users[Number(tr.dataset.i)].phone || '',
 				role: tr.querySelector('.u_role').value
 			}));
+		let deal_desk;
+		try {
+			deal_desk = deskAnswers();
+		} catch (e) {
+			return say(e.message, false);
+		}
 		const body = {
+			deal_desk: deal_desk || undefined,
 			location: { name: val('name'), phone: val('phone'), email: val('email'), website: val('website'), address: val('address'), city: val('city'), state: val('state'), postal_code: val('postal_code'), country: val('country'), timezone: val('timezone') },
 			snapshot_id: val('snapshot'),
 			users,
 			allow_duplicate: Boolean(document.getElementById('f_dupe')?.checked)
 		};
 		if (!body.snapshot_id) return say('Pick a snapshot first.', false);
-		if (!confirm(`Create the sub-account "${body.location.name}" with ${users.length} login(s)?`)) return;
+		if (!confirm(`Create the sub-account "${body.location.name}" with ${users.length} login(s)${deal_desk ? ' and order its Deal Desk' : ''}?`)) return;
 		const btn = document.getElementById('approve');
 		btn.disabled = true;
 		say('Creating the sub-account and logins. This takes up to a minute…', true);
 		try {
 			data.signup = await post('/approve', body);
+			logoData = '';
 			say('Done. The sub-account is created and the summary email is on its way.', true);
 			render();
 		} catch (e) {
