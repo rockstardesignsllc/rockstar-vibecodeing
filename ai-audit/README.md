@@ -223,4 +223,8 @@ One-time setup:
 
 Checking by hand: `POST /coach/admin/onboard/check` and `GET /coach/admin/onboard` (header `x-admin-key`) run a check now and list every signup with its review link.
 
+Deal Desk: the review page's Deal Desk card takes the logo and the calculator answers. They go in the summary email and in a note on the client contact; tell Claude "Build the Deal Desk for <dealer>" to start the build from `payment-calculator/NEW-CALCULATOR.md`. For a dealer created earlier, open its review link and press "Save and send Deal Desk details".
+
+Address: add HighLevel's built-in Street Address, City, State and Postal Code fields to the Dealer Enrollment form and the review page fills them in by itself. Without them, the one free-text address box is split as well as it can be.
+
 Adding Powersports: add an entry to `worker/src/onboard/products.ts` with its dealer form, staff form and field ids. The first time, pick the Powersports snapshot on the review page; it is remembered.

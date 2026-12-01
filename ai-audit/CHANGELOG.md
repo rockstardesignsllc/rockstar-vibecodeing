@@ -1,5 +1,11 @@
 # Rockstar AI Audit changelog
 
+## v1.24: Order the dealer's Deal Desk from the new client review page
+- The review page (`pages/onboard-review.html` v1.1) has a Deal Desk card that asks the `payment-calculator/NEW-CALCULATOR.md` questions up front: the dealer logo (shrunk in the browser to 800 px), standard or subprime (no subprime for powersports), adjustable or Multi-Payment grid as the default with the grid's rate, terms and down payments, the accent color (blank matches the logo), the subdomain (suggested from the dealership name) and the quote alert emails (prefilled from the logins).
+- Approve saves the answers with the signup. The logo is kept in the `OnboardDesk` Durable Object and served at `/coach/logo/<id>?t=<logo token>`, a public link with its own secret, so the Deal Desk build can use it. The summary email and the note on the client contact carry the full build brief and say to tell Claude "Build the Deal Desk for <dealer>".
+- For a dealer that is already created, "Save and send Deal Desk details" (`POST /coach/admin/onboard/<id>/deal-desk`) does the same without touching the sub-account.
+- The signup reader uses HighLevel's built-in Street Address, City, State and Postal Code form fields when the Dealer Enrollment form has them, and falls back to splitting the free-text address box.
+
 ## v1.23: New client onboarding with an Approve button
 - Every 10 minutes a cron trigger reads the Auto signup form (Dealer Enrollment AI) in Rockstar Designs. Each new dealership is kept in the new `OnboardDesk` Durable Object (migration v5) and Mat gets an email with a "Review and approve" link.
 - The review page (`pages/onboard-review.html` v1.0, at `/coach/setup/onboard/<id>`, behind the existing Cloudflare Access) shows the form answers, lets Mat fix the name and address, pick the snapshot (remembered per product line) and tick which logins to create. Staff come from the Dealership Staff Enrollment form, matched by dealership name; GM, owner and similar titles default to admin.

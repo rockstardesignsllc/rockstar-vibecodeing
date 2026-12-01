@@ -1,4 +1,5 @@
-import type { Env } from '../types';
+import { dealDeskLines, type DealDeskRequest } from './dealdesk';
+import type { ProductForms } from './products';
 import type { Signup } from './signup';
 
 export const escape = (text: string): string =>
@@ -16,7 +17,7 @@ const wrap = (eyebrow: string, title: string, body: string): string => `<div sty
 ${body}
 </div>`;
 
-export function reviewEmail(_env: Env, s: Signup, label: string, url: string): { subject: string; html: string } {
+export function reviewEmail(s: Signup, label: string, url: string): { subject: string; html: string } {
 	const main = `${s.main.first} ${s.main.last}`.trim();
 	return {
 		subject: `New ${label} signup: ${s.dealership} is ready for approval`,
@@ -31,7 +32,29 @@ ${button(url, 'Review and approve')}
 	};
 }
 
-export function approvedEmail(_env: Env, s: Signup, label: string, link: string): { subject: string; html: string } {
+const linkOrText = (value: string): string =>
+	/^https:\/\//.test(value) && !value.includes(' ') ? `<a href="${escape(value)}" style="color:#e10600">${escape(value)}</a>` : escape(value);
+
+/** The Deal Desk answers as a table, with the line that tells Mat how to get it built. */
+function deskSection(s: Signup, product: ProductForms, desk: DealDeskRequest): string {
+	const rows = dealDeskLines(desk, product, s.website)
+		.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#5f6672;white-space:nowrap;vertical-align:top">${escape(k)}</td><td style="padding:6px 0;color:#111;font-weight:600">${linkOrText(v)}</td></tr>`)
+		.join('');
+	return `<p style="margin:20px 0 6px;font-weight:700">Deal Desk to build</p>
+<table style="border-collapse:collapse;font-size:15px">${rows}</table>
+<p style="margin:10px 0 0;color:#333">To build it, tell Claude in the Rockstar project: <b>"Build the Deal Desk for ${escape(s.location_name ?? s.dealership)}."</b> These answers are also in a note on the client's contact in Rockstar Designs.</p>`;
+}
+
+export function dealDeskEmail(s: Signup, product: ProductForms, desk: DealDeskRequest): { subject: string; html: string } {
+	const name = s.location_name ?? s.dealership;
+	return {
+		subject: `Deal Desk ordered: ${name} (${product.label})`,
+		html: wrap(`${product.label} Deal Desk`, `${escape(name)} Deal Desk details are saved`, deskSection(s, product, desk))
+	};
+}
+
+export function approvedEmail(s: Signup, product: ProductForms, link: string): { subject: string; html: string } {
+	const label = product.label;
 	const users = (s.users ?? [])
 		.map(u => `<li>${escape(u.name)} (${escape(u.email)}), ${u.role}${u.error ? ` <b style="color:#b00020">not created: ${escape(u.error)}</b>` : ''}</li>`)
 		.join('');
@@ -57,6 +80,7 @@ export function approvedEmail(_env: Env, s: Signup, label: string, link: string)
 <ul style="margin:0 0 16px;padding-left:20px">${users || '<li>None</li>'}</ul>
 <p style="margin:0 0 6px;font-weight:700">Still to do by hand</p>
 <ol style="margin:0;padding-left:20px;color:#333">${steps}</ol>
+${s.deal_desk ? deskSection(s, product, s.deal_desk) : ''}
 ${button(link, 'Open the sub-account')}`
 		)
 	};

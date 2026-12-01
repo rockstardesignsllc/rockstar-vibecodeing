@@ -1,4 +1,5 @@
 /** Turns HighLevel form submissions into signups and staff members. */
+import type { DealDeskRequest } from './dealdesk';
 import type { ProductForms } from './products';
 
 export interface Person {
@@ -63,6 +64,9 @@ export interface Signup {
 	users?: CreatedUser[];
 	approved_at?: string;
 	last_error?: string;
+	deal_desk?: DealDeskRequest;
+	/** Secret in the public logo address, apart from the review token so the logo link grants nothing else. */
+	logo_token?: string;
 }
 
 /** One submission as HighLevel's form submissions list returns it. */
@@ -119,6 +123,21 @@ export function splitAddress(raw: string): Address {
 	return { address: parts.join(', '), city, state: (match[1] ?? '').toUpperCase(), postal_code: match[2] ?? '', country: 'US' };
 }
 
+/**
+ * HighLevel's built-in Street Address, City, State and Postal Code form fields, when the form has them. Otherwise the
+ * free-text address box is split as well as it can be.
+ */
+function readAddress(o: Record<string, unknown>, freeText: string): { raw: string; address: Address } {
+	const street = str(o.address1) || freeText;
+	const city = str(o.city);
+	const state = str(o.state);
+	const postal = str(o.postal_code);
+	if (!str(o.address1) && !city && !state && !postal) return { raw: freeText, address: splitAddress(freeText) };
+	const country = str(o.country).toUpperCase();
+	const raw = [street, city, [state, postal].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+	return { raw, address: { address: street, city, state: state.length === 2 ? state.toUpperCase() : state, postal_code: postal, country: country.length === 2 ? country : 'US' } };
+}
+
 const providers = (value: unknown): string[] => (isRecord(value) ? Object.values(value).map(str).filter(Boolean) : []);
 
 /** "America/Chicago (GMT-06:00)" becomes "America/Chicago". */
@@ -128,7 +147,7 @@ export function readSignup(product: ProductForms, sub: Submission, token: string
 	const o = sub.others ?? {};
 	const f = product.fields;
 	const get = (id: string): string => str(o[id]);
-	const addressRaw = get(f.address);
+	const place = readAddress(o, get(f.address));
 	return {
 		id: sub.id,
 		product: product.key,
@@ -139,8 +158,8 @@ export function readSignup(product: ProductForms, sub: Submission, token: string
 		legal_name: get(f.legal_name),
 		registration_type: get(f.registration_type),
 		ein: get(f.ein),
-		address_raw: addressRaw,
-		address: splitAddress(addressRaw),
+		address_raw: place.raw,
+		address: place.address,
 		dealer_phone: normalPhone(get(f.dealer_phone)),
 		dealer_email: get(f.dealer_email).toLowerCase(),
 		website: normalWebsite(get(f.website)),

@@ -2,20 +2,25 @@
  * New client onboarding routes. Both live under paths Cloudflare Access already guards on the Call Coach address.
  *   GET  /coach/setup/onboard/<id>?t=           the review page (pages/onboard-review.html)
  *   GET  /coach/admin/onboard/<id>?t=           the signup, its staff, snapshots and duplicate check
- *   POST /coach/admin/onboard/<id>/approve      {t, location, snapshot_id, users, allow_duplicate}
+ *   POST /coach/admin/onboard/<id>/approve      {t, location, snapshot_id, users, allow_duplicate, deal_desk?}
+ *   POST /coach/admin/onboard/<id>/deal-desk    {t, deal_desk}  orders the Deal Desk after the sub-account exists
  *   POST /coach/admin/onboard/<id>/dismiss      {t}
+ *   GET  /coach/logo/<id>?t=                    the dealer logo, public so the Deal Desk build can use it
  *   GET  /coach/admin/onboard                   every signup and the last form check   (x-admin-key)
  *   POST /coach/admin/onboard/check             check the signup forms now             (x-admin-key)
- * The t token in each review link is the signup's own secret; the list and manual check need the admin key.
+ * The t token in each review link is the signup's own secret; the logo has a separate one. The list and manual check
+ * need the admin key.
  */
 import REVIEW_PAGE from '../../../pages/onboard-review.html';
 import { sameText } from '../admin';
 import type { Env } from '../types';
 import type { NewUser } from './agency';
+import { logoBytes, parseDealDesk } from './dealdesk';
 import { DESK_NAME, type ApproveInput, type DeskResult, type OnboardDesk } from './desk';
 
 const SIGNUP_ID = /^[A-Za-z0-9-]{10,60}$/;
-const MAX_BODY_BYTES = 50_000;
+/** Room for a logo of up to about 1 MB as a data URI. */
+const MAX_BODY_BYTES = 1_500_000;
 const MAX_USERS = 40;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -71,13 +76,32 @@ export function parseApprove(body: Record<string, unknown>): Parsed {
 		if (users.some(x => x.email === user.email)) return { ok: false, error: `${user.email} is on the list twice.` };
 		users.push(user);
 	}
-	return { ok: true, input: { location, snapshot_id: text(body.snapshot_id, 60), users, allow_duplicate: body.allow_duplicate === true } };
+	let dealDesk: ApproveInput['deal_desk'];
+	if (isRecord(body.deal_desk)) {
+		const desk = parseDealDesk(body.deal_desk);
+		if (!desk.ok) return { ok: false, error: desk.error };
+		dealDesk = desk.input;
+	}
+	return {
+		ok: true,
+		input: { location, snapshot_id: text(body.snapshot_id, 60), users, allow_duplicate: body.allow_duplicate === true, ...(dealDesk ? { deal_desk: dealDesk } : {}) }
+	};
 }
 
 const isAdmin = (request: Request, env: Env): boolean => {
 	const key = request.headers.get('x-admin-key') ?? '';
 	return Boolean(env.ADMIN_KEY && key && sameText(key, env.ADMIN_KEY));
 };
+
+/** GET /coach/logo/<id>?t= serves the logo Mat uploaded for the dealer's Deal Desk. */
+export async function logoResponse(env: Env, id: string, url: URL): Promise<Response> {
+	if (!SIGNUP_ID.test(id)) return json(404, { error: 'not found' });
+	const logo = await desk(env).logo(id, url.searchParams.get('t') ?? '');
+	if (!logo) return json(404, { error: 'not found' });
+	return new Response(logoBytes(logo), {
+		headers: { 'content-type': logo.type, 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'" }
+	});
+}
 
 export const reviewPage = (): Response =>
 	new Response(REVIEW_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
@@ -98,6 +122,11 @@ export async function handleOnboardApi(request: Request, env: Env, parts: string
 	if (!body) return json(400, { error: 'send JSON' });
 	const token = text(body.t, 100);
 	if (parts[1] === 'dismiss') return fromResult(await desk(env).dismiss(id, token));
+	if (parts[1] === 'deal-desk') {
+		const dealDesk = parseDealDesk(body.deal_desk);
+		if (!dealDesk.ok) return json(400, { error: dealDesk.error });
+		return fromResult(await desk(env).orderDealDesk(id, token, dealDesk.input));
+	}
 	if (parts[1] !== 'approve') return json(404, { error: 'not found' });
 	const parsed = parseApprove(body);
 	if (!parsed.ok) return json(400, { error: parsed.error });
