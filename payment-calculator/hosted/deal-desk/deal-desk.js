@@ -1,4 +1,4 @@
-/* Rockstar Deal Desk v3.20 | dealer and quote pages | hosted engine
+/* Rockstar Deal Desk v3.21 | dealer and quote pages | hosted engine
    Served from https://assets.rockstarinfo.com/deal-desk/ . Built by payment-calculator/build_hosted.py. Do not edit here. */
 (function () {
   var root = document.getElementById('rsec');
@@ -50,7 +50,7 @@
   Object.assign(CONFIG, (window.__RSDD && window.__RSDD.cfg) || {});
   /* =============================================================== */
 
-  const VERSION = '3.20';
+  const VERSION = '3.21';
   const root = document.getElementById('rsec');
   if (!root) return;
   root.dataset.version = VERSION;
