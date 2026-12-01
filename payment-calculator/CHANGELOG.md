@@ -4,6 +4,10 @@ Formerly the RockstarAI Engagement Calculator. `build.py` reads the version from
 To ship a change: add a heading for the new version, describe what changed, then run `python3 build.py`
 (`--master-only` leaves the client builds alone).
 
+## v3.21
+- **Jay Hodge Ford Deal Desk.** New standard calculator `jay-hodge-ford/` (Morrilton, AR) for jayhodgeford.rockstarcrm.app: adjustable layout by default (the dealer can still switch to the grid), Ford Blue `#003478`, Jay Hodge logo. Quotes post to an Inbound Webhook workflow inside the Jay Hodge Ford sub-account, which creates or updates the customer and emails Rick Wood, Michael Barnes and Morgan Lemley on every event.
+- Quote store: `https://jayhodgeford.rockstarcrm.app` added to `ALLOWED_ORIGINS` (needs a quote store redeploy).
+
 ## v3.20
 - New optional settings for the dealer page intro: `introKicker` (the small line above the headline; `'none'` hides it), `introTitle` (the headline) and `introText` (the line under it). Blank keeps the usual wording, so every other calculator looks the same.
 - Redemption Auto Sales: the "Build the deal. Send the link. Get the yes." line is gone, the headline reads "Desk deals your way and get the yes!" and the line under it reads "Fill in the information, then print the deal. For remote buyers send it over by text or email so they can lock it in."
