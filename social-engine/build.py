@@ -34,6 +34,7 @@ BRANDS = {
 
 def landing(idea):
     t = idea["text"].lower()
+    first = t.split("\n", 1)[0]
     if "ai audit" in t:
         return "https://aiaudit.rockstarinfo.com/"
     if "call coach" in t:
@@ -41,9 +42,9 @@ def landing(idea):
                 "powersports": "https://aiforpowersports.com/powersports-call-coaching"}[idea["brand"]]
     if "text our ai" in t:
         return "https://aifordealers.com/rockstar-ai-text-message-demo"
-    if "reception" in t and idea["brand"] == "dealers":
+    if first.startswith("rockstarai reception"):
         return "https://aifordealers.com/rockstarai-reception"
-    if "bdc" in t and idea["brand"] == "dealers":
+    if "bdc" in first and idea["brand"] == "dealers":
         return "https://aifordealers.com/rockstarai-bdc"
     return BRANDS[idea["brand"]]["home"]
 
