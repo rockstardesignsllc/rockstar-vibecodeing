@@ -1,0 +1,45 @@
+<title>Week of {{WEEK}} Posts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a content proof sheet for one reviewer
+   IDEA a printer's proof: every post laid out as it will run, slide strip beside the copy
+   PICTURE the slide strips themselves, big enough to read
+   COLOUR black band, white ground, Rockstar red accent
+   TYPE Inter 900 + Inter
+   LAYOUT laptop: slides left, copy right per post; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e10);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#5c5c66,#a3a3ad);--line:light-dark(#e6e6ea,#2a2a30);--card:light-dark(#f6f6f8,#17171a);--red:#d70015}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:#0b0b0d;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 40px);padding-bottom:28px}
+.top h1{font-weight:900;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.top p{margin:0;max-width:70ch;color:#cfcfd6}
+.top b{color:#fff}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;padding-block:10px}
+.nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line)}
+.nav a:hover{border-color:var(--red);color:var(--red)}
+.wrapc{max-width:1240px;margin:0 auto}
+.day h2{font-weight:900;font-size:28px;letter-spacing:-.02em;margin:40px 0 12px;padding-top:8px;border-top:4px solid var(--ink)}
+.post{border-bottom:1px solid var(--line);padding:22px 0}
+.meta{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tag{font-weight:800;font-size:13px;padding:4px 10px;border-radius:6px;color:#fff;background:#0b0b0d}
+.tag.dealers{background:#d70015}.tag.powersports{background:#2b2b31}.tag.texting{background:#1d5fd6}.tag.hub{background:#5b5b63}
+.code{font-size:13px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.strip img{width:100%;aspect-ratio:4/5;border-radius:8px;display:block;background:#222}
+.when{margin:0 0 8px;font-size:14px;color:var(--mute)}.when b{color:var(--ink);margin-right:6px}
+.when.x{margin-top:18px}
+.text{white-space:pre-wrap;font-size:15px;background:var(--card);border-radius:10px;padding:14px 16px}
+.cap{font-size:14px;background:var(--card);border-radius:10px;padding:12px 14px}
+.cmt{font-size:13px;color:var(--mute);margin:8px 0 0;overflow-wrap:anywhere}.cmt a{color:var(--red)}
+.foot{padding-block:40px;color:var(--mute);font-size:14px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px}.strip img{flex:0 0 62%;scroll-snap-align:start}}
+</style>
+<header class="band top"><div class="wrapc"><h1>Week of {{WEEK}}: {{THEME}}</h1>
+<p><b>{{COUNT}} posts, Mon to Sat, ready for your OK.</b> Each post shows its slides, the LinkedIn copy with its time (Central), and the Instagram or TikTok version. Leave a comment on anything to change, or tell Claude "approved" in the thread. Nothing is scheduled until you do.</p></div></header>
+<nav class="band nav"><div class="wrapc" style="display:flex;gap:6px;flex-wrap:wrap">{{NAV}}</div></nav>
+<main class="band"><div class="wrapc">{{DAYS}}</div></main>
+<footer class="band foot"><div class="wrapc">Links carry tracking tags (utm_source, utm_campaign per brand, utm_content per post) so the Monday report can tie leads back to each post.</div></footer>
