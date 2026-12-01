@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v1.9 — 2026-12-01
+- Campaign email assets: added `email/assets/arise-giving-tree.jpg`, the Arise Christmas Giving Tree banner (1200x600) for the top of the "A Praying Community" follow up email. It links to the Arise Christmas 2026 page.
+
 ## v1.8 — 2026-12-01
 - Campaign email assets: added `email/assets/prayer-night.jpg` (Ladies Prayer Night graphic, 1200x675) for the "A Praying Community" follow up email and blog post.
 
