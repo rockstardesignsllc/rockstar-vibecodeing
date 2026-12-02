@@ -18,7 +18,9 @@ ASSET_BASE = "https://assets.rockstarinfo.com/dealer-funnels"
 
 CSS = """
 #rs-funnel{--navy:%(navy)s;--blue:%(blue)s;--ink:#01020a;--muted:#4d4d4d;--line:#e6e6e6;--soft:#f5f6f8;
+width:100vw;position:relative;left:50%%;margin-left:-50vw;
 font-family:"Ford F1","FordAntenna","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6;font-size:17px;-webkit-font-smoothing:antialiased}
+html,body{overflow-x:hidden}
 #rs-funnel *{box-sizing:border-box}
 #rs-funnel a{text-decoration:none}
 #rs-funnel .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
