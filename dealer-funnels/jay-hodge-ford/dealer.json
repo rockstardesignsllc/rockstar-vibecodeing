@@ -1,0 +1,18 @@
+{
+  "name": "Jay Hodge Ford of Morrilton",
+  "phone": "501-354-4541",
+  "phone_tel": "+15013544541",
+  "address": "948 Highway 287, Morrilton, AR 72110",
+  "site_label": "jayhodgefordofmorrilton.com",
+  "logo": "https://assets.rockstarinfo.com/dealer-funnels/jay-hodge-ford/logo.png",
+  "assets": ["logo.png"],
+  "colors": {"navy": "#00095b", "blue": "#0562d2"},
+  "links": {
+    "site": "https://www.jayhodgefordofmorrilton.com/",
+    "new": "https://www.jayhodgefordofmorrilton.com/new-vehicles/",
+    "used": "https://www.jayhodgefordofmorrilton.com/used-vehicles/",
+    "trade": "https://www.jayhodgefordofmorrilton.com/value-your-trade/",
+    "credit": "https://www.jayhodgefordofmorrilton.com/finance/apply-for-financing/",
+    "booking": "https://link.rockstarcrm.app/widget/booking/4yojZr7kDA6hkzzx8Z0E"
+  }
+}

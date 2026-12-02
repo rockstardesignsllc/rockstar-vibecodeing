@@ -1,0 +1,50 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-02 16:30 UTC",
+  "title": "4 Questions to Ask When Buying a Used Car | Jay Hodge Ford",
+  "nav": [
+    {"label": "New Vehicles", "link": "new"},
+    {"label": "Used Vehicles", "link": "used"},
+    {"label": "Book an Appointment", "link": "booking"}
+  ],
+  "eyebrow": "Used car buying guide",
+  "h1": "4 Questions Every Person Should Ask When Buying a Used Car",
+  "sub": "Buying used should be exciting, not stressful. Ask these four questions and you'll buy with confidence.",
+  "hero_buttons": [
+    {"label": "Shop Used Inventory", "link": "used", "style": "white"},
+    {"label": "Book an Appointment", "link": "booking", "style": "ghost"}
+  ],
+  "intro": "There are a lot of details to keep track of when you buy a used vehicle, and it's easy to miss something important. These four questions cover what matters most.",
+  "tips": [
+    {"title": "What is the vehicle's history?", "body": [
+      "Ask about previous owners, accidents and maintenance. A vehicle history report from Carfax or AutoCheck shows accidents, service history and open recalls.",
+      "Ask about any major repairs, and request the maintenance records if they exist."
+    ]},
+    {"title": "What condition is it in?", "body": [
+      "Look over the outside for dents, scratches and rust. Check the tires for wear, and look underneath for leaks or damage.",
+      "Inside, check the upholstery and make sure every button and switch works. Then take a real test drive and listen for strange noises or vibrations."
+    ]},
+    {"title": "Is the price fair?", "body": [
+      "Used prices vary with make, model, year, mileage and condition. Check Kelley Blue Book or Edmunds for an estimate, and compare similar vehicles in your area.",
+      "Knowing the market means you can buy with confidence."
+    ]},
+    {"title": "Can I have it inspected?", "body": [
+      "Ask if you can have a mechanic look it over. A full inspection of the brakes, suspension, engine and transmission can catch issues that aren't obvious on a test drive.",
+      "A seller who stands behind their vehicles will say yes."
+    ]}
+  ],
+  "wrapup": "History, condition, price and an inspection. Ask all four and you'll drive away in the right vehicle for your needs and your budget.",
+  "band": {
+    "title": "Find your next vehicle",
+    "body": "Browse our pre-owned inventory online, then book a time to come drive your favorites. We'll have them ready.",
+    "buttons": [
+      {"label": "Shop Used Inventory", "link": "used", "style": "white"},
+      {"label": "Book an Appointment", "link": "booking", "style": "ghost"}
+    ]
+  },
+  "cards": [
+    {"title": "Shop pre-owned", "body": "Quality used vehicles at great prices, any make or model.", "button": {"label": "Shop Used Inventory", "link": "used", "style": "navy"}},
+    {"title": "Shop new Fords", "body": "Trucks, SUVs, Mustang, Bronco and more, all in stock in Morrilton.", "button": {"label": "Shop New Inventory", "link": "new", "style": "navy"}},
+    {"title": "Come see it in person", "body": "Pick a time that works for you and we'll have your vehicle ready to drive.", "button": {"label": "Book an Appointment", "link": "booking", "style": "outline"}}
+  ]
+}
