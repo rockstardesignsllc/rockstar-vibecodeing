@@ -5,14 +5,117 @@
   "address": "948 Highway 287, Morrilton, AR 72110",
   "site_label": "jayhodgefordofmorrilton.com",
   "logo": "https://assets.rockstarinfo.com/dealer-funnels/jay-hodge-ford/logo.png",
-  "assets": ["logo.png"],
-  "colors": {"navy": "#00095b", "blue": "#0562d2"},
+  "assets": [
+    "logo.png"
+  ],
+  "colors": {
+    "navy": "#00095b",
+    "blue": "#0562d2"
+  },
   "links": {
     "site": "https://www.jayhodgefordofmorrilton.com/",
     "new": "https://www.jayhodgefordofmorrilton.com/new-vehicles/",
     "used": "https://www.jayhodgefordofmorrilton.com/used-vehicles/",
     "trade": "https://www.jayhodgefordofmorrilton.com/value-your-trade/",
     "credit": "https://www.jayhodgefordofmorrilton.com/finance/apply-for-financing/",
-    "booking": "https://link.rockstarcrm.app/widget/booking/4yojZr7kDA6hkzzx8Z0E"
-  }
+    "booking": "https://link.rockstarcrm.app/widget/booking/4yojZr7kDA6hkzzx8Z0E",
+    "cpo": "https://www.jayhodgefordofmorrilton.com/used-vehicles/certified-pre-owned-vehicles/",
+    "under20k": "https://www.jayhodgefordofmorrilton.com/used-vehicles/priced-under-20k/",
+    "service": "https://www.jayhodgefordofmorrilton.com/service/",
+    "service_appt": "https://www.jayhodgefordofmorrilton.com/service-appointment/",
+    "parts": "https://www.jayhodgefordofmorrilton.com/parts/",
+    "order_parts": "https://www.jayhodgefordofmorrilton.com/parts/order-parts/",
+    "finance": "https://www.jayhodgefordofmorrilton.com/finance/",
+    "payment": "https://www.jayhodgefordofmorrilton.com/payment-calculator/",
+    "about": "https://www.jayhodgefordofmorrilton.com/about-us/",
+    "contact": "https://www.jayhodgefordofmorrilton.com/contact-us/",
+    "site_privacy": "https://www.jayhodgefordofmorrilton.com/privacy-policy",
+    "site_terms": "https://www.jayhodgefordofmorrilton.com/terms-of-use/"
+  },
+  "legal_name": "J&C Motors of Morrilton, LLC",
+  "ghl_location_id": "eQCzlstkp9v6T7fTS2oP",
+  "departments": [
+    "Sales",
+    "Service",
+    "Parts"
+  ],
+  "footer_columns": [
+    {
+      "title": "Inventory",
+      "links": [
+        [
+          "New Vehicles",
+          "new"
+        ],
+        [
+          "Used Vehicles",
+          "used"
+        ],
+        [
+          "Certified Pre-Owned Vehicles",
+          "cpo"
+        ],
+        [
+          "Vehicles Under 20K",
+          "under20k"
+        ]
+      ]
+    },
+    {
+      "title": "Service",
+      "links": [
+        [
+          "Service Center",
+          "service"
+        ],
+        [
+          "Service Appointment",
+          "service_appt"
+        ],
+        [
+          "Parts Department",
+          "parts"
+        ],
+        [
+          "Order Parts",
+          "order_parts"
+        ]
+      ]
+    },
+    {
+      "title": "Finance",
+      "links": [
+        [
+          "Finance Department",
+          "finance"
+        ],
+        [
+          "Apply For Financing",
+          "credit"
+        ],
+        [
+          "Payment Calculator",
+          "payment"
+        ],
+        [
+          "Value Your Trade",
+          "trade"
+        ]
+      ]
+    },
+    {
+      "title": "About",
+      "links": [
+        [
+          "About Us",
+          "about"
+        ],
+        [
+          "Contact Us",
+          "contact"
+        ]
+      ]
+    }
+  ],
+  "footer_disclaimer": "Although every reasonable effort has been made to ensure the accuracy of the information on this site, absolute accuracy cannot be guaranteed. All vehicles are subject to prior sale. Prices do not include applicable tax, title and license charges."
 }
