@@ -4,6 +4,10 @@ Formerly the RockstarAI Engagement Calculator. `build.py` reads the version from
 To ship a change: add a heading for the new version, describe what changed, then run `python3 build.py`
 (`--master-only` leaves the client builds alone).
 
+## v3.22
+- **Wildcat Used Cars Deal Desk moves into Wildcat's own sub-account.** Quotes now post to the Inbound Webhook workflow "Wildcat Deal Desk Notifications" inside the Wildcat Used Cars sub-account (not the Rockstar Designs master workflow). It creates or updates the customer, tags them `deal desk` and emails RJ Reynolds on every event. Pages live at wildcatdealdesk.rockstarcrm.app.
+- Quote store: `https://wildcatdealdesk.rockstarcrm.app` added to `ALLOWED_ORIGINS` (needs a quote store redeploy).
+
 ## v3.21
 - **Jay Hodge Ford Deal Desk.** New standard calculator `jay-hodge-ford/` (Morrilton, AR) for jayhodgeford.rockstarcrm.app: adjustable layout by default (the dealer can still switch to the grid), Ford Blue `#003478`, Jay Hodge logo. Quotes post to an Inbound Webhook workflow inside the Jay Hodge Ford sub-account, which creates or updates the customer and emails Rick Wood, Michael Barnes and Morgan Lemley on every event.
 - Quote store: `https://jayhodgeford.rockstarcrm.app` added to `ALLOWED_ORIGINS` (needs a quote store redeploy).
