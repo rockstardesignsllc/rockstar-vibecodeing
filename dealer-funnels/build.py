@@ -123,6 +123,7 @@ def loader_js(dealer_slug, page_slug, version, stamp, markup, title):
     return (
         "/* %s funnel: %s v%s | Updated %s. Built by dealer-funnels/build.py; do not edit. */\n"
         "(function(){var m=document.getElementById('rs-funnel');if(!m){return;}\n"
+        "for(var p=m.parentElement,i=0;p&&p!==document.body&&i<10;p=p.parentElement,i++){p.style.paddingTop='0';p.style.paddingBottom='0';p.style.marginTop='0';p.style.marginBottom='0';}\n"
         "m.innerHTML=%s;\n"
         "if(%s&&!document.title){document.title=%s;}\n"
         "})();\n"
