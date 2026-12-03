@@ -1,5 +1,11 @@
 # Rockstar AI Audit changelog
 
+## v1.26: Live lead source widget for dealer dashboards
+- New `GET /leads/<location>?key=<view key>` (`worker/src/leads/`, page `pages/lead-source-widget.html` v1.0): the monthly leads-by-source report as a live page for a HighLevel dashboard's Embed element. A month picker covers this month and the 11 before it, in the dealership's own time zone; the current month refreshes every 10 minutes.
+- `GET /leads/<location>/data?key=&month=YYYY-MM` builds the numbers with the dealership's Call Coach token, which never reaches the page. Pipeline dealerships (Wildcat, Redemption, Jay Hodge Ford) count opportunities in the Leads pipeline as sold, open or lost; Coastal and McCloskey, whose deals don't move through a pipeline yet, count new contacts. A blank Source falls back to HighLevel's first attribution (Facebook, Instagram, website chat, added by hand) and CSV uploads are left out. Results are cached 10 minutes for the current month and 6 hours for past months.
+- Plate colours and counting method per dealership are in `leads/dealers.ts`. The token needs `opportunities.readonly` and `contacts.readonly`.
+- The setup page (`pages/call-coach-setup.html` v1.13) shows a "Lead source widget" link for each dealer next to the dashboard link. `coach/ghl.ts` exports `request` and `VERSION` for reuse.
+
 ## v1.25.2: Safety net takes a longer look back for time-windowed workflows
 - `/leadwatch` accepts an optional `lookback_minutes` (top level or `customData.lookback_minutes`, 5 to 960, default 30). McCloskey's and Coastal's AI starters only text between 8 AM and 9 PM, so their safety nets run in the same window and ask for 720 minutes. A lead that came in at 8:55 PM and got its opener at 8:57 PM is then checked the next morning without a false alarm. Calls without the field behave as before.
 

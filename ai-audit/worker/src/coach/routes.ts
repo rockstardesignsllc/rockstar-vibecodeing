@@ -19,7 +19,7 @@ import type { Env } from '../types';
 import type { CoachResult, DealerCoach, DealerStatus } from './dealer';
 import { DIRECTORY_NAME } from './directory';
 import { recording } from './ghl';
-import { callPage, dashboardPage, dashboardUrl, staffPage } from './render';
+import { callPage, dashboardPage, dashboardUrl, leadWidgetUrl, staffPage } from './render';
 import { PRACTICE_CODE_DAYS, practiceLines } from './practice';
 import { pdfToText } from './score';
 import { handleOnboardApi, logoResponse, reviewPage } from '../onboard/routes';
@@ -136,6 +136,7 @@ interface DealerRow {
 	scored: number;
 	last_check: DealerStatus['last_check'];
 	dashboard: string;
+	lead_widget: string;
 }
 
 /** Every dealership set up for Call Coach, by name, with its dashboard link. */
@@ -151,7 +152,8 @@ async function dealerList(env: Env): Promise<DealerRow[]> {
 			score_outbound: config.score_outbound === true,
 			scored,
 			last_check,
-			dashboard: dashboardUrl(env.COACH_BASE_URL, config)
+			dashboard: dashboardUrl(env.COACH_BASE_URL, config),
+			lead_widget: leadWidgetUrl(env.COACH_BASE_URL, config)
 		}))
 		.sort((x, y) => x.name.localeCompare(y.name));
 }
