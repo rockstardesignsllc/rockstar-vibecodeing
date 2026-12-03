@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.25.2: Safety net takes a longer look back for time-windowed workflows
+- `/leadwatch` accepts an optional `lookback_minutes` (top level or `customData.lookback_minutes`, 5 to 960, default 30). McCloskey's and Coastal's AI starters only text between 8 AM and 9 PM, so their safety nets run in the same window and ask for 720 minutes. A lead that came in at 8:55 PM and got its opener at 8:57 PM is then checked the next morning without a false alarm. Calls without the field behave as before.
+
 ## v1.25.1: Safety net accepts HighLevel's standard webhook
 - `/leadwatch` now takes bodies up to 256 KB. HighLevel's standard Webhook action sends the whole contact with its custom fields, which can pass the old 10 KB limit; `contact_id` is read from that payload, and `tag` from the top level or the webhook's custom data (`customData.tag`).
 
