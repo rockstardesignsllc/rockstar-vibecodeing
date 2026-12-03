@@ -14,7 +14,7 @@ const headers = (dealer: Dealer, version: string): Record<string, string> => ({
 	accept: 'application/json'
 });
 
-async function request(dealer: Dealer, method: 'GET' | 'POST' | 'PUT', path: string, version: string, body?: object): Promise<unknown> {
+async function request(dealer: Dealer, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, version: string, body?: object): Promise<unknown> {
 	const response = await fetch(API + path, {
 		method,
 		headers: { ...headers(dealer, version), ...(body ? { 'content-type': 'application/json' } : {}) },
@@ -277,6 +277,32 @@ export const phoneKey = (phone: string): string => {
 /** Fills in a contact's name, email or company. Only the fields given are sent. */
 export const updateContact = (dealer: Dealer, contactId: string, fields: { firstName?: string; lastName?: string; email?: string; companyName?: string }): Promise<unknown> =>
 	request(dealer, 'PUT', `/contacts/${contactId}`, VERSION, fields);
+
+const OUTBOUND_TYPES = new Set(['TYPE_SMS', 'TYPE_EMAIL', 'TYPE_WHATSAPP', 'TYPE_FACEBOOK', 'TYPE_INSTAGRAM']);
+const MAX_CONTACT_CONVERSATIONS = 5;
+
+/** How many texts, emails and social messages went out to a contact at or after a moment, failed sends included. */
+export async function outboundSince(dealer: Dealer, contactId: string, since: number): Promise<number> {
+	const query = new URLSearchParams({ locationId: dealer.location_id, contactId, limit: String(MAX_CONTACT_CONVERSATIONS) });
+	const found = await request(dealer, 'GET', `/conversations/search?${query}`, CONVERSATIONS_VERSION);
+	const conversations = isRecord(found) && Array.isArray(found.conversations) ? found.conversations.filter(isRecord) : [];
+	let sent = 0;
+	for (const conversation of conversations) {
+		const id = str(conversation.id);
+		if (!id) continue;
+		const result = await request(dealer, 'GET', `/conversations/${encodeURIComponent(id)}/messages?${new URLSearchParams({ limit: String(CONVERSATION_MESSAGES) })}`, CONVERSATIONS_VERSION);
+		const outer = isRecord(result) && isRecord(result.messages) ? result.messages : {};
+		const list = Array.isArray(outer.messages) ? outer.messages.filter(isRecord) : [];
+		sent += list.filter(m => str(m.direction) === 'outbound' && OUTBOUND_TYPES.has(str(m.messageType)) && Date.parse(str(m.dateAdded)) >= since).length;
+	}
+	return sent;
+}
+
+export const addTags = (dealer: Dealer, contactId: string, tags: string[]): Promise<unknown> =>
+	request(dealer, 'POST', `/contacts/${contactId}/tags`, VERSION, { tags });
+
+export const removeTags = (dealer: Dealer, contactId: string, tags: string[]): Promise<unknown> =>
+	request(dealer, 'DELETE', `/contacts/${contactId}/tags`, VERSION, { tags });
 
 export const addNote = (dealer: Dealer, contactId: string, body: string): Promise<unknown> =>
 	request(dealer, 'POST', `/contacts/${contactId}/notes`, VERSION, { body: body.slice(0, MAX_NOTE_CHARS) });

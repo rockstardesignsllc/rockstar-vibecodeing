@@ -30,6 +30,8 @@ export interface Env {
 	ANTHROPIC_BASE_URL?: string;
 	HIGHLEVEL_TOKEN?: string;
 	ADMIN_KEY?: string;
+	/** Key HighLevel's lead safety net webhook sends in x-leadwatch-key. The route refuses every call while it is unset. */
+	LEAD_WATCH_KEY?: string;
 	/** Agency-level HighLevel Private Integration token, used to create sub-accounts and users. */
 	GHL_AGENCY_TOKEN?: string;
 	/** The HighLevel agency (company) id the sub-accounts are created under. */
