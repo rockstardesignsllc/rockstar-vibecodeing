@@ -126,7 +126,7 @@ const KNOWN: [RegExp, string][] = [
 /** A readable source name from whatever the lead provider wrote into Source. */
 export function sourceName(raw: string): string {
 	const clean = raw.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
-	if (!clean) return '';
+	if (!clean || /^(undefined|null|none|n\/a)$/i.test(clean)) return '';
 	const known = KNOWN.find(([pattern]) => pattern.test(clean));
 	if (known) return known[1];
 	const host = clean.replace(/^(mail|messages|notification|notifications|secureleads|leads|anon)\./i, '');
