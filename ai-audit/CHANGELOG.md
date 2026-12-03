@@ -1,5 +1,9 @@
 # Rockstar AI Audit changelog
 
+## v1.25: New-lead safety net re-starts a missed AI opener
+- New `POST /leadwatch/<location>/check` (`worker/src/leadwatch/routes.ts`, `x-leadwatch-key` = new `LEAD_WATCH_KEY` secret). A dealership's lead workflow calls it 10 minutes after a new lead's AI tag. When no text, email or social message has gone out to the contact in the last 30 minutes and the contact has a phone number, the tag is removed and added again so the AI agent's outbound trigger fires, and the contact gets the tag `ai opener retried` and a note. HighLevel dropped that trigger for a Wildcat lead on 2026-12-02, which left him with no first text.
+- Uses the dealership's Call Coach token (`DealerCoach.leadWatchAccess`). New HighLevel helpers in `coach/ghl.ts`: `outboundSince`, `addTags`, `removeTags`.
+
 ## v1.24: Order the dealer's Deal Desk from the new client review page
 - The review page (`pages/onboard-review.html` v1.1) has a Deal Desk card that asks the `payment-calculator/NEW-CALCULATOR.md` questions up front: the dealer logo (shrunk in the browser to 800 px), standard or subprime (no subprime for powersports), adjustable or Multi-Payment grid as the default with the grid's rate, terms and down payments, the accent color (blank matches the logo), the subdomain (suggested from the dealership name) and the quote alert emails (prefilled from the logins).
 - Approve saves the answers with the signup. The logo is kept in the `OnboardDesk` Durable Object and served at `/coach/logo/<id>?t=<logo token>`, a public link with its own secret, so the Deal Desk build can use it. The summary email and the note on the client contact carry the full build brief and say to tell Claude "Build the Deal Desk for <dealer>".

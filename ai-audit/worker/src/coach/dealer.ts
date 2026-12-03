@@ -268,6 +268,12 @@ export class DealerCoach extends DurableObject<Env> {
 		return { token: config.token, location_id: config.location_id, name: config.name, view_key: config.view_key };
 	}
 
+	/** The token and sub-account for the lead safety net, which reads and tags contacts with the dealership's own token. */
+	async leadWatchAccess(): Promise<Pick<DealerConfig, 'token' | 'location_id'> | null> {
+		const config = await this.config();
+		return config ? { token: config.token, location_id: config.location_id } : null;
+	}
+
 	async day(key: string, date: string | null): Promise<CoachResult<{ date: string; today: string; records: CallRecord[]; staff: StaffMember[] }>> {
 		const config = await this.config();
 		if (!config || key !== config.view_key) return fail(404, 'not found');

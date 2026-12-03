@@ -200,6 +200,22 @@ HighLevel calls + transcripts  ──►  Worker /coach (one DealerCoach Durable
 Only calls that come in after setup are scored automatically. Emails go out through the sub-account's own HighLevel
 email, so each staff member and the first manager get a contact record there.
 
+### New-lead safety net (`/leadwatch`)
+
+HighLevel sometimes drops a tag trigger, so a new lead can get no first text from the AI agent (Wildcat, Jerry Rice,
+2026-12-02). The safety net re-starts the opener. Code in `worker/src/leadwatch/routes.ts`; it uses the dealership's
+Call Coach token, so the dealership must be set up in Call Coach first (scoring can be off).
+
+1. Set the `LEAD_WATCH_KEY` secret on the Worker (Cloudflare dashboard, `rockstar-ai-audit`, Settings, Variables and
+   Secrets, type Secret). Any long random value.
+2. In the dealership's lead intake workflow, right after the step that adds the AI tag (`adf lead received`), add
+   Wait 10 minutes, then a Custom Webhook: `POST https://callcoach.rockstarai.app/leadwatch/<location id>/check`,
+   header `x-leadwatch-key: <LEAD_WATCH_KEY>`, JSON body `{"contact_id": "{{contact.id}}"}` (add `"tag"` when the AI
+   agent listens for a different tag).
+3. When nothing has gone out to the contact in the last 30 minutes and the contact has a phone number, the Worker
+   removes and re-adds the tag (the AI agent's outbound trigger fires again), adds the tag `ai opener retried` and a
+   note. A workflow on `ai opener retried` can alert the BDC. Answers `{"outcome": "opener_sent" | "no_phone" | "refired"}`.
+
 ### Call Coach address
 Call Coach is served at `https://callcoach.rockstarai.app` (a custom domain on this Worker, set in `worker/wrangler.jsonc`; rockstarai.app is in the same Cloudflare account). `COACH_BASE_URL` is the address used in notes, emails and dashboard links. The workers.dev address still answers, so links sent before the change keep working.
 The setup page and admin API answer only on that address, and Cloudflare Access (Zero Trust, application `Call Coach setup`, policy `Rockstar Team`) asks for an allowed email before they load. Add a team member by adding their email to that policy. Local `wrangler dev` serves requests as that address, so setup works there unchanged.
