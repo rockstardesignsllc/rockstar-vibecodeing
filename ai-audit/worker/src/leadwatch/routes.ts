@@ -16,7 +16,8 @@ import type { Env } from '../types';
 
 const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
 const CONTACT_ID = /^[A-Za-z0-9]{10,40}$/;
-const MAX_BODY_BYTES = 10_000;
+/** HighLevel's standard webhook sends the whole contact, custom fields included, along with contact_id. */
+const MAX_BODY_BYTES = 256_000;
 const MAX_TAG_CHARS = 100;
 export const DEFAULT_TRIGGER_TAG = 'adf lead received';
 export const RETRY_TAG = 'ai opener retried';
@@ -64,7 +65,8 @@ export async function handleLeadWatch(request: Request, env: Env, parts: string[
 	const body = await readBody(request);
 	const contactId = body ? text(body.contact_id, 40) : '';
 	if (!CONTACT_ID.test(contactId)) return json(400, { error: 'send {"contact_id": "..."}' });
-	const tag = (body ? text(body.tag, MAX_TAG_CHARS) : '') || DEFAULT_TRIGGER_TAG;
+	const custom = body && isRecord(body.customData) ? body.customData : {};
+	const tag = (body ? text(body.tag, MAX_TAG_CHARS) || text(custom.tag, MAX_TAG_CHARS) : '') || DEFAULT_TRIGGER_TAG;
 
 	const access = await dealer(env, locationId).leadWatchAccess();
 	if (!access) return json(404, { error: 'This dealership is not set up in Call Coach, so there is no token for it.' });

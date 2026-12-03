@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.25.1: Safety net accepts HighLevel's standard webhook
+- `/leadwatch` now takes bodies up to 256 KB. HighLevel's standard Webhook action sends the whole contact with its custom fields, which can pass the old 10 KB limit; `contact_id` is read from that payload, and `tag` from the top level or the webhook's custom data (`customData.tag`).
+
 ## v1.25: New-lead safety net re-starts a missed AI opener
 - New `POST /leadwatch/<location>/check` (`worker/src/leadwatch/routes.ts`, `x-leadwatch-key` = new `LEAD_WATCH_KEY` secret). A dealership's lead workflow calls it 10 minutes after a new lead's AI tag. When no text, email or social message has gone out to the contact in the last 30 minutes and the contact has a phone number, the tag is removed and added again so the AI agent's outbound trigger fires, and the contact gets the tag `ai opener retried` and a note. HighLevel dropped that trigger for a Wildcat lead on 2026-12-02, which left him with no first text.
 - Uses the dealership's Call Coach token (`DealerCoach.leadWatchAccess`). New HighLevel helpers in `coach/ghl.ts`: `outboundSince`, `addTags`, `removeTags`.
