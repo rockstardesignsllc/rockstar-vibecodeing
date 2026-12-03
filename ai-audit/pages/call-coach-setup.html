@@ -1,4 +1,4 @@
-<!-- Rockstar Call Coach setup v1.12 | Updated 2026-11-12 21:15 UTC -->
+<!-- Rockstar Call Coach setup v1.13 | Updated 2026-12-03 18:55 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -181,7 +181,7 @@
 		var box = $('dealers'); box.textContent = '';
 		if (!dealers.length) { box.textContent = 'No dealers set up yet.'; return; }
 		var table = document.createElement('table'), head = document.createElement('tr');
-		['Dealer', 'Status', 'Scored', 'Dashboard link', ''].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+		['Dealer', 'Status', 'Scored', 'Dashboard link', 'Lead source widget', ''].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
 		table.appendChild(head);
 		dealers.forEach(function (d) {
 			var tr = document.createElement('tr');
@@ -193,6 +193,10 @@
 			open.href = d.dashboard; open.target = '_blank'; open.rel = 'noopener'; open.textContent = 'Open';
 			links.appendChild(small('Copy link', 'light', function () { var b = this; navigator.clipboard.writeText(d.dashboard).then(function () { b.textContent = 'Copied'; }, function () { say('ok', d.dashboard); }); }));
 			links.appendChild(open);
+			var widget = cell(tr), openWidget = document.createElement('a');
+			openWidget.href = d.lead_widget; openWidget.target = '_blank'; openWidget.rel = 'noopener'; openWidget.textContent = 'Open';
+			widget.appendChild(small('Copy link', 'light', function () { var b = this; navigator.clipboard.writeText(d.lead_widget).then(function () { b.textContent = 'Copied'; }, function () { say('ok', d.lead_widget); }); }));
+			widget.appendChild(openWidget);
 			var actions = cell(tr);
 			actions.appendChild(small('Edit', 'light', function () { $('loc').value = d.location_id; $('loc').onchange(); $('load').click(); }));
 			actions.appendChild(small('Delete', 'light', function () {

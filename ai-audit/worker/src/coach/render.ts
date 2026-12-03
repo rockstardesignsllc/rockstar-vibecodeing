@@ -19,6 +19,8 @@ const keyed = (dealer: Dealer, extra = ''): string => `?key=${encodeURIComponent
 export const callUrl = (base: string, dealer: Dealer, id: string): string => `${dealerPath(base, dealer)}/call/${id}${keyed(dealer)}`;
 export const recordingUrl = (base: string, dealer: Dealer, id: string): string => `${dealerPath(base, dealer)}/rec/${id}${keyed(dealer)}`;
 export const dashboardUrl = (base: string, dealer: Dealer, date?: string): string => `${dealerPath(base, dealer)}${keyed(dealer, date ? `&date=${date}` : '')}`;
+/** The live lead source widget, which shares the dashboard's view key. */
+export const leadWidgetUrl = (base: string, dealer: Dealer): string => `${base}/leads/${dealer.location_id}${keyed(dealer)}`;
 
 export const customerName = (record: CallRecord): string => [record.customer_first, record.customer_last].filter(Boolean).join(' ') || 'Unknown caller';
 

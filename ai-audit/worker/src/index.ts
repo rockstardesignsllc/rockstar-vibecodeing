@@ -13,6 +13,7 @@
  *
  * Call Coach (call scoring and coaching for dealerships) lives under /coach, see coach/routes.ts.
  * The new-lead safety net (re-starts the AI opener when a new lead got no text) lives under /leadwatch, see leadwatch/routes.ts.
+ * The live lead source widget for dealership dashboards lives under /leads, see leads/routes.ts.
  *
  * New client onboarding (signup form -> Mat approves -> sub-account created) is under /coach/setup/onboard and
  * /coach/admin/onboard, see onboard/routes.ts. The cron trigger checks the signup forms every 10 minutes.
@@ -23,6 +24,7 @@ import { DealerCoach } from './coach/dealer';
 import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
 import { handleLeadWatch } from './leadwatch/routes';
+import { handleLeads } from './leads/routes';
 import { deliverLead, practiceNumber, readLead } from './coachdemo';
 import { demoEmbed } from './demo/embed';
 import { DemoSession, type DemoResult } from './demo/session';
@@ -151,6 +153,7 @@ export default {
 		if (parts[0] === 'demo') return handleDemo(request, env, parts.slice(1), origin);
 		if (parts[0] === 'coach') return handleCoach(request, env, parts.slice(1), url);
 		if (parts[0] === 'leadwatch') return handleLeadWatch(request, env, parts.slice(1));
+		if (parts[0] === 'leads') return handleLeads(request, env, ctx, parts.slice(1), url);
 		if (parts[0] === 'coach-demo') return handleCoachDemo(request, env, ctx, parts.slice(1), origin);
 		if (parts[0] !== 'sessions') return json(404, { error: 'not found' }, origin);
 

@@ -2,7 +2,7 @@ import { HighLevelError } from '../highlevel';
 import type { CallMessage, DealerConfig, TranscriptSentence } from './types';
 
 const API = 'https://services.leadconnectorhq.com';
-const VERSION = '2021-07-28';
+export const VERSION = '2021-07-28';
 const CONVERSATIONS_VERSION = '2021-04-15';
 const MAX_NOTE_CHARS = 60000;
 
@@ -14,7 +14,7 @@ const headers = (dealer: Dealer, version: string): Record<string, string> => ({
 	accept: 'application/json'
 });
 
-async function request(dealer: Dealer, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, version: string, body?: object): Promise<unknown> {
+export async function request(dealer: Dealer, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, version: string, body?: object): Promise<unknown> {
 	const response = await fetch(API + path, {
 		method,
 		headers: { ...headers(dealer, version), ...(body ? { 'content-type': 'application/json' } : {}) },
