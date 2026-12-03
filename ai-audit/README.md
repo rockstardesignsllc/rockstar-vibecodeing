@@ -213,7 +213,9 @@ Call Coach token, so the dealership must be set up in Call Coach first (scoring 
    with the header `x-leadwatch-key: <LEAD_WATCH_KEY>`. HighLevel's payload already carries `contact_id`. Add a custom
    data item `tag` when the AI agent listens for a different tag. Leave "allow re-entry" off so the re-added tag does
    not loop. Wildcat: workflow "10b ADF No-Text Safety Net" in folder 10 Lead Intake (ADF).
-3. When nothing has gone out to the contact in the last 30 minutes and the contact has a phone number, the Worker
+   Optional custom data `lookback_minutes` (5 to 960, default 30) widens the "did a text go out" window, for a safety net
+   with a time window that may run the next morning (McCloskey, Coastal: 720).
+3. When nothing has gone out to the contact in the last 30 minutes (or `lookback_minutes`) and the contact has a phone number, the Worker
    removes and re-adds the tag (the AI agent's outbound trigger fires again), adds the tag `ai opener retried` and a
    note. A workflow on `ai opener retried` can alert the BDC. Answers `{"outcome": "opener_sent" | "no_phone" | "refired"}`.
 
