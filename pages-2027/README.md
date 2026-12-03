@@ -61,6 +61,13 @@ SEO for all 12 pages lives in `rockstarinfo/seo/rockstarinfo-seo.md`: the title,
 | 20-vs-matador.html | `rockstarai-vs-matador` |
 | 21-automotive-call-coaching.html | `automotive-call-coaching` |
 | 22-call-coach-demo.html | `call-coach-demo` (hidden: noindex, never linked from menus, footers or other pages) |
+| 23-vs-impel.html | `rockstarai-vs-impel` |
+| 24-vs-numa.html | `rockstarai-vs-numa` |
+| 25-vs-stella.html | `rockstarai-vs-stella` |
+| 26-buyer-guide.html | `best-ai-for-car-dealerships` |
+| 27-faq.html | `dealership-ai-faq` |
+| 28-pricing.html | `pricing` |
+| 29-dealer-results.html | `dealer-results` |
 
 SEO for the Compare AI pages (03 and 15 to 20) lives in `aifordealers/seo/`: `aifordealers-compare-seo.md` has the title, description, keywords and JSON-LD schema for each page, and `social-images/` has the matching 1200 x 630 social images. The home page title, description, keywords and social image are in `aifordealers-home-seo.md`.
 
