@@ -9,7 +9,7 @@
 (function () {
 	'use strict';
 
-	var VERSION = '1.7.0';
+	var VERSION = '1.8.0';
 	var BASE = 'https://assets.rockstarinfo.com';
 
 	/* Every shared button. label: the button text. href: where it goes. newTab: open in a new window. */
@@ -38,6 +38,10 @@
 		rockstarinfo: [BLOG, { href: 'https://rockstarinfo.com/blog', label: 'Blog', after: '/contact', part: 'nav' }],
 		aifordealers: [
 			{ href: 'https://aifordealers.com/automotive-call-coaching', label: 'RockstarAI Call Coach', after: '/rockstarai-reception' },
+			{ href: 'https://aifordealers.com/pricing', label: 'Pricing', after: '/choose-your-ai-demo', part: 'footer' },
+			{ href: 'https://aifordealers.com/best-ai-for-car-dealerships', label: 'Buyer Guide', after: '/pricing', part: 'footer' },
+			{ href: 'https://aifordealers.com/dealership-ai-faq', label: 'FAQ', after: '/best-ai-for-car-dealerships', part: 'footer' },
+			{ href: 'https://aifordealers.com/dealer-results', label: 'Dealer Results', after: '/dealership-ai-faq', part: 'footer' },
 			BLOG,
 			BLOG_NAV
 		],
