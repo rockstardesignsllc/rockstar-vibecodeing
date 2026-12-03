@@ -9,7 +9,7 @@
 (function () {
 	'use strict';
 
-	var VERSION = '1.8.0';
+	var VERSION = '1.9.0';
 	var BASE = 'https://assets.rockstarinfo.com';
 
 	/* Every shared button. label: the button text. href: where it goes. newTab: open in a new window. */
@@ -51,6 +51,27 @@
 			BLOG_NAV
 		]
 	};
+
+	/*
+	  Retired page URLs still written into pasted pages. Any link on that site whose path matches the old path
+	  is pointed at the new one, so the fix is live without re-pasting every page.
+	*/
+	var MOVED = {
+		'aiforpowersports.com': [{ from: '/rockstar-tech-page', to: '/ai-tools' }]
+	};
+
+	function applyMoved(root) {
+		var list = MOVED[location.hostname.replace(/^www\./, '')];
+		if (!list) return;
+		var as = (root || document).querySelectorAll('a[href]');
+		for (var i = 0; i < as.length; i++) {
+			var a = as[i];
+			if (a.hostname.replace(/^www\./, '') !== location.hostname.replace(/^www\./, '')) continue;
+			for (var j = 0; j < list.length; j++) {
+				if (a.pathname.replace(/\/$/, '') === list[j].from) { a.pathname = list[j].to; break; }
+			}
+		}
+	}
 
 	function hasLink(box, href) {
 		var as = box.querySelectorAll('a[href]');
@@ -277,6 +298,7 @@
 	function run() {
 		applyParts(document);
 		applyLinks(document);
+		applyMoved(document);
 		applyCtas(document);
 		applyBlocks(document);
 		applyInserts();
@@ -284,7 +306,7 @@
 		document.documentElement.setAttribute('data-rs-shared', VERSION);
 	}
 
-	window.RockstarShared = { version: VERSION, ctas: CTAS, parts: PARTS, links: LINKS, banners: BANNERS, apply: function (root) { applyParts(root); applyLinks(root); applyCtas(root); applyBlocks(root); } };
+	window.RockstarShared = { version: VERSION, ctas: CTAS, parts: PARTS, links: LINKS, banners: BANNERS, apply: function (root) { applyParts(root); applyLinks(root); applyMoved(root); applyCtas(root); applyBlocks(root); } };
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
 	else run();
 	/* HighLevel can render page sections after load; catch anything added late */
