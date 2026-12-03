@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.26.2: Lead source widget footer says RockstarAI
+- `pages/lead-source-widget.html` v1.1: the footer reads "Live from RockstarAI" and the loading line reads "Loading…", so the dealer-facing widget doesn't name HighLevel.
+
 ## v1.26.1: Lead source widget treats "undefined" as a blank source
 - Some lead providers write the literal text `undefined` (or `null`) into Source. Those leads now fall back to HighLevel's first attribution or "No source" instead of showing an "Undefined" row.
 
