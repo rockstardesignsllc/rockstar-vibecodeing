@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v1.11 — 2026-12-03
+- Menu: added a red "ARISE" pill button at the end of the top menu (desktop and mobile, every page) linking to the Arise Christmas 2026 giving tree page. Menu items can now set `"pill": true` in `site.config.json` to render as a pill.
+
 ## v1.10 — 2026-12-01
 - Home page: updated the weekly message video.
 
