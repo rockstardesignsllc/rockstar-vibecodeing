@@ -48,6 +48,14 @@ def landing(idea):
         return "https://aifordealers.com/rockstarai-bdc"
     return BRANDS[idea["brand"]]["home"]
 
+def pdf_title(idea):
+    kind, *args = idea["slides"][0]
+    if kind in ("S", "C", "R", "K", "A"):
+        t = html.unescape(args[1]).replace("<em>", "").replace("</em>", "")
+    else:
+        t = idea["text"].split("\n", 1)[0]
+    return t[:100]
+
 def tracked(url, source, campaign, content):
     q = urlencode(dict(utm_source=source, utm_medium="social_organic", utm_campaign=campaign, utm_content=content))
     return f"{url}{'&' if '?' in url else '?'}{q}"
@@ -126,7 +134,7 @@ def main(week):
                        followUpComment=f"Link: {tracked(land, 'linkedin', camp, iid)}")
         if idea["acct"] == "personal":
             li_post["media"] = media
-            li_post["linkedinPostDetails"] = dict(postAsPdf=True, pdfTitle=html.unescape(idea["slides"][0][2]).replace("<em>", "").replace("</em>", "")[:100])
+            li_post["linkedinPostDetails"] = dict(postAsPdf=True, pdfTitle=pdf_title(idea))
         else:
             li_post["media"] = media[:1]
         posts.append(li_post)
