@@ -1,7 +1,7 @@
 {
   "brand": "Church.",
-  "version": "1.10",
-  "updated": "2026-12-01",
+  "version": "1.11",
+  "updated": "2026-12-03",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
     "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262",
@@ -42,7 +42,8 @@
     { "label": "Contact", "href": "https://localchurchgathering.com/contact-us" },
     { "label": "Generosity", "href": "https://localchurchgathering.com/generosity" },
     { "label": "Blog", "href": "https://localchurchgathering.com/blog" },
-    { "label": "Church Merch", "href": "https://www.stickermule.com/church", "external": true }
+    { "label": "Church Merch", "href": "https://www.stickermule.com/church", "external": true },
+    { "label": "ARISE", "href": "https://localchurchgathering.com/arise-christmas-2026", "pill": true }
   ],
   "footerQuickLinks": [
     { "label": "Home", "href": "https://localchurchgathering.com" },

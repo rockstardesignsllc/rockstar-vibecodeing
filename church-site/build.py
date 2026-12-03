@@ -64,7 +64,8 @@ def fill(text):
 
 def nav_link(item):
     ext = ' target="_blank" rel="noopener"' if item.get("external") else ""
-    return f'      <a href="{item["href"]}"{ext}>{item["label"]}</a>'
+    cls = ' class="nav-pill"' if item.get("pill") else ""
+    return f'      <a href="{item["href"]}"{cls}{ext}>{item["label"]}</a>'
 
 
 def header():
