@@ -4,6 +4,10 @@ Formerly the RockstarAI Engagement Calculator. `build.py` reads the version from
 To ship a change: add a heading for the new version, describe what changed, then run `python3 build.py`
 (`--master-only` leaves the client builds alone).
 
+## v3.23
+- **Salesperson pick list (every dealer, off by default).** New optional setting `salespeople`: a comma separated list of names. When it is set, the Salesperson name field becomes a **Salesperson** dropdown with those names (picking one is optional). The pick is sent as `salesperson` on every quote alert, so the dealer's HighLevel workflow can make that rep the customer's assigned user. Blank keeps the free text field, so every other calculator looks the same.
+- Jay Hodge Ford: `salespeople` is Michael Barnes, Morgan Lemley and Rick Wood. Its Deal Desk Notifications workflow assigns the picked rep as the contact owner.
+
 ## v3.22
 - **Wildcat Used Cars Deal Desk moves into Wildcat's own sub-account.** Quotes now post to the Inbound Webhook workflow "Wildcat Deal Desk Notifications" inside the Wildcat Used Cars sub-account (not the Rockstar Designs master workflow). It creates or updates the customer, tags them `deal desk` and emails RJ Reynolds on every event. Pages live at wildcatdealdesk.rockstarcrm.app.
 - Quote store: `https://wildcatdealdesk.rockstarcrm.app` added to `ALLOWED_ORIGINS` (needs a quote store redeploy).

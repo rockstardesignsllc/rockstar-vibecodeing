@@ -1,5 +1,5 @@
 <!--
-  Rockstar Deal Desk v3.22 (Kelly Ford)  |  FILE 1 of 2: DEALER CALCULATOR PAGE
+  Rockstar Deal Desk v3.23 (Kelly Ford)  |  FILE 1 of 2: DEALER CALCULATOR PAGE
   Paste this into a GHL "Custom HTML/JS" element on your dealer workspace page.
   This is where your team builds the deal and copies the customer link.
   Customer links open the RESULTS PAGE (file 2) at CONFIG.quotePagePath (default /quote).
@@ -298,11 +298,12 @@ setTimeout(function () {
     savedQuotesPath: '/saved-quotes',   /* the dealer's saved quotes page; the dealer page links to it while quote saving is on */
     introKicker: '',   /* small line above the dealer page headline; blank uses the default, 'none' hides it */
     introTitle: '',   /* dealer page headline; blank uses the default */
-    introText: ''   /* line under the dealer page headline; blank uses the default */
+    introText: '',   /* line under the dealer page headline; blank uses the default */
+    salespeople: ''   /* comma separated salesperson names, example: 'Mike Smith, Ana Lopez'; turns Salesperson name into a pick list and the pick is sent as salesperson so the CRM can assign the customer */
   };
   /* =============================================================== */
 
-  const VERSION = '3.22';
+  const VERSION = '3.23';
   const root = document.getElementById('rsec');
   if (!root) return;
   root.dataset.version = VERSION;
@@ -316,6 +317,7 @@ setTimeout(function () {
   const INTRO_KICKER = String(CONFIG.introKicker || '').trim();
   const INTRO_TITLE = String(CONFIG.introTitle || '').trim();
   const INTRO_TEXT = String(CONFIG.introText || '').trim();
+  const SALESPEOPLE = [...new Set(String(CONFIG.salespeople || '').split(',').map(s => s.trim()).filter(Boolean))];
   const TERMS = POWERSPORTS ? [24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144] : [24, 36, 48, 60, 72, 84];
   /* placeholders and starting price for the kind of vehicle this desk sells */
   const EX = POWERSPORTS
@@ -808,7 +810,15 @@ setTimeout(function () {
     return '<label class="ec-field">' + label + '<input data-k="' + k + '" type="' + (type || 'text') + '" value="' + esc(value) + '" placeholder="' + esc(ph || '') + '" ' + (attrs || '') + '></label>';
   }
 
+  /* with a salesperson list the name is picked, so the CRM can match it to a user */
+  function spPick() {
+    return '<label class="ec-field">Salesperson<select data-k="sp"><option value="">Choose salesperson</option>' +
+      SALESPEOPLE.map(n => '<option value="' + esc(n) + '"' + (d.sp === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') +
+      '</select></label>';
+  }
+
   function builder() {
+    if (SALESPEOPLE.length && d.sp && !SALESPEOPLE.includes(d.sp)) d.sp = '';
     const allDealerLocked = ['dn', 'de', 'dl', 'ac', 'wh'].every(isLocked);
     root.innerHTML =
       '<div class="ec-top"><img src="' + LOGO_WHITE + '" alt="Rockstar Designs"><b>Rockstar ' + (POWERSPORTS ? 'Powersports ' : '') + 'Deal Desk</b><span>Dealer workspace &middot; v' + VERSION + '</span>' +
@@ -830,7 +840,7 @@ setTimeout(function () {
               (isLocked('wh') ? '' : '<div class="ec-grid" style="margin-top:14px">' + field('wh', 'Quote alert webhook URL (optional)', 'url', 'GHL inbound webhook or Zapier URL') + '<div class="ec-fine" style="align-self:end">Get a ping when a customer opens or requests a quote. Leave blank to turn alerts off.</div></div>') +
             '</div>') +
             '<div class="ec-sec"><h3>Salesperson</h3><p>Shows on the quote so the customer knows who to reach. Quote alerts go to the notification email.</p><div class="ec-grid">' +
-              field('sp', 'Salesperson name', 'text', 'Mike Smith') + field('sc', 'Salesperson cell (adds a Text button)', 'tel', '(555) 555 5555') +
+              (SALESPEOPLE.length ? spPick() : field('sp', 'Salesperson name', 'text', 'Mike Smith')) + field('sc', 'Salesperson cell (adds a Text button)', 'tel', '(555) 555 5555') +
               field('de', 'Salesperson notification email', 'email', 'mike@yourstore.com') +
             '</div></div>' +
             '<div class="ec-sec"><h3>Customer</h3><p>First and last name are required so the quote can be pulled back up.</p><div class="ec-grid">' +
@@ -1108,7 +1118,11 @@ setTimeout(function () {
       }
       refresh();
     });
-    root.querySelectorAll('select[data-k]').forEach(el => el.addEventListener('change', () => { d[el.dataset.k] = el.value; refresh(); }));
+    root.querySelectorAll('select[data-k]').forEach(el => el.addEventListener('change', () => {
+      d[el.dataset.k] = el.value;
+      if (PROFILE.includes(el.dataset.k)) { saveProfile(); flashSaved(); }
+      refresh();
+    }));
     root.querySelectorAll('input[data-tier]').forEach(el => {
       el.addEventListener('input', () => { d.rt[+el.dataset.tier] = num(el.value, 0); saveProfile(); refresh(); });
     });
