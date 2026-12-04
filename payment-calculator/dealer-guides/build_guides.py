@@ -142,7 +142,7 @@ def build_html(kind, dealer, logo, site, stamp, shots=IMG, accent='', web=None):
   {img('d01-dealership', 'Dealership section: already filled in for you', '78%')}
   <h3>Salesperson</h3>
   {steps(
-      '<b>Salesperson name</b>: your name. The customer sees it on their quote.',
+      '<b>Salesperson name</b>: your name. The customer sees it on their quote. If your store has a salesperson list, pick your name from the <b>Salesperson</b> dropdown instead. Your pick also makes you the customer\'s assigned salesperson in the CRM.',
       '<b>Salesperson cell</b>: your cell number. This adds a <b>Text</b> button to the customer\'s quote so they can text you in one tap.',
       '<b>Salesperson notification email</b>: where your quote alerts and "I want this deal" emails go. Use an email you check.'
   )}

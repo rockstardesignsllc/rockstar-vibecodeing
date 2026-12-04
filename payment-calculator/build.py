@@ -22,7 +22,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 MASTER = HERE / 'rockstar-master'
 CONFIG_KEYS = ['dealerName', 'dealerEmail', 'dealerLogo', 'accentColor', 'webhookUrl', 'calculatorType', 'vertical', 'headerColor',
                'paymentLayout', 'gridTerms', 'gridDownPayments', 'fixedRate', 'rateDisplay', 'quoteStoreUrl', 'quotePagePath', 'savedQuotesPath',
-               'introKicker', 'introTitle', 'introText']
+               'introKicker', 'introTitle', 'introText', 'salespeople']
 QUOTE_HEADER = '''<!--
   Rockstar Deal Desk v{version}  |  FILE 2 of 2: CUSTOMER RESULTS PAGE
   Paste this into a GHL "Custom HTML/JS" element on your /quote page
