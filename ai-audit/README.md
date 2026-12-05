@@ -260,6 +260,8 @@ One-time setup (Mat):
 
 Dealer CRM updates: the dealer's workflows call `POST /adf/crm/<location>/ping` with header `x-adf-key` and the standard webhook body (it reads `contact_id`) when a new ADF lead arrives and when the customer replies. Fifteen minutes after the last message either way, the dealer's `crm_email` gets an ADF lead with a fresh AI summary; a later reply sends an update with the same id and a higher sequence. The dealership needs a Call Coach setup, whose token reads the conversation. Send one at once for a test with `POST /adf/admin/crm/<location>/<contact>` (header `x-admin-key`).
 
+Lead dashboard: `GET /adf/admin/dashboard` (header `x-admin-key`) returns the private link `https://callcoach.rockstarai.app/adf/dashboard?key=...`. Put it in the Rockstar Designs RockstarTools > "ADF Dashboard" custom menu link. It lists every dealer address and every lead email (forwarded here, relayed to AWS, failed or skipped), lets you add, edit, pause and delete dealers, shows analytics and a watch list, and has a dry-run "Test a lead". If the link leaks, `POST /adf/admin/dashboard/rotate` makes a new one and the old one stops working.
+
 Later: once every dealer is on `cloudflare`, the leads domain's MX can move to Cloudflare Email Routing with a catch-all rule to this Worker (the `email()` handler), and SendGrid and AWS can be turned off. Both need Mat's OK.
 
 ## Live inventory search for dealer AI agents (`/inventory`)

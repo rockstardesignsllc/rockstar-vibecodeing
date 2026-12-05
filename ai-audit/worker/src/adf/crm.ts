@@ -125,6 +125,15 @@ export class CrmSync extends DurableObject<Env> {
 				return;
 			}
 			await this.ctx.storage.put(STATE_KEY, { ...state, failures: 0, force: false });
+			await routerStub(this.env).recordCrmSend({
+				location_id: state.location_id,
+				contact_id: state.contact_id,
+				address: '',
+				customer: '',
+				sequence: state.sequence + 1,
+				status: 'failed',
+				detail: reason
+			});
 			await notifyMat(
 				this.env,
 				'ADF leads: a CRM update did not send',
@@ -192,6 +201,15 @@ export class CrmSync extends DurableObject<Env> {
 			text: buildAdf(crmLead, timeZone)
 		});
 		await this.ctx.storage.put(STATE_KEY, { ...state, sequence, sent_through: Math.max(last, now), failures: 0, force: false });
+		await routerStub(this.env).recordCrmSend({
+			location_id: state.location_id,
+			contact_id: state.contact_id,
+			address: dealer.address,
+			customer: name,
+			sequence,
+			status: 'sent',
+			detail: `to ${dealer.crm_email}`
+		});
 		await ghl.addNote(
 			access,
 			state.contact_id,

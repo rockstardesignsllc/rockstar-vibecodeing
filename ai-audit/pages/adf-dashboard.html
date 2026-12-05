@@ -1,0 +1,889 @@
+<!-- Rockstar ADF Lead Dashboard v1.0 | Updated 2026-12-05 20:40 UTC -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ADF Lead Dashboard</title>
+<style>
+	:root {
+		--ink:#16181d; --muted:#5f6672; --line:#d9dde3; --bg:#f4f5f7; --card:#fff; --red:#e02b2b; --black:#111214;
+		--forwarded:#257de0; --relayed:#00b894; --pending:#f2a600; --failed:#ec4647; --skipped:#9aa0a6;
+		--ok-bg:#e8f6ee; --ok-ink:#0e5c2c; --bad-bg:#fdecea; --bad-ink:#8c1d15; --warn-bg:#fff6e0; --warn-ink:#6b4a00;
+	}
+	* { box-sizing:border-box; }
+	body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+	header { background:#fff; border-top:5px solid var(--black); border-bottom:3px solid var(--red); }
+	header > div { max-width:1280px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+	header h1 { font-size:20px; margin:0; }
+	header .eyebrow { display:block; font-size:11px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--red); }
+	header .spacer { flex:1; }
+	header .updated { color:var(--muted); font-size:13px; }
+	nav { max-width:1280px; margin:0 auto; padding:0 16px; display:flex; gap:4px; flex-wrap:wrap; }
+	nav button { background:none; color:var(--muted); border:0; border-bottom:3px solid transparent; border-radius:0; padding:12px 14px 9px; margin:0; font-weight:700; }
+	nav button[aria-selected=true] { color:var(--ink); border-bottom-color:var(--red); }
+	nav .count { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:999px; background:var(--red); color:#fff; font-size:12px; line-height:20px; text-align:center; }
+	nav .count:empty { display:none; }
+	main { max-width:1280px; margin:0 auto; padding:16px 16px 60px; }
+	section[hidden] { display:none; }
+	.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+	h2 { font-size:17px; margin:0 0 10px; }
+	h3 { font-size:15px; margin:0 0 8px; }
+	.hint { color:var(--muted); font-size:13px; margin:4px 0 0; }
+	.filters { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
+	.filters label { display:flex; flex-direction:column; font-size:12px; font-weight:700; color:var(--muted); gap:3px; }
+	input, select, textarea { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+	textarea { width:100%; min-height:220px; font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; resize:vertical; }
+	button { font:inherit; font-weight:700; padding:8px 14px; border-radius:8px; border:0; background:var(--red); color:#fff; cursor:pointer; }
+	button.light { background:#fff; color:var(--ink); border:1px solid var(--line); }
+	button.link { background:none; color:var(--forwarded); padding:0; border:0; font-weight:600; }
+	button.danger { background:var(--bad-ink); }
+	button:disabled { opacity:.5; cursor:not-allowed; }
+	button.small { padding:5px 10px; font-size:13px; }
+	.wide { overflow-x:auto; }
+	table { width:100%; border-collapse:collapse; font-size:14px; }
+	th, td { text-align:left; padding:8px 10px 8px 0; border-top:1px solid var(--line); vertical-align:top; }
+	th { border-top:0; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
+	th.sortable { cursor:pointer; user-select:none; }
+	th.sortable::after { content:" \2195"; opacity:.35; }
+	th.sorted-asc::after { content:" \2191"; opacity:1; }
+	th.sorted-desc::after { content:" \2193"; opacity:1; }
+	td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+	tbody tr.clickable { cursor:pointer; }
+	tbody tr.clickable:hover { background:#f8f9fb; }
+	.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; }
+	.muted { color:var(--muted); }
+	.nowrap { white-space:nowrap; }
+	.badge { display:inline-flex; align-items:center; gap:5px; padding:1px 9px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid var(--line); background:#fff; white-space:nowrap; }
+	.badge i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+	.badge.cloudflare { background:#fff3e8; border-color:#f6c79d; }
+	.badge.aws { background:#eef2f7; }
+	.badge.paused { background:var(--warn-bg); border-color:#f2d48a; color:var(--warn-ink); }
+	.badge.active { background:var(--ok-bg); border-color:#b6e2c6; color:var(--ok-ink); }
+	.pager { display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-top:10px; color:var(--muted); font-size:13px; }
+	.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+	.stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+	.stat .label { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+	.stat .label i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+	.stat .value { font-size:28px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; }
+	.stat .sub { color:var(--muted); font-size:12px; }
+	.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:4px 0 10px; }
+	.legend span { display:inline-flex; align-items:center; gap:6px; }
+	.legend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+	.chart svg { display:block; width:100%; height:auto; overflow:visible; }
+	.chart text { font-size:12px; fill:var(--muted); }
+	.chart .axis { stroke:var(--line); }
+	.tip { position:fixed; pointer-events:none; background:var(--black); color:#fff; font-size:12px; padding:8px 10px; border-radius:8px; z-index:50; display:none; max-width:280px; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+	.tip b { display:block; margin-bottom:3px; }
+	.grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:16px; }
+	.watch-item { border-left:4px solid var(--line); padding:8px 12px; margin:8px 0; background:#fafbfc; border-radius:0 8px 8px 0; }
+	.watch-item.bad { border-left-color:var(--failed); }
+	.watch-item.warn { border-left-color:var(--pending); }
+	.empty { color:var(--muted); font-style:italic; padding:6px 0; }
+	dialog { border:0; border-radius:14px; padding:0; width:min(820px,94vw); max-height:90vh; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+	dialog::backdrop { background:rgba(17,18,20,.45); }
+	dialog .head { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; z-index:1; }
+	dialog .head h2 { margin:0; }
+	dialog .body { padding:16px 18px; }
+	dialog .foot { display:flex; gap:10px; justify-content:flex-end; padding:12px 18px; border-top:1px solid var(--line); position:sticky; bottom:0; background:#fff; }
+	dialog.small { width:min(480px,94vw); }
+	.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; }
+	.form-grid label { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:700; }
+	.form-grid label.full { grid-column:1 / -1; }
+	.form-grid small { font-weight:400; color:var(--muted); }
+	.kv { display:grid; grid-template-columns:160px 1fr; gap:4px 12px; font-size:14px; }
+	.kv dt { color:var(--muted); }
+	.kv dd { margin:0; word-break:break-word; }
+	pre { background:#f6f7f9; border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; max-height:340px; font-size:12px; white-space:pre-wrap; word-break:break-word; }
+	details { margin-top:12px; }
+	details summary { cursor:pointer; font-weight:700; }
+	#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); padding:10px 16px; border-radius:8px; display:none; z-index:60; box-shadow:0 4px 18px rgba(0,0,0,.2); max-width:90vw; }
+	#toast.ok { display:block; background:var(--ok-bg); color:var(--ok-ink); }
+	#toast.bad { display:block; background:var(--bad-bg); color:var(--bad-ink); }
+	.notice { padding:10px 12px; border-radius:8px; margin:8px 0; font-size:14px; }
+	.notice.bad { background:var(--bad-bg); color:var(--bad-ink); }
+	.notice.warn { background:var(--warn-bg); color:var(--warn-ink); }
+	.notice.ok { background:var(--ok-bg); color:var(--ok-ink); }
+	@media (max-width:640px) { .form-grid { grid-template-columns:1fr; } .kv { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><div>
+	<div><span class="eyebrow">Rockstar</span><h1>ADF Lead Dashboard</h1></div>
+	<div class="spacer"></div>
+	<span class="updated" id="updated"></span>
+	<button class="light small" id="refresh">Refresh</button>
+</div>
+<nav role="tablist">
+	<button role="tab" data-tab="leads" aria-selected="true">Leads</button>
+	<button role="tab" data-tab="dealers" aria-selected="false">Dealers</button>
+	<button role="tab" data-tab="analytics" aria-selected="false">Analytics</button>
+	<button role="tab" data-tab="watch" aria-selected="false">Watch list<span class="count" id="watch-count"></span></button>
+	<button role="tab" data-tab="test" aria-selected="false">Test a lead</button>
+</nav>
+</header>
+
+<main>
+<section id="tab-leads">
+	<div class="card">
+		<div class="filters">
+			<label>Dealer<select id="lf-dealer"><option value="">All dealers</option></select></label>
+			<label>Status<select id="lf-status">
+				<option value="">All statuses</option><option value="forwarded">Forwarded</option><option value="relayed">Relayed to AWS</option>
+				<option value="pending">Retrying</option><option value="failed">Failed</option><option value="skipped">Skipped</option>
+			</select></label>
+			<label>From<input type="date" id="lf-from"></label>
+			<label>To<input type="date" id="lf-to"></label>
+			<label>Search<input type="search" id="lf-q" placeholder="Name, phone, source…"></label>
+			<button class="light" id="lf-clear">Clear</button>
+		</div>
+		<div class="wide"><table id="leads-table">
+			<thead><tr>
+				<th class="sortable" data-sort="received_at">Received</th>
+				<th class="sortable" data-sort="dealer">Dealer</th>
+				<th class="sortable" data-sort="customer">Customer</th>
+				<th class="sortable" data-sort="provider">Source</th>
+				<th class="sortable" data-sort="status">Status</th>
+				<th>Note</th>
+			</tr></thead>
+			<tbody></tbody>
+		</table></div>
+		<div class="pager"><span id="leads-range"></span><button class="light small" id="leads-prev">Previous</button><button class="light small" id="leads-next">Next</button></div>
+	</div>
+</section>
+
+<section id="tab-dealers" hidden>
+	<div class="card">
+		<div class="filters" style="justify-content:space-between">
+			<div><h2>Dealer lead addresses</h2><p class="hint">Every address providers send ADF leads to. Pause stops an address taking leads; a paused dealer can then be deleted.</p></div>
+			<button id="add-dealer">Add dealer</button>
+		</div>
+		<div class="wide"><table id="dealers-table">
+			<thead><tr>
+				<th class="sortable" data-sort="name">Dealer</th>
+				<th class="sortable" data-sort="address">Lead email</th>
+				<th class="sortable" data-sort="handler">Handled by</th>
+				<th class="sortable" data-sort="paused">Status</th>
+				<th class="sortable" data-sort="last">Last lead</th>
+				<th class="sortable num" data-sort="leads30">Leads 30d</th>
+				<th>Dealer CRM</th>
+				<th></th>
+			</tr></thead>
+			<tbody></tbody>
+		</table></div>
+	</div>
+</section>
+
+<section id="tab-analytics" hidden>
+	<div class="card">
+		<div class="filters">
+			<label>Range<select id="af-range">
+				<option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+				<option value="90">Last 90 days</option><option value="custom">Custom</option>
+			</select></label>
+			<label>From<input type="date" id="af-from"></label>
+			<label>To<input type="date" id="af-to"></label>
+		</div>
+	</div>
+	<div class="cards" id="stat-cards"></div>
+	<div class="card">
+		<h2>Leads by dealer</h2>
+		<div class="legend" id="dealer-legend"></div>
+		<div class="chart" id="dealer-chart"></div>
+	</div>
+	<div class="card">
+		<h2>Leads by day</h2>
+		<div class="legend" id="day-legend"></div>
+		<div class="chart" id="day-chart"></div>
+	</div>
+	<div class="grid2">
+		<div class="card">
+			<h2>Per-dealer breakdown</h2>
+			<div class="wide"><table id="breakdown-table"><thead><tr>
+				<th>Dealer</th><th class="num">Total</th><th class="num">Forwarded</th><th class="num">Relayed</th><th class="num">Failed</th><th class="num">Skipped</th><th class="num">Delivered</th>
+			</tr></thead><tbody></tbody></table></div>
+		</div>
+		<div class="card">
+			<h2>Leads by source</h2>
+			<div class="wide"><table id="source-table"><thead><tr><th>Source</th><th class="num">Leads</th><th class="num">Share</th></tr></thead><tbody></tbody></table></div>
+			<h3 style="margin-top:16px">Why leads were skipped</h3>
+			<div class="wide"><table id="skip-table"><thead><tr><th>Reason</th><th class="num">Leads</th></tr></thead><tbody></tbody></table></div>
+		</div>
+	</div>
+</section>
+
+<section id="tab-watch" hidden>
+	<div class="grid2">
+		<div class="card"><h2>Dealers gone quiet</h2><p class="hint">No lead for longer than the dealer's quiet-hours setting. A provider may have stopped sending.</p><div id="w-quiet"></div></div>
+		<div class="card"><h2>Failed leads (last 7 days)</h2><p class="hint">These did not reach HighLevel. Fix the cause, then Resend.</p><div id="w-failed"></div></div>
+		<div class="card"><h2>Retrying now</h2><p class="hint">HighLevel did not answer yet; these retry automatically for about 4 hours.</p><div id="w-pending"></div></div>
+		<div class="card"><h2>Leads to unknown addresses (30 days)</h2><p class="hint">Providers are sending to an address no dealer owns. Add the dealer or tell the provider.</p><div id="w-unknown"></div></div>
+		<div class="card"><h2>Paused dealers</h2><div id="w-paused"></div></div>
+		<div class="card"><h2>Dealer CRM sends</h2><p class="hint">ADF sent to dealer CRMs (like ProMax) 15 minutes after the last message.</p><div id="w-crm"></div></div>
+	</div>
+</section>
+
+<section id="tab-test" hidden>
+	<div class="card">
+		<h2>Test a lead</h2>
+		<p class="hint">Paste any ADF lead (or a whole lead email) to see exactly what HighLevel and the dealer's CRM would get. This is a dry run: nothing is logged, posted or emailed, so no BDC alerts or AI texts fire.</p>
+		<div class="filters" style="margin-top:12px">
+			<label>Dealer<select id="t-dealer"><option value="">No dealer</option></select></label>
+			<label>From (sender)<input id="t-from" size="34"></label>
+			<label>Subject<input id="t-subject" size="28" placeholder="New lead"></label>
+			<button class="light" id="t-sample">Load sample lead</button>
+		</div>
+		<textarea id="t-xml" placeholder="Paste ADF XML here"></textarea>
+		<div style="margin-top:10px"><button id="t-run">Run test</button></div>
+	</div>
+	<div id="t-result"></div>
+</section>
+</main>
+
+<dialog id="lead-dialog">
+	<div class="head"><h2>Lead</h2><button class="light small" data-close>Close</button></div>
+	<div class="body" id="lead-body"></div>
+	<div class="foot" id="lead-foot"></div>
+</dialog>
+
+<dialog id="dealer-dialog">
+	<form method="dialog" id="dealer-form">
+		<div class="head"><h2 id="dealer-title">Edit dealer</h2><button type="button" class="light small" data-close>Close</button></div>
+		<div class="body">
+			<div class="form-grid">
+				<label class="full">Email<input name="address" required placeholder="dealername@leads.rockstarcrm.app"><small id="address-note">The address lead providers send to.</small></label>
+				<label class="full">Name<input name="dealer_name" required></label>
+				<label class="full">Webhook URL<input name="webhook" required placeholder="https://services.leadconnectorhq.com/hooks/…/webhook-trigger/…"><small>The dealer's HighLevel inbound webhook for ADF leads.</small></label>
+				<label>HighLevel sub-account ID<input name="location_id" required></label>
+				<label>Handled by<select name="handler"><option value="cloudflare">Cloudflare (new)</option><option value="aws">AWS (old)</option></select></label>
+				<label>Dealer CRM email<input name="crm_email" placeholder="Optional, e.g. ProMax ADF address"><small>Leave empty for no CRM sends.</small></label>
+				<label>CRM vendor code<input name="crm_vendor_code" placeholder="Optional"></label>
+				<label>Quiet alert after (hours)<input name="quiet_hours" type="number" min="0" max="336" step="1"><small>0 turns the alert off.</small></label>
+			</div>
+			<div id="dealer-error"></div>
+		</div>
+		<div class="foot"><button type="button" class="light" data-close>Cancel</button><button type="submit" id="dealer-save">Save</button></div>
+	</form>
+</dialog>
+
+<dialog id="confirm-dialog" class="small">
+	<div class="head"><h2 id="confirm-title">Are you sure?</h2></div>
+	<div class="body" id="confirm-body"></div>
+	<div class="foot"><button class="light" id="confirm-no">Cancel</button><button class="danger" id="confirm-yes">Delete</button></div>
+</dialog>
+
+<div class="tip" id="tip"></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+	'use strict';
+	var KEY = new URLSearchParams(location.search).get('key') || '';
+	var API = '/adf/dashboard/api/';
+	var DAY = 86400000;
+	var STATUSES = ['forwarded', 'relayed', 'pending', 'failed', 'skipped'];
+	var STATUS_LABEL = { forwarded: 'Forwarded', relayed: 'Relayed to AWS', pending: 'Retrying', failed: 'Failed', skipped: 'Skipped' };
+	var PAGE = 50;
+	var state = { dealers: [], watch: null, leads: { offset: 0, total: 0, rows: [], sort: null }, dealerSort: null, stats: null };
+
+	function $(sel) { return document.querySelector(sel); }
+	function h(tag, attrs, children) {
+		var el = document.createElement(tag);
+		if (attrs) Object.keys(attrs).forEach(function (k) {
+			var v = attrs[k];
+			if (v === null || v === undefined || v === false) return;
+			if (k === 'class') el.className = v;
+			else if (k === 'text') el.textContent = v;
+			else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+			else el.setAttribute(k, v === true ? '' : v);
+		});
+		(children || []).forEach(function (c) { if (c !== null && c !== undefined && c !== false) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+		return el;
+	}
+	function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+	function toast(text, bad) {
+		var t = $('#toast'); t.textContent = text; t.className = bad ? 'bad' : 'ok';
+		clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.className = ''; }, 4000);
+	}
+	function api(path, opts) {
+		opts = opts || {};
+		var headers = { 'x-dashboard-key': KEY };
+		if (opts.body !== undefined) headers['content-type'] = 'application/json';
+		return fetch(API + path, { method: opts.method || 'GET', headers: headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) })
+			.then(function (r) {
+				return r.json().catch(function () { return {}; }).then(function (data) {
+					if (!r.ok) throw new Error(data.error || ('Request failed (' + r.status + ')'));
+					return data;
+				});
+			});
+	}
+	function when(isoText) {
+		if (!isoText) return '';
+		var d = new Date(isoText);
+		return d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+	}
+	function ago(isoText) {
+		if (!isoText) return 'never';
+		var mins = Math.round((Date.now() - new Date(isoText).getTime()) / 60000);
+		if (mins < 1) return 'just now';
+		if (mins < 60) return mins + ' min ago';
+		var hrs = Math.round(mins / 60);
+		if (hrs < 48) return hrs + ' hr ago';
+		return Math.round(hrs / 24) + ' days ago';
+	}
+	function dealerName(address) {
+		for (var i = 0; i < state.dealers.length; i++) if (state.dealers[i].address === address) return state.dealers[i].name;
+		return '';
+	}
+	function statusBadge(status) {
+		return h('span', { class: 'badge' }, [h('i', { style: 'background:var(--' + status + ')' }), STATUS_LABEL[status] || status]);
+	}
+	function dateInputValue(ms) {
+		var d = new Date(ms);
+		return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+	}
+	function startOfDay(value) { var p = value.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); }
+	function setUpdated() { $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+	function compare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+	function bindSort(table, onSort) {
+		table.querySelectorAll('th.sortable').forEach(function (th) {
+			th.addEventListener('click', function () {
+				var key = th.getAttribute('data-sort');
+				var dir = th.classList.contains('sorted-asc') ? 'desc' : 'asc';
+				table.querySelectorAll('th').forEach(function (x) { x.classList.remove('sorted-asc', 'sorted-desc'); });
+				th.classList.add('sorted-' + dir);
+				onSort({ key: key, dir: dir });
+			});
+		});
+	}
+
+	/* Tabs */
+	var loaders = {};
+	function showTab(name) {
+		document.querySelectorAll('nav [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === name)); });
+		document.querySelectorAll('main > section').forEach(function (s) { s.hidden = s.id !== 'tab-' + name; });
+		history.replaceState(null, '', location.pathname + location.search + '#' + name);
+		if (loaders[name]) loaders[name]();
+	}
+	document.querySelectorAll('nav [role=tab]').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
+	$('#refresh').addEventListener('click', function () { loadDealers().then(function () { var t = document.querySelector('nav [aria-selected=true]').getAttribute('data-tab'); if (loaders[t]) loaders[t](); }); });
+	document.querySelectorAll('dialog [data-close]').forEach(function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
+
+	/* Dealers (shared) */
+	function loadDealers() {
+		return Promise.all([api('dealers'), api('watch')]).then(function (res) {
+			state.dealers = res[0].dealers;
+			state.watch = res[1];
+			fillDealerSelects();
+			updateWatchCount();
+			setUpdated();
+		}).catch(function (e) { toast(e.message, true); });
+	}
+	function fillDealerSelects() {
+		['#lf-dealer', '#t-dealer'].forEach(function (sel) {
+			var select = $(sel); var keep = select.value;
+			var first = select.options[0];
+			clear(select).appendChild(first);
+			state.dealers.slice().sort(function (a, b) { return compare(a.name, b.name); }).forEach(function (d) {
+				select.appendChild(h('option', { value: d.address, text: d.name + (d.paused ? ' (paused)' : '') }));
+			});
+			if (state.watch) state.watch.unknown.forEach(function (u) {
+				if (sel === '#lf-dealer') select.appendChild(h('option', { value: u.address, text: u.address + ' (no dealer)' }));
+			});
+			select.value = keep;
+		});
+	}
+	function updateWatchCount() {
+		var w = state.watch; if (!w) return;
+		var n = w.quiet.length + w.failed.length + w.unknown.length + w.crm_sends.filter(function (c) { return c.status === 'failed'; }).length;
+		$('#watch-count').textContent = n ? String(n) : '';
+	}
+
+	/* Leads tab */
+	function leadQuery() {
+		var p = new URLSearchParams();
+		var dealer = $('#lf-dealer').value, status = $('#lf-status').value, q = $('#lf-q').value.trim();
+		if (dealer) p.set('address', dealer);
+		if (status) p.set('status', status);
+		if (q) p.set('q', q);
+		if ($('#lf-from').value) p.set('from', String(startOfDay($('#lf-from').value)));
+		if ($('#lf-to').value) p.set('to', String(startOfDay($('#lf-to').value) + DAY));
+		p.set('offset', String(state.leads.offset));
+		p.set('limit', String(PAGE));
+		return p.toString();
+	}
+	function loadLeads() {
+		return api('leads?' + leadQuery()).then(function (data) {
+			state.leads.rows = data.leads; state.leads.total = data.total;
+			renderLeads(); setUpdated();
+		}).catch(function (e) { toast(e.message, true); });
+	}
+	function renderLeads() {
+		var rows = state.leads.rows.slice();
+		var s = state.leads.sort;
+		if (s) rows.sort(function (a, b) {
+			var va = s.key === 'dealer' ? (dealerName(a.address) || a.address) : a[s.key];
+			var vb = s.key === 'dealer' ? (dealerName(b.address) || b.address) : b[s.key];
+			return (s.dir === 'asc' ? 1 : -1) * compare(String(va).toLowerCase(), String(vb).toLowerCase());
+		});
+		var body = clear($('#leads-table tbody'));
+		if (!rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '6', class: 'empty', text: 'No leads match these filters.' })]));
+		rows.forEach(function (r) {
+			body.appendChild(h('tr', { class: 'clickable', onclick: function () { openLead(r.id); } }, [
+				h('td', { class: 'nowrap', text: when(r.received_at) }),
+				h('td', null, [dealerName(r.address) || h('span', { class: 'muted', text: r.address })]),
+				h('td', { text: r.customer || r.subject || '—' }),
+				h('td', { text: r.provider || '—' }),
+				h('td', null, [statusBadge(r.status)]),
+				h('td', { class: 'muted', text: r.reason })
+			]));
+		});
+		var start = state.leads.total ? state.leads.offset + 1 : 0;
+		$('#leads-range').textContent = start + '–' + (state.leads.offset + state.leads.rows.length) + ' of ' + state.leads.total;
+		$('#leads-prev').disabled = state.leads.offset === 0;
+		$('#leads-next').disabled = state.leads.offset + PAGE >= state.leads.total;
+	}
+	var searchTimer;
+	['#lf-dealer', '#lf-status', '#lf-from', '#lf-to'].forEach(function (sel) { $(sel).addEventListener('change', function () { state.leads.offset = 0; loadLeads(); }); });
+	$('#lf-q').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(function () { state.leads.offset = 0; loadLeads(); }, 300); });
+	$('#lf-clear').addEventListener('click', function () { ['#lf-dealer', '#lf-status', '#lf-from', '#lf-to', '#lf-q'].forEach(function (s) { $(s).value = ''; }); state.leads.offset = 0; loadLeads(); });
+	$('#leads-prev').addEventListener('click', function () { state.leads.offset = Math.max(0, state.leads.offset - PAGE); loadLeads(); });
+	$('#leads-next').addEventListener('click', function () { state.leads.offset += PAGE; loadLeads(); });
+	bindSort($('#leads-table'), function (s) { state.leads.sort = s; renderLeads(); });
+	loaders.leads = loadLeads;
+
+	function openLead(id) {
+		var dialog = $('#lead-dialog');
+		clear($('#lead-body')).appendChild(h('p', { class: 'muted', text: 'Loading…' }));
+		clear($('#lead-foot'));
+		dialog.showModal();
+		api('leads/' + encodeURIComponent(id)).then(function (data) { renderLeadDetail(data.lead); }).catch(function (e) { clear($('#lead-body')).appendChild(h('div', { class: 'notice bad', text: e.message })); });
+	}
+	function vehicleText(v) {
+		if (!v) return '—';
+		return [v.status, v.year, v.make, v.model, v.trim].filter(Boolean).join(' ') + (v.vin ? ' · VIN ' + v.vin : '') + (v.stock ? ' · Stock ' + v.stock : '') + (v.odometer ? ' · ' + v.odometer + ' ' + (v.odometer_units || 'mi') : '') + (v.price ? ' · $' + v.price : '');
+	}
+	function kv(pairs) {
+		var dl = h('dl', { class: 'kv' });
+		pairs.forEach(function (p) { if (p[1] === '' || p[1] === null || p[1] === undefined) return; dl.appendChild(h('dt', { text: p[0] })); dl.appendChild(h('dd', null, [typeof p[1] === 'string' ? p[1] : p[1]])); });
+		return dl;
+	}
+	function renderLeadDetail(d) {
+		var body = clear($('#lead-body')); var foot = clear($('#lead-foot'));
+		var lead = d.lead;
+		body.appendChild(kv([
+			['Received', when(d.received_at)],
+			['Dealer', (dealerName(d.address) ? dealerName(d.address) + ' · ' : '') + d.address],
+			['Status', statusBadge(d.status)],
+			['Note', d.reason],
+			['Tries', d.attempts ? String(d.attempts) : ''],
+			['From', d.sender],
+			['Subject', d.subject],
+			['Source', d.provider]
+		]));
+		if (lead) {
+			body.appendChild(h('h3', { text: 'Customer', style: 'margin-top:16px' }));
+			body.appendChild(kv([
+				['Name', (lead.first_name + ' ' + lead.last_name).trim()],
+				['Phone', lead.phones && lead.phones.length ? lead.phones.join(', ') : lead.phone],
+				['Email', lead.email],
+				['Address', [lead.street, lead.city, lead.state, lead.zip].filter(Boolean).join(', ')],
+				['Timeframe', lead.timeframe],
+				['Comments', lead.comments],
+				['Vehicle', vehicleText(lead.vehicle)],
+				['Trade-in', lead.trade ? vehicleText(lead.trade) : ''],
+				['Lead ID', lead.lead_id],
+				['Other fields', lead.extras && lead.extras.length ? lead.extras.join('\n') : '']
+			]));
+		} else if (d.status !== 'skipped') {
+			body.appendChild(h('div', { class: 'notice warn', text: 'This lead could not be read into fields.' }));
+		}
+		if (d.payload && Object.keys(d.payload).length) body.appendChild(h('details', null, [h('summary', { text: 'What was posted to HighLevel' }), h('pre', { text: JSON.stringify(d.payload, null, 2) })]));
+		if (d.xml) body.appendChild(h('details', null, [h('summary', { text: 'Original ADF' }), h('pre', { text: d.xml })]));
+		if (d.status === 'failed' && lead) {
+			foot.appendChild(h('button', { text: 'Resend to HighLevel', onclick: function (e) { resend(d.id, e.target).then(function () { $('#lead-dialog').close(); }); } }));
+		}
+		foot.appendChild(h('button', { class: 'light', text: 'Close', onclick: function () { $('#lead-dialog').close(); } }));
+	}
+	function resend(id, button) {
+		if (button) button.disabled = true;
+		return api('leads/' + encodeURIComponent(id) + '/retry', { method: 'POST' }).then(function (data) {
+			toast(data.lead.status === 'forwarded' ? 'Sent to HighLevel.' : 'Still not delivered: ' + data.lead.reason, data.lead.status !== 'forwarded');
+			return loadDealers().then(function () { return Promise.all([loadLeads(), renderWatch()]); });
+		}).catch(function (e) { toast(e.message, true); }).then(function () { if (button) button.disabled = false; });
+	}
+
+	/* Dealers tab */
+	function leads30(address) {
+		var s = state.dealerStats;
+		if (!s) return 0;
+		for (var i = 0; i < s.by_dealer.length; i++) if (s.by_dealer[i].address === address) return s.by_dealer[i].total;
+		return 0;
+	}
+	function loadDealerTab() {
+		return Promise.all([loadDealers(), api('stats?from=' + (Date.now() - 30 * DAY) + '&offset=' + new Date().getTimezoneOffset()).then(function (s) { state.dealerStats = s; })])
+			.then(renderDealers).catch(function (e) { toast(e.message, true); });
+	}
+	function renderDealers() {
+		var last = (state.watch && state.watch.last_lead) || {};
+		var rows = state.dealers.map(function (d) { return { d: d, last: last[d.address] || '', leads30: leads30(d.address) }; });
+		var s = state.dealerSort;
+		if (s) rows.sort(function (a, b) {
+			var va = s.key === 'last' ? a.last : s.key === 'leads30' ? a.leads30 : a.d[s.key];
+			var vb = s.key === 'last' ? b.last : s.key === 'leads30' ? b.leads30 : b.d[s.key];
+			if (typeof va === 'string') { va = va.toLowerCase(); vb = String(vb).toLowerCase(); }
+			return (s.dir === 'asc' ? 1 : -1) * compare(va, vb);
+		});
+		var body = clear($('#dealers-table tbody'));
+		if (!rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '8', class: 'empty', text: 'No dealers yet. Add one.' })]));
+		rows.forEach(function (r) {
+			var d = r.d;
+			body.appendChild(h('tr', null, [
+				h('td', null, [h('b', { text: d.name })]),
+				h('td', null, [h('span', { class: 'mono', text: d.address }), ' ', h('button', { class: 'link small', text: 'Copy', onclick: function () { copy(d.address); } })]),
+				h('td', null, [h('span', { class: 'badge ' + d.handler, text: d.handler === 'cloudflare' ? 'Cloudflare' : 'AWS' })]),
+				h('td', null, [h('span', { class: 'badge ' + (d.paused ? 'paused' : 'active'), text: d.paused ? 'Paused' : 'Active' })]),
+				h('td', { class: 'nowrap', title: when(r.last), text: ago(r.last) }),
+				h('td', { class: 'num', text: String(r.leads30) }),
+				h('td', { class: 'muted', text: d.crm_email || '—' }),
+				h('td', { class: 'nowrap' }, [
+					h('button', { class: 'light small', text: 'Edit', onclick: function () { openDealer(d); } }), ' ',
+					h('button', { class: 'light small', text: d.paused ? 'Resume' : 'Pause', onclick: function (e) { setPaused(d, !d.paused, e.target); } }), ' ',
+					d.paused ? h('button', { class: 'danger small', text: 'Delete', onclick: function () { confirmDelete(d); } }) : null
+				])
+			]));
+		});
+	}
+	bindSort($('#dealers-table'), function (s) { state.dealerSort = s; renderDealers(); });
+	loaders.dealers = loadDealerTab;
+
+	function copy(text) {
+		if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied ' + text); }, function () { toast('Copy did not work here; select the address instead.', true); });
+	}
+	function setPaused(d, paused, button) {
+		button.disabled = true;
+		api('dealers/pause', { method: 'POST', body: { address: d.address, paused: paused } }).then(function () {
+			toast(d.name + (paused ? ' is paused. Its leads are skipped until you resume it.' : ' is taking leads again.'));
+			return loadDealerTab();
+		}).catch(function (e) { toast(e.message, true); button.disabled = false; });
+	}
+	function confirmDelete(d) {
+		var dialog = $('#confirm-dialog');
+		$('#confirm-title').textContent = 'Delete ' + d.name + '?';
+		clear($('#confirm-body')).appendChild(h('p', null, [
+			'This removes ', h('b', { text: d.address }), ' from the dealer list. Leads sent to it afterwards are relayed to the old AWS system, which may also drop them. Its past leads stay in the log. This cannot be undone, but you can add the dealer again.'
+		]));
+		var yes = $('#confirm-yes'), no = $('#confirm-no');
+		yes.disabled = false;
+		yes.onclick = function () {
+			yes.disabled = true;
+			api('dealers?address=' + encodeURIComponent(d.address), { method: 'DELETE' }).then(function () { dialog.close(); toast(d.name + ' was deleted.'); return loadDealerTab(); })
+				.catch(function (e) { yes.disabled = false; toast(e.message, true); });
+		};
+		no.onclick = function () { dialog.close(); };
+		dialog.showModal();
+	}
+
+	var editing = null;
+	function openDealer(d) {
+		editing = d;
+		var f = $('#dealer-form');
+		$('#dealer-title').textContent = d ? 'Edit ' + d.name : 'Add dealer';
+		f.address.value = d ? d.address : '';
+		f.dealer_name.value = d ? d.name : '';
+		f.webhook.value = d ? d.webhook : '';
+		f.location_id.value = d ? d.location_id : '';
+		f.handler.value = d ? d.handler : 'cloudflare';
+		f.crm_email.value = d ? d.crm_email : '';
+		f.crm_vendor_code.value = d ? d.crm_vendor_code : '';
+		f.quiet_hours.value = d ? String(d.quiet_hours) : '24';
+		$('#address-note').textContent = d ? 'Changing this means providers must send to the new address. Old leads keep the old one.' : 'The address lead providers send to. It starts working as soon as you save.';
+		clear($('#dealer-error'));
+		$('#dealer-dialog').showModal();
+	}
+	$('#add-dealer').addEventListener('click', function () { openDealer(null); });
+	$('#dealer-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var f = e.target;
+		var body = {
+			address: f.address.value.trim().toLowerCase(), name: f.dealer_name.value.trim(), webhook: f.webhook.value.trim(), location_id: f.location_id.value.trim(),
+			handler: f.handler.value, crm_email: f.crm_email.value.trim(), crm_vendor_code: f.crm_vendor_code.value.trim(), quiet_hours: Number(f.quiet_hours.value || 0)
+		};
+		if (editing) { body.original_address = editing.address; body.paused = editing.paused; }
+		else body.paused = false;
+		if (!editing && state.dealers.some(function (d) { return d.address === body.address; })) {
+			clear($('#dealer-error')).appendChild(h('div', { class: 'notice bad', text: body.address + ' already belongs to a dealer.' }));
+			return;
+		}
+		$('#dealer-save').disabled = true;
+		api('dealers', { method: 'PUT', body: body }).then(function () {
+			$('#dealer-dialog').close(); toast(body.name + ' saved.'); return loadDealerTab();
+		}).catch(function (err) {
+			clear($('#dealer-error')).appendChild(h('div', { class: 'notice bad', text: err.message }));
+		}).then(function () { $('#dealer-save').disabled = false; });
+	});
+
+	/* Analytics tab */
+	function analyticsRange() {
+		var r = $('#af-range').value;
+		if (r === 'custom' && $('#af-from').value && $('#af-to').value) return { from: startOfDay($('#af-from').value), to: startOfDay($('#af-to').value) + DAY };
+		var days = r === 'custom' ? 30 : Number(r);
+		var today = startOfDay(dateInputValue(Date.now()));
+		return { from: today - (days - 1) * DAY, to: today + DAY };
+	}
+	function loadAnalytics() {
+		var range = analyticsRange();
+		$('#af-from').value = dateInputValue(range.from);
+		$('#af-to').value = dateInputValue(range.to - DAY);
+		return api('stats?from=' + range.from + '&to=' + range.to + '&offset=' + new Date().getTimezoneOffset()).then(function (s) {
+			state.stats = s; renderAnalytics(range); setUpdated();
+		}).catch(function (e) { toast(e.message, true); });
+	}
+	$('#af-range').addEventListener('change', loadAnalytics);
+	['#af-from', '#af-to'].forEach(function (sel) { $(sel).addEventListener('change', function () { $('#af-range').value = 'custom'; loadAnalytics(); }); });
+	loaders.analytics = loadAnalytics;
+
+	function statCard(label, value, sub, color) {
+		return h('div', { class: 'stat' }, [
+			h('div', { class: 'label' }, [color ? h('i', { style: 'background:' + color }) : null, label]),
+			h('div', { class: 'value', text: String(value) }),
+			sub ? h('div', { class: 'sub', text: sub }) : null
+		]);
+	}
+	function pct(n, total) { return total ? Math.round((n / total) * 100) + '%' : '—'; }
+	function legend(el, statuses) {
+		clear(el);
+		statuses.forEach(function (s) { el.appendChild(h('span', null, [h('i', { style: 'background:var(--' + s + ')' }), STATUS_LABEL[s]])); });
+	}
+	function renderAnalytics(range) {
+		var s = state.stats, t = s.totals;
+		var delivered = t.forwarded + t.relayed;
+		var cards = clear($('#stat-cards'));
+		cards.appendChild(statCard('Total leads', s.total, (s.total / Math.max(1, Math.round((range.to - range.from) / DAY))).toFixed(1) + ' a day on average'));
+		cards.appendChild(statCard('Forwarded', t.forwarded, 'Sent to HighLevel from here', 'var(--forwarded)'));
+		cards.appendChild(statCard('Relayed to AWS', t.relayed, 'Handled by the old system', 'var(--relayed)'));
+		cards.appendChild(statCard('Failed', t.failed, pct(t.failed, s.total) + ' of leads', 'var(--failed)'));
+		cards.appendChild(statCard('Skipped', t.skipped, 'Duplicates, blocked, paused', 'var(--skipped)'));
+		cards.appendChild(statCard('Delivery rate', pct(delivered, s.total - t.skipped), 'Of leads that should go through'));
+		cards.appendChild(statCard('CRM sends', s.crm.sent, s.crm.failed ? s.crm.failed + ' failed' : 'None failed'));
+
+		var shown = STATUSES.filter(function (k) { return t[k] > 0; });
+		if (!shown.length) shown = ['forwarded', 'relayed'];
+		legend($('#dealer-legend'), shown);
+		legend($('#day-legend'), shown);
+		dealerChart($('#dealer-chart'), s.by_dealer, shown);
+		dayChart($('#day-chart'), s.by_day, shown, range);
+
+		var bd = clear($('#breakdown-table tbody'));
+		if (!s.by_dealer.length) bd.appendChild(h('tr', null, [h('td', { colspan: '7', class: 'empty', text: 'No leads in this range.' })]));
+		s.by_dealer.forEach(function (d) {
+			var c = d.counts;
+			bd.appendChild(h('tr', null, [
+				h('td', null, [d.name || h('span', { class: 'muted', text: d.address + ' (no dealer)' })]),
+				h('td', { class: 'num', text: String(d.total) }), h('td', { class: 'num', text: String(c.forwarded) }), h('td', { class: 'num', text: String(c.relayed) }),
+				h('td', { class: 'num', text: String(c.failed) }), h('td', { class: 'num', text: String(c.skipped) }),
+				h('td', { class: 'num', text: pct(c.forwarded + c.relayed, d.total - c.skipped) })
+			]));
+		});
+		var srcTotal = s.by_provider.reduce(function (a, p) { return a + p.total; }, 0);
+		var src = clear($('#source-table tbody'));
+		if (!s.by_provider.length) src.appendChild(h('tr', null, [h('td', { colspan: '3', class: 'empty', text: 'No leads in this range.' })]));
+		s.by_provider.forEach(function (p) { src.appendChild(h('tr', null, [h('td', { text: p.provider }), h('td', { class: 'num', text: String(p.total) }), h('td', { class: 'num', text: pct(p.total, srcTotal) })])); });
+		var sk = clear($('#skip-table tbody'));
+		if (!s.skipped_reasons.length) sk.appendChild(h('tr', null, [h('td', { colspan: '2', class: 'empty', text: 'Nothing skipped.' })]));
+		s.skipped_reasons.forEach(function (r) { sk.appendChild(h('tr', null, [h('td', { text: r.reason }), h('td', { class: 'num', text: String(r.total) })])); });
+	}
+
+	var SVG = 'http://www.w3.org/2000/svg';
+	function svg(tag, attrs, children) {
+		var el = document.createElementNS(SVG, tag);
+		Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+		(children || []).forEach(function (c) { el.appendChild(c); });
+		return el;
+	}
+	/* Four whole-number gridline steps: the axis max is the smallest 1, 2 or 5 x 10^k step, times four, that fits. */
+	function niceMax(n) {
+		var raw = Math.max(1, n) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+		return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p) * 4;
+	}
+	var tip = $('#tip');
+	function showTip(e, title, counts, statuses) {
+		clear(tip).appendChild(h('b', { text: title }));
+		var total = 0;
+		statuses.forEach(function (s) { total += counts[s]; if (counts[s]) tip.appendChild(h('div', { text: STATUS_LABEL[s] + ': ' + counts[s] })); });
+		tip.appendChild(h('div', { text: 'Total: ' + total }));
+		tip.style.display = 'block';
+		var x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+		tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+	}
+	function hideTip() { tip.style.display = 'none'; }
+	function segments(g, x0, y, height, counts, statuses, scale, horizontal) {
+		var pos = x0;
+		var drawn = statuses.filter(function (s) { return counts[s] > 0; });
+		drawn.forEach(function (s, i) {
+			var len = counts[s] * scale;
+			var gap = i < drawn.length - 1 ? 2 : 0;
+			var size = Math.max(1, len - gap);
+			var rect = horizontal
+				? svg('rect', { x: pos, y: y, width: size, height: height, fill: 'var(--' + s + ')', rx: i === drawn.length - 1 ? 3 : 0 })
+				: svg('rect', { x: y, y: pos - size, width: height, height: size, fill: 'var(--' + s + ')', rx: i === drawn.length - 1 ? 3 : 0 });
+			g.appendChild(rect);
+			pos += horizontal ? len : -len;
+		});
+	}
+	function dealerChart(el, rows, statuses) {
+		clear(el);
+		if (!rows.length) { el.appendChild(h('p', { class: 'empty', text: 'No leads in this range.' })); return; }
+		var width = 900, labelW = 210, barH = 22, gap = 12, top = 6, right = 50;
+		var height = top + rows.length * (barH + gap) + 20;
+		var max = niceMax(Math.max.apply(null, rows.map(function (r) { return r.total; })));
+		var scale = (width - labelW - right) / max;
+		var root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': 'Leads by dealer, stacked by status' });
+		for (var i = 0; i <= 4; i++) {
+			var x = labelW + (max / 4) * i * scale;
+			root.appendChild(svg('line', { x1: x, x2: x, y1: top, y2: height - 18, class: 'axis' }));
+			var t = svg('text', { x: x, y: height - 4, 'text-anchor': 'middle' }); t.textContent = String((max / 4) * i); root.appendChild(t);
+		}
+		rows.forEach(function (r, idx) {
+			var y = top + idx * (barH + gap);
+			var label = svg('text', { x: labelW - 10, y: y + barH / 2 + 4, 'text-anchor': 'end' }); label.textContent = (r.name || r.address).slice(0, 30); root.appendChild(label);
+			var g = svg('g'); segments(g, labelW, y, barH, r.counts, statuses, scale, true); root.appendChild(g);
+			var value = svg('text', { x: labelW + r.total * scale + 6, y: y + barH / 2 + 4 }); value.textContent = String(r.total); root.appendChild(value);
+			var hit = svg('rect', { x: 0, y: y - gap / 2, width: width, height: barH + gap, fill: 'transparent' });
+			hit.addEventListener('mousemove', function (e) { showTip(e, r.name || r.address, r.counts, statuses); });
+			hit.addEventListener('mouseleave', hideTip);
+			root.appendChild(hit);
+		});
+		el.appendChild(root);
+	}
+	function dayChart(el, days, statuses, range) {
+		clear(el);
+		var byDay = {}; days.forEach(function (d) { byDay[d.day] = d.counts; });
+		var all = [];
+		for (var t = range.from; t < range.to; t += DAY) all.push(dateInputValue(t + 2 * 3600000));
+		var counts = all.map(function (day) { var c = byDay[day] || { forwarded: 0, relayed: 0, pending: 0, failed: 0, skipped: 0 }; var total = 0; STATUSES.forEach(function (s) { total += c[s]; }); return { day: day, counts: c, total: total }; });
+		if (!counts.some(function (c) { return c.total; })) { el.appendChild(h('p', { class: 'empty', text: 'No leads in this range.' })); return; }
+		var width = 900, height = 220, left = 36, bottom = 24, top = 8;
+		var max = niceMax(Math.max.apply(null, counts.map(function (c) { return c.total; })));
+		var plotH = height - top - bottom, slot = (width - left) / counts.length, barW = Math.max(2, Math.min(28, slot - 4));
+		var scale = plotH / max;
+		var root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': 'Leads by day, stacked by status' });
+		for (var i = 0; i <= 4; i++) {
+			var y = height - bottom - (max / 4) * i * scale;
+			root.appendChild(svg('line', { x1: left, x2: width, y1: y, y2: y, class: 'axis' }));
+			var tx = svg('text', { x: left - 6, y: y + 4, 'text-anchor': 'end' }); tx.textContent = String((max / 4) * i); root.appendChild(tx);
+		}
+		var every = Math.ceil(counts.length / 10);
+		counts.forEach(function (c, idx) {
+			var x = left + idx * slot + (slot - barW) / 2;
+			var g = svg('g'); segments(g, height - bottom, x, barW, c.counts, statuses, scale, false); root.appendChild(g);
+			if (idx % every === 0) {
+				var p = c.day.split('-');
+				var lt = svg('text', { x: x + barW / 2, y: height - 6, 'text-anchor': 'middle' }); lt.textContent = Number(p[1]) + '/' + Number(p[2]); root.appendChild(lt);
+			}
+			var hit = svg('rect', { x: left + idx * slot, y: top, width: slot, height: plotH, fill: 'transparent' });
+			hit.addEventListener('mousemove', function (e) { showTip(e, new Date(+c.day.slice(0, 4), +c.day.slice(5, 7) - 1, +c.day.slice(8, 10)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }), c.counts, statuses); });
+			hit.addEventListener('mouseleave', hideTip);
+			root.appendChild(hit);
+		});
+		el.appendChild(root);
+	}
+
+	/* Watch tab */
+	function watchItem(kind, children) { return h('div', { class: 'watch-item ' + kind }, children); }
+	function emptyNote(el, text) { el.appendChild(h('p', { class: 'empty', text: text })); }
+	function renderWatch() {
+		return api('watch').then(function (w) {
+			state.watch = w; updateWatchCount(); setUpdated();
+			var q = clear($('#w-quiet'));
+			if (!w.quiet.length) emptyNote(q, 'Every dealer has had a lead recently.');
+			w.quiet.forEach(function (d) { q.appendChild(watchItem('warn', [h('b', { text: d.name }), h('div', { class: 'muted', text: 'No lead in ' + d.hours + ' hours (alert after ' + d.quiet_hours + '). Last lead ' + when(d.last_lead) + '.' })])); });
+
+			var f = clear($('#w-failed'));
+			if (!w.failed.length) emptyNote(f, 'No failed leads.');
+			w.failed.forEach(function (r) {
+				f.appendChild(watchItem('bad', [
+					h('div', null, [h('b', { text: dealerName(r.address) || r.address }), ' · ', h('span', { text: r.customer || r.subject }), ' · ', h('span', { class: 'muted', text: when(r.received_at) })]),
+					h('div', { class: 'muted', text: r.reason }),
+					h('div', { style: 'margin-top:6px' }, [
+						h('button', { class: 'light small', text: 'Details', onclick: function () { openLead(r.id); } }), ' ',
+						r.status === 'failed' && r.customer ? h('button', { class: 'small', text: 'Resend', onclick: function (e) { resend(r.id, e.target); } }) : null
+					])
+				]));
+			});
+
+			var p = clear($('#w-pending'));
+			if (!w.pending.length) emptyNote(p, 'Nothing waiting.');
+			w.pending.forEach(function (r) { p.appendChild(watchItem('warn', [h('b', { text: dealerName(r.address) || r.address }), ' · ', r.customer, h('div', { class: 'muted', text: r.reason })])); });
+
+			var u = clear($('#w-unknown'));
+			if (!w.unknown.length) emptyNote(u, 'No leads to unknown addresses.');
+			w.unknown.forEach(function (a) {
+				u.appendChild(watchItem('bad', [
+					h('b', { class: 'mono', text: a.address }), h('div', { class: 'muted', text: a.total + ' lead' + (a.total === 1 ? '' : 's') + ', last ' + when(a.last_lead) }),
+					h('div', { style: 'margin-top:6px' }, [
+						h('button', { class: 'light small', text: 'See leads', onclick: function () { $('#lf-dealer').value = a.address; state.leads.offset = 0; showTab('leads'); } }), ' ',
+						h('button', { class: 'small', text: 'Add as dealer', onclick: function () { openDealer(null); $('#dealer-form').address.value = a.address; } })
+					])
+				]));
+			});
+
+			var pa = clear($('#w-paused'));
+			if (!w.paused.length) emptyNote(pa, 'No dealers are paused.');
+			w.paused.forEach(function (d) { pa.appendChild(watchItem('warn', [h('b', { text: d.name }), h('div', { class: 'muted mono', text: d.address })])); });
+
+			var c = clear($('#w-crm'));
+			if (!w.crm_sends.length) emptyNote(c, 'No CRM sends yet.');
+			if (w.crm_sends.length) {
+				var tb = h('tbody');
+				w.crm_sends.forEach(function (s) {
+					tb.appendChild(h('tr', null, [
+						h('td', { class: 'nowrap', text: when(s.at) }), h('td', { text: dealerName(s.address) || s.address || s.location_id }),
+						h('td', { text: (s.customer || s.contact_id) + (s.sequence > 1 ? ' (update ' + s.sequence + ')' : '') }),
+						h('td', null, [h('span', { class: 'badge' }, [h('i', { style: 'background:var(--' + (s.status === 'sent' ? 'forwarded' : 'failed') + ')' }), s.status === 'sent' ? 'Sent' : 'Failed'])]),
+						h('td', { class: 'muted', text: s.detail })
+					]));
+				});
+				c.appendChild(h('div', { class: 'wide' }, [h('table', null, [h('thead', null, [h('tr', null, ['When', 'Dealer', 'Customer', 'Status', 'Detail'].map(function (x) { return h('th', { text: x }); }))]), tb])]));
+			}
+		}).catch(function (e) { toast(e.message, true); });
+	}
+	loaders.watch = renderWatch;
+
+	/* Test tab */
+	function loadSample() {
+		return api('test').then(function (s) { $('#t-xml').value = s.xml; if (!$('#t-from').value) $('#t-from').value = s.from; }).catch(function (e) { toast(e.message, true); });
+	}
+	$('#t-sample').addEventListener('click', loadSample);
+	loaders.test = function () { if (!$('#t-xml').value) loadSample(); };
+	$('#t-run').addEventListener('click', function () {
+		var out = clear($('#t-result'));
+		$('#t-run').disabled = true;
+		api('test', { method: 'POST', body: { xml: $('#t-xml').value, from: $('#t-from').value, subject: $('#t-subject').value, address: $('#t-dealer').value } }).then(function (data) {
+			var r = data.result, lead = r.lead;
+			var card = h('div', { class: 'card' });
+			card.appendChild(h('h2', { text: 'Result' }));
+			card.appendChild(h('div', { class: 'notice ' + (r.skipped ? 'warn' : 'ok'), text: r.skipped ? 'This lead would be SKIPPED: ' + r.skipped : 'Read OK. ' + r.route }));
+			card.appendChild(kv([
+				['Customer', r.customer], ['Source', r.provider], ['Phone', lead.phone], ['Email', lead.email],
+				['Vehicle', vehicleText(lead.vehicle)], ['Trade-in', lead.trade ? vehicleText(lead.trade) : 'none'], ['Comments', lead.comments],
+				['Other fields', lead.extras.length ? lead.extras.join('\n') : '']
+			]));
+			card.appendChild(h('details', { open: true }, [h('summary', { text: 'What HighLevel gets (webhook JSON)' }), h('pre', { text: JSON.stringify(r.payload, null, 2) })]));
+			card.appendChild(h('details', null, [h('summary', { text: 'What the dealer CRM gets (ADF)' }), h('pre', { text: r.crm_adf })]));
+			out.appendChild(card);
+		}).catch(function (e) { out.appendChild(h('div', { class: 'notice bad', text: e.message })); }).then(function () { $('#t-run').disabled = false; });
+	});
+
+	/* Start */
+	if (!KEY) { document.body.textContent = 'This dashboard link is missing its key.'; return; }
+	var first = (location.hash || '#leads').slice(1);
+	if (!loaders[first]) first = 'leads';
+	loadDealers().then(function () { showTab(first); });
+	setInterval(function () { if (!document.hidden) loadDealers(); }, 5 * 60000);
+})();
+</script>
+</body>
+</html>
