@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../anthropic';
 import { addTags, highLevelReady } from '../highlevel';
 import { asInput } from '../tools';
 import type { Env, MessageParam } from '../types';
@@ -63,11 +64,7 @@ export class DemoSession extends DurableObject<Env> {
 	}
 
 	private client(): Anthropic {
-		return new Anthropic({
-			apiKey: this.env.ANTHROPIC_API_KEY,
-			maxRetries: 2,
-			...(this.env.ANTHROPIC_BASE_URL ? { baseURL: this.env.ANTHROPIC_BASE_URL } : {})
-		});
+		return anthropicClient(this.env);
 	}
 
 	private async save(): Promise<void> {

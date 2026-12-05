@@ -40,7 +40,8 @@ const text = (value: unknown, max: number): string => (typeof value === 'string'
 
 const dealer = (env: Env, locationId: string): DurableObjectStub<DealerCoach> => env.DEALER_COACH.get(env.DEALER_COACH.idFromName(locationId));
 
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+/** A JSON object body of at most 256 KB, or null. */
+export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
 	const body = await request.text();
 	if (body.length > MAX_BODY_BYTES) return null;
 	try {
@@ -75,7 +76,7 @@ export async function handleLeadWatch(request: Request, env: Env, parts: string[
 	const key = request.headers.get('x-leadwatch-key') ?? '';
 	if (!env.LEAD_WATCH_KEY || !key || !sameText(key, env.LEAD_WATCH_KEY)) return json(401, { error: 'key required' });
 
-	const body = await readBody(request);
+	const body = await readJsonBody(request);
 	const contactId = body ? text(body.contact_id, 40) : '';
 	if (!CONTACT_ID.test(contactId)) return json(400, { error: 'send {"contact_id": "..."}' });
 	const custom = body && isRecord(body.customData) ? body.customData : {};

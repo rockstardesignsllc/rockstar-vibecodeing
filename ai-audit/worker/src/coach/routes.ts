@@ -12,7 +12,7 @@
  *   POST /coach/practice/lookup                Rex looks up a practice code mid-call   (Authorization: Bearer COACH_PRACTICE_KEY)
  * Each dealership lives in its own DealerCoach Durable Object, named by its HighLevel location id.
  */
-import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../anthropic';
 import SETUP_PAGE from '../../../pages/call-coach-setup.html';
 import { sameText } from '../admin';
 import type { Env } from '../types';
@@ -163,7 +163,7 @@ async function handleAdmin(request: Request, env: Env, parts: string[]): Promise
 	if (parts.length === 1 && parts[0] === 'pdf' && request.method === 'POST') {
 		const bytes = new Uint8Array(await request.arrayBuffer());
 		if (bytes.length === 0 || bytes.length > MAX_PDF_BYTES) return json(400, { error: 'Send one PDF up to 8 MB.' });
-		const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
+		const client = anthropicClient(env);
 		try {
 			return json(200, { text: await pdfToText(client, env.MODEL, toBase64(bytes)) });
 		} catch (error) {
