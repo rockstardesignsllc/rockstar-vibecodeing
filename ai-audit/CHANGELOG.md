@@ -1,5 +1,10 @@
 # Rockstar AI Audit changelog
 
+## v1.29.4: Inventory desk pinned to the US
+- The v1.29.3 probe showed the headers were never the problem: the Worker got 200 from McCloskey, Coastal and Jay Hodge Ford with every client name, while the InventoryDesk object got 403 with all of them, even for `/inventory.md`. The object sits wherever its first request came from, and these sites refuse traffic from outside the US.
+- The desk is now `idFromName('us')` with `locationHint: 'enam'` (eastern North America). The old "all" desk is left unused; the 10 minute cron crawls every dealer into the new one within minutes of the deploy.
+- The probe also reports where its requests left from (Cloudflare data center and country) and how many vehicles the dealer's reader finds on the list page.
+
 ## v1.29.3: Inventory crawl sends plain Accept headers; probe compares Worker and crawler
 - McCloskey, Coastal and Jay Hodge Ford answered the probe (Worker, `Accept: */*`) with 200 but the crawl (inside the InventoryDesk object, browser-style Accept headers) with 403. The crawl now sends only the bot name and `Accept: */*`.
 - The probe also runs from inside InventoryDesk and tries the old browser-style headers, so one run shows which of the two made the difference.
