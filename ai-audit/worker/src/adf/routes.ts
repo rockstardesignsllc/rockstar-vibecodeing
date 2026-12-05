@@ -6,80 +6,71 @@
  *   PUT  /adf/admin/dealers                      adds or updates one dealer  (x-admin-key)
  *   GET  /adf/admin/log?address=&limit=          the newest lead emails      (x-admin-key)
  *   POST /adf/admin/crm/<location>/<contact>     sends that customer to the dealer's CRM now (x-admin-key)
+ *   GET  /adf/admin/dashboard                    the lead dashboard's private link          (x-admin-key)
+ *   POST /adf/admin/dashboard/rotate             a new private link; the old one stops working (x-admin-key)
+ *   GET  /adf/dashboard?key=<dashboard key>      the lead dashboard page, see dashboard.ts for its API
  *
  * Lead emails for an address whose dealer is still handled by the old AWS intake, or that no dealer here owns, are
  * relayed to ADF_AWS_RELAY_URL byte for byte, so dealers move over one at a time without anyone's address changing.
- * When the relay fails the post is answered 502, and SendGrid retries it later.
+ * When the relay fails the post is answered 502, and SendGrid retries it later. Relayed emails are logged as well, so
+ * the lead dashboard shows every dealer. A paused dealer's emails are logged as skipped and go nowhere.
  */
-import { sameText } from '../admin';
 import { readJsonBody } from '../leadwatch/routes';
 import type { Env } from '../types';
+import { handleDashboard } from './dashboard';
+import { CONTACT_ID, LOCATION_ID, field, json, keyMatches, saveDealerFromBody } from './http';
 import { addresses, fromMime, fromSendGrid } from './mail';
 import { crmStub, routerStub } from './stubs';
-import type { AdfDealer, InboundEmail } from './types';
+import type { AdfDealer, InboundEmail, LeadStatus } from './types';
 
-const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
-const CONTACT_ID = /^[A-Za-z0-9]{10,40}$/;
-const LEAD_ADDRESS = /^[a-z0-9._%+-]+@leads\.rockstarcrm\.app$/;
-const WEBHOOK = /^https:\/\/services\.leadconnectorhq\.com\/hooks\/[A-Za-z0-9]+\/webhook-trigger\/[A-Za-z0-9-]+$/;
-const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 /** SendGrid posts up to 30 MB; a lead email is a few KB, so anything this size is not a lead. */
 const MAX_INBOUND_BYTES = 10_000_000;
 const DEFAULT_LOG_ROWS = 100;
 
-const json = (status: number, body: object): Response =>
-	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-
-const keyMatches = (given: string | null, expected: string | undefined): boolean => Boolean(expected && given && sameText(given, expected));
-
-const field = (body: Record<string, unknown>, name: string): string => (typeof body[name] === 'string' ? body[name].trim() : '');
-
-/** A dealer from the admin PUT body, or the list of what is wrong with it. */
-export function readDealer(body: Record<string, unknown>): AdfDealer | string[] {
-	const address = field(body, 'address').toLowerCase();
-	const handler = field(body, 'handler');
-	const crmEmail = field(body, 'crm_email');
-	const quiet = typeof body.quiet_hours === 'number' ? body.quiet_hours : 0;
-	const problems = [
-		LEAD_ADDRESS.test(address) ? '' : 'address must be <name>@leads.rockstarcrm.app',
-		field(body, 'name') ? '' : 'name is required',
-		LOCATION_ID.test(field(body, 'location_id')) ? '' : 'location_id must be the HighLevel sub-account id',
-		WEBHOOK.test(field(body, 'webhook')) ? '' : 'webhook must be a HighLevel inbound webhook URL',
-		handler === 'cloudflare' || handler === 'aws' ? '' : 'handler must be "cloudflare" or "aws"',
-		!crmEmail || EMAIL.test(crmEmail) ? '' : 'crm_email does not look like an email address',
-		Number.isInteger(quiet) && quiet >= 0 && quiet <= 24 * 14 ? '' : 'quiet_hours must be a whole number from 0 to 336'
-	].filter(Boolean);
-	if (problems.length) return problems;
-	return {
-		address,
-		name: field(body, 'name'),
-		location_id: field(body, 'location_id'),
-		webhook: field(body, 'webhook'),
-		handler: handler === 'cloudflare' ? 'cloudflare' : 'aws',
-		crm_email: crmEmail,
-		crm_vendor_code: field(body, 'crm_vendor_code'),
-		quiet_hours: quiet
-	};
-}
-
-/** Hands a lead email to the router when its dealer is handled here. Returns null when it belongs to the old intake. */
-async function route(env: Env, email: InboundEmail): Promise<Response | null> {
+/**
+ * Handles a lead email when its dealer is paused or handled here. Returns null when it belongs to the old intake
+ * (or to no dealer), for the caller to relay.
+ */
+async function route(env: Env, email: InboundEmail): Promise<{ response: Response | null; dealer: AdfDealer | null }> {
 	const router = routerStub(env);
 	const dealer = await router.dealerFor(email.to);
-	if (!dealer || dealer.handler !== 'cloudflare') return null;
+	if (dealer?.paused) {
+		const row = await router.logPassThrough(email, dealer, 'skipped', 'dealer is paused');
+		return { response: json(200, { status: row.status, reason: row.reason }), dealer };
+	}
+	if (!dealer || dealer.handler !== 'cloudflare') return { response: null, dealer };
 	const row = await router.receive(email, dealer);
-	return json(200, { status: row.status, reason: row.reason });
+	return { response: json(200, { status: row.status, reason: row.reason }), dealer };
 }
 
-async function relayToAws(env: Env, body: ArrayBuffer, contentType: string): Promise<Response> {
-	if (!env.ADF_AWS_RELAY_URL) return json(200, { status: 'skipped', reason: 'no dealer here owns this address and no relay is set' });
+/** Logging a relayed email must never turn a relay that worked into an error, or SendGrid would send the lead twice. */
+async function logRelay(env: Env, email: InboundEmail, dealer: AdfDealer | null, status: LeadStatus, reason: string): Promise<void> {
+	try {
+		await routerStub(env).logPassThrough(email, dealer, status, reason);
+	} catch (error) {
+		console.error('adf: could not log a relayed email', error);
+	}
+}
+
+async function relayToAws(env: Env, email: InboundEmail, dealer: AdfDealer | null, body: ArrayBuffer, contentType: string): Promise<Response> {
+	const owner = dealer ? 'on the old AWS intake' : 'no dealer here owns this address';
+	if (!env.ADF_AWS_RELAY_URL) {
+		await logRelay(env, email, dealer, 'skipped', `${owner} and no relay is set`);
+		return json(200, { status: 'skipped', reason: `${owner} and no relay is set` });
+	}
+	let problem = '';
 	try {
 		const response = await fetch(env.ADF_AWS_RELAY_URL, { method: 'POST', headers: { 'content-type': contentType }, body });
-		if (response.ok) return json(200, { status: 'relayed' });
-		console.error('adf: relay to AWS answered', response.status);
+		if (!response.ok) problem = `old intake answered ${response.status}`;
 	} catch (error) {
-		console.error('adf: relay to AWS failed', error);
+		problem = error instanceof Error ? error.message : String(error);
 	}
+	if (!problem) {
+		await logRelay(env, email, dealer, 'relayed', `relayed to AWS: ${owner}`);
+		return json(200, { status: 'relayed' });
+	}
+	console.error('adf: relay to AWS failed', problem);
+	await logRelay(env, email, dealer, 'failed', `relay to AWS failed, SendGrid will retry: ${problem}`);
 	return json(502, { error: 'relay to the old intake failed, retry later' });
 }
 
@@ -93,7 +84,8 @@ async function handleInbound(request: Request, env: Env): Promise<Response> {
 	} catch {
 		return json(400, { error: 'expected a SendGrid Inbound Parse form' });
 	}
-	return (await route(env, email)) ?? relayToAws(env, body, contentType);
+	const { response, dealer } = await route(env, email);
+	return response ?? relayToAws(env, email, dealer, body, contentType);
 }
 
 async function handleAdmin(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
@@ -104,14 +96,18 @@ async function handleAdmin(request: Request, env: Env, parts: string[], url: URL
 		if (request.method !== 'PUT') return json(405, { error: 'method not allowed' });
 		const body = await readJsonBody(request);
 		if (!body) return json(400, { error: 'send the dealer as JSON' });
-		const dealer = readDealer(body);
-		if (Array.isArray(dealer)) return json(400, { error: dealer.join('; ') });
-		return json(200, { dealer: await router.saveDealer(dealer) });
+		return saveDealerFromBody(router, body);
 	}
 	if (parts.length === 1 && parts[0] === 'log' && request.method === 'GET') {
 		const address = (url.searchParams.get('address') ?? '').trim().toLowerCase();
 		const limit = Number(url.searchParams.get('limit') ?? DEFAULT_LOG_ROWS);
 		return json(200, { leads: await router.log(address, Number.isFinite(limit) ? limit : DEFAULT_LOG_ROWS) });
+	}
+	if (parts[0] === 'dashboard' && (parts.length === 1 || (parts.length === 2 && parts[1] === 'rotate'))) {
+		const rotate = parts.length === 2;
+		if (rotate ? request.method !== 'POST' : request.method !== 'GET') return json(405, { error: 'method not allowed' });
+		const key = await router.dashboardKey(rotate);
+		return json(200, { url: `${url.origin}/adf/dashboard?key=${encodeURIComponent(key)}` });
 	}
 	const [section, locationId = '', contactId = ''] = parts;
 	if (parts.length === 3 && section === 'crm' && request.method === 'POST' && LOCATION_ID.test(locationId) && CONTACT_ID.test(contactId)) {
@@ -138,6 +134,7 @@ export async function handleAdf(request: Request, env: Env, parts: string[], url
 	}
 	if (parts[0] === 'crm' && parts.length === 3 && parts[2] === 'ping' && LOCATION_ID.test(parts[1] ?? '')) return handlePing(request, env, parts[1] ?? '');
 	if (parts[0] === 'admin') return handleAdmin(request, env, parts.slice(1), url);
+	if (parts[0] === 'dashboard') return handleDashboard(request, env, parts.slice(1), url);
 	return json(404, { error: 'not found' });
 }
 
@@ -148,6 +145,6 @@ export async function handleAdf(request: Request, env: Env, parts: string[], url
 export async function handleLeadEmail(message: ForwardableEmailMessage, env: Env): Promise<void> {
 	const raw = await new Response(message.raw).arrayBuffer();
 	const email = await fromMime(raw, message.to, message.from);
-	const routed = await route(env, email);
-	if (!routed) message.setReject(`No dealer handles ${addresses(message.to).join(', ') || 'this address'}`);
+	const { response } = await route(env, email);
+	if (!response) message.setReject(`No dealer handles ${addresses(message.to).join(', ') || 'this address'}`);
 }

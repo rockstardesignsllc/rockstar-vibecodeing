@@ -3,10 +3,11 @@
  *
  * It holds the dealer list (which address belongs to which HighLevel sub-account and webhook), a log of every lead
  * email, and the parsed lead itself so the dealer CRM sender can use the original vehicle, trade and source later.
- * Each lead is parsed, checked against the same skip rules the AWS intake used, de-duplicated, and posted to the
- * dealer's HighLevel webhook in the payload shape the dealers' intake workflows already read. A post that fails is
- * retried on a back-off schedule, and Mat gets an email when a lead cannot be read or delivered, and when an address
- * that normally gets leads has gone quiet.
+ * Each lead for a dealer handled here is parsed, checked against the same skip rules the AWS intake used,
+ * de-duplicated, and posted to the dealer's HighLevel webhook in the payload shape the dealers' intake workflows
+ * already read. A post that fails is retried on a back-off schedule, and Mat gets an email when a lead cannot be read
+ * or delivered, and when an address that normally gets leads has gone quiet. Lead emails relayed to the old AWS
+ * intake, and those for paused dealers, are logged too, so the lead dashboard shows every dealer.
  */
 import { DurableObject } from 'cloudflare:workers';
 import { notifyMat } from '../coachdemo';
@@ -15,7 +16,25 @@ import type { Env } from '../types';
 import { findAdf } from './mail';
 import { parseAdf } from './parse';
 import { webhookPayload } from './payload';
-import type { AdfDealer, AdfLead, InboundEmail, LeadLogRow, LeadStatus } from './types';
+import { customerOf, leadAddressOf, skipReason } from './rules';
+import { providerName } from './sources';
+import {
+	LEAD_STATUSES,
+	type AdfDealer,
+	type AdfLead,
+	type CrmSendRow,
+	type CrmSendStatus,
+	type DealerStats,
+	type InboundEmail,
+	type LeadDetail,
+	type LeadLogRow,
+	type LeadPage,
+	type LeadQuery,
+	type LeadStats,
+	type LeadStatus,
+	type StatusCounts,
+	type WatchList
+} from './types';
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -27,10 +46,11 @@ const QUIET_CHECK_MS = HOUR_MS;
 const KEEP_DAYS = 180;
 const MAX_LOG_ROWS = 500;
 const WEBHOOK_TIMEOUT_MS = 15_000;
-
-/** The AWS intake's skip rules, kept so a dealer sees the same leads after it moves here. */
-const BLOCKED_IN_BODY = ['fchabot88@hotmail.com'];
-const SKIPPED_SUBJECT_TEXT = 'Phone';
+const WATCH_FAILED_DAYS = 7;
+const WATCH_UNKNOWN_DAYS = 30;
+const WATCH_ROWS = 50;
+const TOP_PROVIDERS = 25;
+const DASHBOARD_KEY_SETTING = 'dashboard_key';
 
 export interface StoredLead {
 	lead: AdfLead;
@@ -51,13 +71,31 @@ type LeadRow = {
 	payload: string;
 };
 
-const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+type DetailRow = LeadRow & { lead: string | null; xml: string | null };
 
-const customerOf = (lead: AdfLead): string => {
-	const name = `${lead.first_name} ${lead.last_name}`.trim() || 'No name';
-	const reach = [lead.phone, lead.email].filter(Boolean).join(', ');
-	return reach ? `${name} (${reach})` : name;
-};
+/** Everything one new row of the lead log holds. */
+interface LeadInsert {
+	hash: string;
+	address: string;
+	location_id: string;
+	sender: string;
+	subject: string;
+	status: LeadStatus;
+	reason: string;
+	lead: AdfLead | null;
+	provider: string;
+	payload: object;
+	next_at: number | null;
+	xml: string | null;
+}
+
+/** What a lead email that is not parsed here (relayed or paused) can still tell the log. */
+interface LightRead {
+	xml: string | null;
+	lead: AdfLead | null;
+}
+
+const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function sha256(text: string): Promise<string> {
 	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -77,14 +115,34 @@ const toLogRow = (row: LeadRow): LeadLogRow => ({
 	attempts: row.attempts
 });
 
+/** Dealer rows saved before `paused` existed read as not paused. */
+const readConfig = (config: string): AdfDealer => ({ paused: false, ...(JSON.parse(config) as Partial<AdfDealer>) }) as AdfDealer;
+
+const emptyCounts = (): StatusCounts => ({ forwarded: 0, relayed: 0, pending: 0, failed: 0, skipped: 0 });
+
+const isStatus = (value: string): value is LeadStatus => (LEAD_STATUSES as readonly string[]).includes(value);
+
+const iso = (at: number | null): string => (at === null ? '' : new Date(at).toISOString());
+
 const LOG_COLUMNS = 'id, received_at, address, sender, subject, status, reason, customer, provider, attempts, payload';
+
+function readLight(email: InboundEmail): LightRead {
+	const xml = findAdf(email);
+	if (!xml) return { xml: null, lead: null };
+	try {
+		return { xml, lead: parseAdf(xml) };
+	} catch {
+		return { xml, lead: null };
+	}
+}
 
 export class AdfRouter extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		ctx.blockConcurrencyWhile(async () => {
-			ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS dealers (address TEXT PRIMARY KEY, location_id TEXT NOT NULL, config TEXT NOT NULL)`);
-			ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS leads (
+			const sql = ctx.storage.sql;
+			sql.exec(`CREATE TABLE IF NOT EXISTS dealers (address TEXT PRIMARY KEY, location_id TEXT NOT NULL, config TEXT NOT NULL)`);
+			sql.exec(`CREATE TABLE IF NOT EXISTS leads (
 				id TEXT PRIMARY KEY,
 				hash TEXT NOT NULL UNIQUE,
 				received_at INTEGER NOT NULL,
@@ -103,10 +161,26 @@ export class AdfRouter extends DurableObject<Env> {
 				lead TEXT,
 				payload TEXT NOT NULL
 			)`);
-			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS leads_address ON leads (address, received_at)');
-			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS leads_contact ON leads (location_id, email, phone)');
-			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS leads_due ON leads (status, next_at)');
-			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS quiet_alerts (address TEXT PRIMARY KEY, alerted_at INTEGER NOT NULL)');
+			const columns = sql.exec<{ name: string }>('PRAGMA table_info(leads)').toArray().map(c => c.name);
+			if (!columns.includes('xml')) sql.exec('ALTER TABLE leads ADD COLUMN xml TEXT');
+			sql.exec('CREATE INDEX IF NOT EXISTS leads_address ON leads (address, received_at)');
+			sql.exec('CREATE INDEX IF NOT EXISTS leads_contact ON leads (location_id, email, phone)');
+			sql.exec('CREATE INDEX IF NOT EXISTS leads_due ON leads (status, next_at)');
+			sql.exec('CREATE INDEX IF NOT EXISTS leads_received ON leads (received_at)');
+			sql.exec('CREATE TABLE IF NOT EXISTS quiet_alerts (address TEXT PRIMARY KEY, alerted_at INTEGER NOT NULL)');
+			sql.exec(`CREATE TABLE IF NOT EXISTS crm_sends (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				at INTEGER NOT NULL,
+				location_id TEXT NOT NULL,
+				contact_id TEXT NOT NULL,
+				address TEXT NOT NULL,
+				customer TEXT NOT NULL,
+				sequence INTEGER NOT NULL,
+				status TEXT NOT NULL,
+				detail TEXT NOT NULL
+			)`);
+			sql.exec('CREATE INDEX IF NOT EXISTS crm_sends_at ON crm_sends (at)');
+			sql.exec('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 		});
 	}
 
@@ -114,13 +188,46 @@ export class AdfRouter extends DurableObject<Env> {
 		return this.ctx.storage.sql
 			.exec<{ config: string }>('SELECT config FROM dealers ORDER BY address')
 			.toArray()
-			.map(row => JSON.parse(row.config) as AdfDealer);
+			.map(row => readConfig(row.config));
 	}
 
-	async saveDealer(dealer: AdfDealer): Promise<AdfDealer> {
+	private dealerRow(address: string): AdfDealer | null {
+		const row = this.ctx.storage.sql.exec<{ config: string }>('SELECT config FROM dealers WHERE address = ?', address).toArray()[0];
+		return row ? readConfig(row.config) : null;
+	}
+
+	/**
+	 * Adds or updates a dealer. `previous` is the address it had before, when the address itself is being changed; the
+	 * leads already logged keep the old address. Returns a problem instead when the new address belongs to another dealer.
+	 */
+	async saveDealer(dealer: AdfDealer, previous = ''): Promise<AdfDealer | string> {
+		const renamed = previous && previous !== dealer.address;
+		if (renamed && this.dealerRow(dealer.address)) return `${dealer.address} already belongs to another dealer`;
+		if (renamed) {
+			this.ctx.storage.sql.exec('DELETE FROM dealers WHERE address = ?', previous);
+			this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', previous);
+		}
 		this.ctx.storage.sql.exec('INSERT OR REPLACE INTO dealers (address, location_id, config) VALUES (?, ?, ?)', dealer.address, dealer.location_id, JSON.stringify(dealer));
 		await this.schedule();
 		return dealer;
+	}
+
+	async setPaused(address: string, paused: boolean): Promise<AdfDealer | null> {
+		const dealer = this.dealerRow(address);
+		if (!dealer) return null;
+		const next = { ...dealer, paused };
+		this.ctx.storage.sql.exec('UPDATE dealers SET config = ? WHERE address = ?', JSON.stringify(next), address);
+		return next;
+	}
+
+	/** Removes a dealer. Only a paused dealer can be removed, so an address that still takes leads is never dropped by mistake. */
+	async deleteDealer(address: string): Promise<'deleted' | 'not_found' | 'not_paused'> {
+		const dealer = this.dealerRow(address);
+		if (!dealer) return 'not_found';
+		if (!dealer.paused) return 'not_paused';
+		this.ctx.storage.sql.exec('DELETE FROM dealers WHERE address = ?', address);
+		this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', address);
+		return 'deleted';
 	}
 
 	/** The dealer one of an email's recipients belongs to. */
@@ -132,7 +239,7 @@ export class AdfRouter extends DurableObject<Env> {
 	/** The dealer whose HighLevel sub-account this is, for the CRM sender. */
 	async dealerAt(locationId: string): Promise<AdfDealer | null> {
 		const row = this.ctx.storage.sql.exec<{ config: string }>('SELECT config FROM dealers WHERE location_id = ? LIMIT 1', locationId).toArray()[0];
-		return row ? (JSON.parse(row.config) as AdfDealer) : null;
+		return row ? readConfig(row.config) : null;
 	}
 
 	/** The newest delivered lead for a customer of a sub-account, matched by email or phone. */
@@ -156,83 +263,323 @@ export class AdfRouter extends DurableObject<Env> {
 	}
 
 	async log(address: string, limit: number): Promise<LeadLogRow[]> {
-		const count = Math.min(MAX_LOG_ROWS, Math.max(1, limit));
-		const rows = address
-			? this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE address = ? ORDER BY received_at DESC LIMIT ?`, address, count)
-			: this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads ORDER BY received_at DESC LIMIT ?`, count);
-		return rows.toArray().map(toLogRow);
+		const page = await this.queryLeads({ address, status: '', from: 0, to: Number.MAX_SAFE_INTEGER, search: '', offset: 0, limit });
+		return page.leads;
+	}
+
+	/** One page of the lead log, newest first, with the number of leads that match. */
+	async queryLeads(query: LeadQuery): Promise<LeadPage> {
+		const where = ['received_at >= ?', 'received_at < ?'];
+		const params: SqlStorageValue[] = [query.from, query.to];
+		if (query.address) {
+			where.push('address = ?');
+			params.push(query.address);
+		}
+		if (query.status) {
+			where.push('status = ?');
+			params.push(query.status);
+		}
+		const search = query.search.trim().toLowerCase();
+		if (search) {
+			where.push("(LOWER(customer) LIKE ? ESCAPE '\\' OR LOWER(provider) LIKE ? ESCAPE '\\' OR LOWER(sender) LIKE ? ESCAPE '\\' OR LOWER(subject) LIKE ? ESCAPE '\\')");
+			const like = `%${search.replace(/[\\%_]/g, c => `\\${c}`)}%`;
+			params.push(like, like, like, like);
+		}
+		const clause = where.join(' AND ');
+		const total = this.ctx.storage.sql.exec<{ total: number }>(`SELECT COUNT(*) AS total FROM leads WHERE ${clause}`, ...params).toArray()[0]?.total ?? 0;
+		const limit = Math.min(MAX_LOG_ROWS, Math.max(1, Math.floor(query.limit)));
+		const offset = Math.max(0, Math.floor(query.offset));
+		const leads = this.ctx.storage.sql
+			.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE ${clause} ORDER BY received_at DESC LIMIT ? OFFSET ?`, ...params, limit, offset)
+			.toArray()
+			.map(toLogRow);
+		return { leads, total };
+	}
+
+	async leadDetail(id: string): Promise<LeadDetail | null> {
+		const row = this.ctx.storage.sql.exec<DetailRow>(`SELECT ${LOG_COLUMNS}, lead, xml FROM leads WHERE id = ?`, id).toArray()[0];
+		if (!row) return null;
+		return {
+			...toLogRow(row),
+			lead: row.lead ? (JSON.parse(row.lead) as AdfLead) : null,
+			payload: JSON.parse(row.payload) as object,
+			xml: row.xml ?? ''
+		};
+	}
+
+	/** Posts a failed lead to its dealer's webhook again, starting a fresh round of retries. */
+	async retry(id: string): Promise<LeadLogRow | string> {
+		const row = this.ctx.storage.sql.exec<DetailRow>(`SELECT ${LOG_COLUMNS}, lead, xml FROM leads WHERE id = ?`, id).toArray()[0];
+		if (!row) return 'lead not found';
+		if (row.status !== 'failed' || !row.lead) return 'only a failed lead that was read here can be sent again';
+		const dealer = this.dealerRow(row.address);
+		if (!dealer) return 'no dealer owns this address any more';
+		if (dealer.handler !== 'cloudflare') return 'this dealer is still on the old AWS intake';
+		const fresh: LeadRow = { ...row, attempts: 0 };
+		this.ctx.storage.sql.exec("UPDATE leads SET status = 'pending', reason = 'sending again', attempts = 0, next_at = ? WHERE id = ?", Date.now(), id);
+		return toLogRow(await this.deliver(fresh, dealer));
+	}
+
+	private insert(row: LeadInsert): LeadRow {
+		const logged: LeadRow = {
+			id: crypto.randomUUID(),
+			received_at: Date.now(),
+			address: row.address,
+			sender: row.sender.slice(0, 300),
+			subject: row.subject.slice(0, 300),
+			status: row.status,
+			reason: row.reason.slice(0, 500),
+			customer: row.lead ? customerOf(row.lead) : '',
+			provider: row.provider,
+			attempts: 0,
+			payload: JSON.stringify(row.payload)
+		};
+		this.ctx.storage.sql.exec(
+			`INSERT INTO leads (id, hash, received_at, address, location_id, sender, subject, status, reason, customer, provider, attempts, next_at, email, phone, lead, payload, xml)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			logged.id,
+			row.hash,
+			logged.received_at,
+			logged.address,
+			row.location_id,
+			logged.sender,
+			logged.subject,
+			logged.status,
+			logged.reason,
+			logged.customer,
+			logged.provider,
+			logged.attempts,
+			row.next_at,
+			row.lead?.email.toLowerCase() ?? '',
+			row.lead ? phoneKey(row.lead.phone) : '',
+			row.lead ? JSON.stringify(row.lead) : null,
+			logged.payload,
+			row.xml
+		);
+		return logged;
 	}
 
 	/** Reads, logs and delivers one lead email sent to a dealer this router handles. */
 	async receive(email: InboundEmail, dealer: AdfDealer): Promise<LeadLogRow> {
-		const now = Date.now();
 		const xml = findAdf(email);
-		const base = {
-			id: crypto.randomUUID(),
-			received_at: now,
-			address: dealer.address,
-			sender: email.from.slice(0, 300),
-			subject: email.subject.slice(0, 300),
-			attempts: 0
-		};
 		const hash = await sha256(`${dealer.address}\n${xml ?? `${email.subject}\n${email.text}\n${email.html}`}`);
 		const seen = this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE hash = ?`, hash).toArray()[0];
 		if (seen) return { ...toLogRow(seen), status: 'skipped', reason: 'duplicate of a lead already received' };
 
-		const record = (status: LeadStatus, reason: string, extra: { customer?: string; provider?: string; lead?: AdfLead; payload?: object; next_at?: number | null } = {}): LeadRow => {
-			const row: LeadRow = {
-				...base,
-				status,
-				reason,
-				customer: extra.customer ?? '',
-				provider: extra.provider ?? '',
-				payload: JSON.stringify(extra.payload ?? {})
-			};
-			this.ctx.storage.sql.exec(
-				`INSERT INTO leads (id, hash, received_at, address, location_id, sender, subject, status, reason, customer, provider, attempts, next_at, email, phone, lead, payload)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				row.id,
-				hash,
-				row.received_at,
-				row.address,
-				dealer.location_id,
-				row.sender,
-				row.subject,
-				row.status,
-				row.reason,
-				row.customer,
-				row.provider,
-				row.attempts,
-				extra.next_at ?? null,
-				extra.lead?.email.toLowerCase() ?? '',
-				extra.lead ? phoneKey(extra.lead.phone) : '',
-				extra.lead ? JSON.stringify(extra.lead) : null,
-				row.payload
-			);
-			return row;
+		const base: LeadInsert = {
+			hash,
+			address: dealer.address,
+			location_id: dealer.location_id,
+			sender: email.from,
+			subject: email.subject,
+			status: 'failed',
+			reason: '',
+			lead: null,
+			provider: '',
+			payload: {},
+			next_at: null,
+			xml
 		};
 
 		if (!xml) {
-			const row = record('failed', 'no ADF document found in the email');
+			const row = this.insert({ ...base, reason: 'no ADF document found in the email' });
 			await this.alert(`Lead email at ${dealer.name} had no ADF in it`, `<p>An email to <b>${escape(dealer.address)}</b> from ${escape(email.from)} (subject "${escape(email.subject)}") had no ADF document, so nothing went to HighLevel. Open the lead log to see it.</p>`);
 			return toLogRow(row);
 		}
-		const blocked = BLOCKED_IN_BODY.find(b => xml.toLowerCase().includes(b));
-		if (blocked) return toLogRow(record('skipped', `blocked sender ${blocked}`));
-		if (email.subject.includes(SKIPPED_SUBJECT_TEXT)) return toLogRow(record('skipped', `subject contains "${SKIPPED_SUBJECT_TEXT}"`));
+		const skipped = skipReason(xml, email.subject);
+		if (skipped) return toLogRow(this.insert({ ...base, status: 'skipped', reason: skipped }));
 
 		let lead: AdfLead;
 		try {
 			lead = parseAdf(xml);
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error);
-			const row = record('failed', `ADF could not be read: ${reason}`.slice(0, 300));
+			const row = this.insert({ ...base, reason: `ADF could not be read: ${reason}` });
 			await this.alert(`Lead at ${dealer.name} could not be read`, `<p>An ADF lead to <b>${escape(dealer.address)}</b> from ${escape(email.from)} could not be read (${escape(reason)}), so nothing went to HighLevel.</p>`);
 			return toLogRow(row);
 		}
-		const row = record('pending', 'waiting to post', { customer: customerOf(lead), provider: lead.provider, lead, payload: webhookPayload(lead, email.from), next_at: now });
+		const row = this.insert({
+			...base,
+			status: 'pending',
+			reason: 'waiting to post',
+			lead,
+			provider: providerName(lead.provider, email.from),
+			payload: webhookPayload(lead, email.from),
+			next_at: Date.now()
+		});
 		this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);
 		return toLogRow(await this.deliver(row, dealer));
+	}
+
+	/**
+	 * Logs a lead email that is not delivered from here: relayed to the old AWS intake, skipped for a paused dealer, or
+	 * owned by no dealer. A SendGrid retry of the same email updates its row instead of adding another.
+	 */
+	async logPassThrough(email: InboundEmail, dealer: AdfDealer | null, status: LeadStatus, reason: string): Promise<LeadLogRow> {
+		const address = dealer?.address ?? leadAddressOf(email.to);
+		const hash = `relay:${await sha256([address, email.from, email.subject, email.text, email.html, ...email.attachments].join('\n'))}`;
+		const seen = this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE hash = ?`, hash).toArray()[0];
+		if (seen) {
+			this.ctx.storage.sql.exec('UPDATE leads SET status = ?, reason = ?, attempts = attempts + 1 WHERE id = ?', status, reason.slice(0, 500), seen.id);
+			return { ...toLogRow(seen), status, reason, attempts: seen.attempts + 1 };
+		}
+		const { xml, lead } = readLight(email);
+		const row = this.insert({
+			hash,
+			address,
+			location_id: dealer?.location_id ?? '',
+			sender: email.from,
+			subject: email.subject,
+			status,
+			reason,
+			lead,
+			provider: lead ? providerName(lead.provider, email.from) : '',
+			payload: {},
+			next_at: null,
+			xml
+		});
+		if (dealer) this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);
+		return toLogRow(row);
+	}
+
+	/** Records one send (or final failure) of a customer to a dealer's own CRM, for the dashboard. An empty address is looked up from the sub-account. */
+	async recordCrmSend(send: Omit<CrmSendRow, 'at'>): Promise<void> {
+		const address = send.address || ((await this.dealerAt(send.location_id))?.address ?? '');
+		this.ctx.storage.sql.exec(
+			'INSERT INTO crm_sends (at, location_id, contact_id, address, customer, sequence, status, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+			Date.now(),
+			send.location_id,
+			send.contact_id,
+			address,
+			send.customer.slice(0, 300),
+			send.sequence,
+			send.status,
+			send.detail.slice(0, 1000)
+		);
+	}
+
+	/** Lead counts for a time range. `offsetMinutes` is the viewer's UTC offset, as JavaScript's getTimezoneOffset gives it, so days are their days. */
+	async stats(from: number, to: number, offsetMinutes: number): Promise<LeadStats> {
+		const sql = this.ctx.storage.sql;
+		const names = new Map((await this.dealers()).map(d => [d.address, d.name]));
+		const totals = emptyCounts();
+		for (const row of sql.exec<{ status: string; total: number }>('SELECT status, COUNT(*) AS total FROM leads WHERE received_at >= ? AND received_at < ? GROUP BY status', from, to)) {
+			if (isStatus(row.status)) totals[row.status] = row.total;
+		}
+
+		const byDealer = new Map<string, DealerStats>();
+		for (const row of sql.exec<{ address: string; status: string; total: number }>(
+			'SELECT address, status, COUNT(*) AS total FROM leads WHERE received_at >= ? AND received_at < ? GROUP BY address, status',
+			from,
+			to
+		)) {
+			const entry = byDealer.get(row.address) ?? { address: row.address, name: names.get(row.address) ?? '', counts: emptyCounts(), total: 0 };
+			if (isStatus(row.status)) entry.counts[row.status] = row.total;
+			entry.total += row.total;
+			byDealer.set(row.address, entry);
+		}
+
+		const byProvider = sql
+			.exec<{ provider: string; total: number }>(
+				`SELECT CASE WHEN provider = '' THEN 'Unknown' ELSE provider END AS provider, COUNT(*) AS total FROM leads
+				 WHERE received_at >= ? AND received_at < ? AND status != 'skipped' GROUP BY 1 ORDER BY total DESC LIMIT ?`,
+				from,
+				to,
+				TOP_PROVIDERS
+			)
+			.toArray();
+
+		const days = new Map<string, StatusCounts>();
+		for (const row of sql.exec<{ day: string; status: string; total: number }>(
+			`SELECT strftime('%Y-%m-%d', (received_at / 1000) - (? * 60), 'unixepoch') AS day, status, COUNT(*) AS total FROM leads
+			 WHERE received_at >= ? AND received_at < ? GROUP BY day, status ORDER BY day`,
+			offsetMinutes,
+			from,
+			to
+		)) {
+			const counts = days.get(row.day) ?? emptyCounts();
+			if (isStatus(row.status)) counts[row.status] = row.total;
+			days.set(row.day, counts);
+		}
+
+		const skippedReasons = sql
+			.exec<{ reason: string; total: number }>(
+				"SELECT reason, COUNT(*) AS total FROM leads WHERE received_at >= ? AND received_at < ? AND status = 'skipped' GROUP BY reason ORDER BY total DESC LIMIT 20",
+				from,
+				to
+			)
+			.toArray();
+
+		const crm = { sent: 0, failed: 0 };
+		for (const row of sql.exec<{ status: string; total: number }>('SELECT status, COUNT(*) AS total FROM crm_sends WHERE at >= ? AND at < ? GROUP BY status', from, to)) {
+			if (row.status === 'sent' || row.status === 'failed') crm[row.status] = row.total;
+		}
+
+		return {
+			from: iso(from),
+			to: iso(to),
+			totals,
+			total: Object.values(totals).reduce((a, b) => a + b, 0),
+			by_dealer: [...byDealer.values()].sort((a, b) => b.total - a.total),
+			by_provider: byProvider,
+			by_day: [...days.entries()].map(([day, counts]) => ({ day, counts })),
+			skipped_reasons: skippedReasons,
+			crm
+		};
+	}
+
+	/** What needs a look: quiet addresses, failed and stuck leads, addresses no dealer owns, paused dealers and CRM sends. */
+	async watch(): Promise<WatchList> {
+		const sql = this.ctx.storage.sql;
+		const now = Date.now();
+		const dealers = await this.dealers();
+		const known = new Set(dealers.map(d => d.address));
+		const lastByAddress = new Map(
+			sql.exec<{ address: string; at: number }>('SELECT address, MAX(received_at) AS at FROM leads GROUP BY address').toArray().map(r => [r.address, r.at])
+		);
+		const quiet = dealers
+			.filter(d => !d.paused && d.quiet_hours > 0)
+			.flatMap(d => {
+				const last = lastByAddress.get(d.address);
+				if (last === undefined || now - last < d.quiet_hours * HOUR_MS) return [];
+				return [{ address: d.address, name: d.name, last_lead: iso(last), hours: Math.floor((now - last) / HOUR_MS), quiet_hours: d.quiet_hours }];
+			});
+		const rows = (where: string, ...params: SqlStorageValue[]): LeadLogRow[] =>
+			sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE ${where} ORDER BY received_at DESC LIMIT ?`, ...params, WATCH_ROWS).toArray().map(toLogRow);
+		const unknown = sql
+			.exec<{ address: string; total: number; at: number }>(
+				'SELECT address, COUNT(*) AS total, MAX(received_at) AS at FROM leads WHERE received_at >= ? GROUP BY address ORDER BY at DESC',
+				now - WATCH_UNKNOWN_DAYS * DAY_MS
+			)
+			.toArray()
+			.filter(r => !known.has(r.address))
+			.map(r => ({ address: r.address, total: r.total, last_lead: iso(r.at) }));
+		const crmSends = sql
+			.exec<Omit<CrmSendRow, 'at' | 'status'> & { at: number; status: CrmSendStatus }>(
+				'SELECT at, location_id, contact_id, address, customer, sequence, status, detail FROM crm_sends ORDER BY at DESC LIMIT ?',
+				WATCH_ROWS
+			)
+			.toArray()
+			.map(r => ({ ...r, at: iso(r.at) }));
+		return {
+			quiet,
+			failed: rows("status = 'failed' AND received_at >= ?", now - WATCH_FAILED_DAYS * DAY_MS),
+			pending: rows("status = 'pending'"),
+			unknown,
+			paused: dealers.filter(d => d.paused),
+			crm_sends: crmSends,
+			last_lead: Object.fromEntries([...lastByAddress.entries()].map(([address, at]) => [address, iso(at)]))
+		};
+	}
+
+	/** The secret in the dashboard's private link, made on first use. `rotate` replaces it, so the old link stops working. */
+	async dashboardKey(rotate = false): Promise<string> {
+		const current = this.ctx.storage.sql.exec<{ value: string }>('SELECT value FROM settings WHERE key = ?', DASHBOARD_KEY_SETTING).toArray()[0]?.value;
+		if (current && !rotate) return current;
+		const bytes = crypto.getRandomValues(new Uint8Array(24));
+		const key = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+		this.ctx.storage.sql.exec('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', DASHBOARD_KEY_SETTING, key);
+		return key;
 	}
 
 	/** Posts a pending lead to the dealer's webhook, then records the outcome and when to try again. */
@@ -258,7 +605,7 @@ export class AdfRouter extends DurableObject<Env> {
 		if (status === 'failed') {
 			await this.alert(
 				`Lead for ${dealer.name} did not reach HighLevel`,
-				`<p>The lead from <b>${escape(row.customer)}</b> (${escape(row.provider)}) to ${escape(dealer.address)} could not be posted to the dealer's HighLevel webhook after ${attempts} tries.</p><p>Last error: ${escape(problem)}</p>`
+				`<p>The lead from <b>${escape(row.customer)}</b> (${escape(row.provider)}) to ${escape(dealer.address)} could not be posted to the dealer's HighLevel webhook after ${attempts} tries.</p><p>Last error: ${escape(problem)}</p><p>Use Resend on the lead dashboard's Watch list once the webhook is fixed.</p>`
 			);
 		}
 		await this.schedule();
@@ -285,14 +632,15 @@ export class AdfRouter extends DurableObject<Env> {
 		}
 		await this.checkQuiet(dealers, now);
 		this.ctx.storage.sql.exec('DELETE FROM leads WHERE received_at < ?', now - KEEP_DAYS * DAY_MS);
+		this.ctx.storage.sql.exec('DELETE FROM crm_sends WHERE at < ?', now - KEEP_DAYS * DAY_MS);
 		await this.ctx.storage.deleteAlarm();
 		await this.schedule();
 	}
 
-	/** One email per quiet spell for each address this router handles that has had no lead for its quiet_hours. */
+	/** One email per quiet spell for each active address this router handles that has had no lead for its quiet_hours. */
 	private async checkQuiet(dealers: AdfDealer[], now: number): Promise<void> {
 		for (const dealer of dealers) {
-			if (dealer.handler !== 'cloudflare' || dealer.quiet_hours <= 0) continue;
+			if (dealer.handler !== 'cloudflare' || dealer.paused || dealer.quiet_hours <= 0) continue;
 			const last = this.ctx.storage.sql.exec<{ at: number | null }>('SELECT MAX(received_at) AS at FROM leads WHERE address = ?', dealer.address).toArray()[0]?.at ?? null;
 			if (last === null || now - last < dealer.quiet_hours * HOUR_MS) continue;
 			if (this.ctx.storage.sql.exec('SELECT 1 FROM quiet_alerts WHERE address = ?', dealer.address).toArray().length > 0) continue;

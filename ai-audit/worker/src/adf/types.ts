@@ -15,6 +15,8 @@ export interface AdfDealer {
 	crm_vendor_code: string;
 	/** Hours without a lead before Mat gets one "gone quiet" email. 0 turns the check off. */
 	quiet_hours: number;
+	/** A paused address takes no leads: they are logged as skipped and neither parsed here nor relayed to AWS. */
+	paused: boolean;
 }
 
 export interface AdfVehicle {
@@ -66,7 +68,10 @@ export interface InboundEmail {
 	attachments: string[];
 }
 
-export type LeadStatus = 'forwarded' | 'pending' | 'failed' | 'skipped';
+/** `relayed` = handed to the old AWS intake, which posts it to HighLevel itself. */
+export type LeadStatus = 'forwarded' | 'pending' | 'failed' | 'skipped' | 'relayed';
+
+export const LEAD_STATUSES: readonly LeadStatus[] = ['forwarded', 'relayed', 'pending', 'failed', 'skipped'];
 
 export interface LeadLogRow {
 	id: string;
@@ -79,4 +84,94 @@ export interface LeadLogRow {
 	customer: string;
 	provider: string;
 	attempts: number;
+}
+
+export interface LeadQuery {
+	/** Empty = every address. */
+	address: string;
+	/** Empty = every status. */
+	status: LeadStatus | '';
+	/** Epoch ms, inclusive. */
+	from: number;
+	/** Epoch ms, exclusive. */
+	to: number;
+	/** Matched against the customer, provider, sender and subject. */
+	search: string;
+	offset: number;
+	limit: number;
+}
+
+export interface LeadPage {
+	leads: LeadLogRow[];
+	total: number;
+}
+
+export interface LeadDetail extends LeadLogRow {
+	lead: AdfLead | null;
+	/** The JSON posted to HighLevel, or `{}` when nothing was posted from here. */
+	payload: object;
+	/** The ADF document as it arrived, when one was found. */
+	xml: string;
+}
+
+export type CrmSendStatus = 'sent' | 'failed';
+
+export interface CrmSendRow {
+	at: string;
+	location_id: string;
+	contact_id: string;
+	address: string;
+	customer: string;
+	sequence: number;
+	status: CrmSendStatus;
+	detail: string;
+}
+
+export type StatusCounts = Record<LeadStatus, number>;
+
+export interface DealerStats {
+	address: string;
+	/** The dealer's name, or empty for an address no dealer owns. */
+	name: string;
+	counts: StatusCounts;
+	total: number;
+}
+
+export interface LeadStats {
+	from: string;
+	to: string;
+	totals: StatusCounts;
+	total: number;
+	by_dealer: DealerStats[];
+	by_provider: Array<{ provider: string; total: number }>;
+	/** One entry per UTC day in the range that had leads. */
+	by_day: Array<{ day: string; counts: StatusCounts }>;
+	skipped_reasons: Array<{ reason: string; total: number }>;
+	crm: { sent: number; failed: number };
+}
+
+export interface QuietDealer {
+	address: string;
+	name: string;
+	/** ISO time of the newest lead, or empty when the address has never had one here. */
+	last_lead: string;
+	hours: number;
+	quiet_hours: number;
+}
+
+export interface UnknownAddress {
+	address: string;
+	total: number;
+	last_lead: string;
+}
+
+export interface WatchList {
+	quiet: QuietDealer[];
+	failed: LeadLogRow[];
+	pending: LeadLogRow[];
+	unknown: UnknownAddress[];
+	paused: AdfDealer[];
+	crm_sends: CrmSendRow[];
+	/** ISO time of the newest lead per address. */
+	last_lead: Record<string, string>;
 }
