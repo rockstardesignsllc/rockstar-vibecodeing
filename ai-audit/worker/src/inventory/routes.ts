@@ -5,6 +5,7 @@
  *   GET  /inventory/setup                            status page: counts, last crawls, links to copy, a test search
  *   GET  /inventory/admin/status                     every dealer's counts and recent crawls, with its links (x-admin-key)
  *   POST /inventory/admin/crawl/<dealer>             crawls that dealer now (x-admin-key)
+ *   POST /inventory/admin/browser-run                crawls every crawl_trigger "browser" dealer in this request (x-admin-key)
  *   GET  /inventory/admin/vehicles/<dealer>          the stored vehicles (x-admin-key)
  *   POST /inventory/admin/probe/<dealer>             what the dealer's site answers the Worker, per client name (x-admin-key)
  *
@@ -14,12 +15,12 @@
 import { sameText } from '../admin';
 import type { Env } from '../types';
 import SETUP_PAGE from '../../../pages/inventory-setup.html';
-import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
-import { directGet, probeDealer } from './crawl';
+import { BROWSER_RUN_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
+import { crawlDealer, directGet, probeDealer } from './crawl';
 import { handleMcp } from './mcp';
 import type { InventoryDesk } from './store';
 import { runTool } from './tools';
-import type { InventoryDealer } from './types';
+import type { CrawlOutcome, CrawlSummary, InventoryDealer } from './types';
 
 const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -54,6 +55,21 @@ async function links(env: Env, dealer: InventoryDealer): Promise<{ mcp_url: stri
 	return { mcp_url: `${env.COACH_BASE_URL}/inventory/mcp/${dealer.slug}/${token}`, search_url: `${env.COACH_BASE_URL}/inventory/search/${dealer.slug}/${token}` };
 }
 
+/**
+ * Reads a dealer's pages here, in the Worker answering the admin's request, and hands the result to the desk. Used for
+ * dealers whose sites refuse the scheduled crawler (crawl_trigger "browser").
+ */
+async function crawlInWorker(desk: DurableObjectStub<InventoryDesk>, dealer: InventoryDealer, alertNow: boolean): Promise<CrawlSummary> {
+	const at = Date.now();
+	let outcome: CrawlOutcome;
+	try {
+		outcome = { ok: true, result: await crawlDealer(dealer, directGet) };
+	} catch (error) {
+		outcome = { ok: false, error: error instanceof Error ? error.message : String(error) };
+	}
+	return desk.applyCrawl(dealer, at, outcome, alertNow);
+}
+
 async function handleAdmin(request: Request, env: Env, parts: string[]): Promise<Response> {
 	const key = request.headers.get('x-admin-key') ?? '';
 	if (!env.ADMIN_KEY || !key || !sameText(key, env.ADMIN_KEY)) return json(401, { error: 'admin key required' });
@@ -68,9 +84,14 @@ async function handleAdmin(request: Request, env: Env, parts: string[]): Promise
 		);
 		return json(200, { dealers: withLinks });
 	}
+	if (parts.length === 1 && parts[0] === 'browser-run' && request.method === 'POST') {
+		const results: CrawlSummary[] = [];
+		for (const [i, d] of BROWSER_RUN_DEALERS.entries()) results.push(await crawlInWorker(desk, d, i === BROWSER_RUN_DEALERS.length - 1));
+		return json(200, { crawls: results });
+	}
 	const dealer = inventoryDealer(parts[1] ?? '');
 	if (!dealer) return json(404, { error: `unknown dealer; known: ${INVENTORY_DEALERS.map(d => d.slug).join(', ')}` });
-	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') return json(200, await desk.crawl(dealer));
+	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') return json(200, dealer.crawl_trigger === 'browser' ? await crawlInWorker(desk, dealer, true) : await desk.crawl(dealer));
 	if (parts.length === 2 && parts[0] === 'vehicles' && request.method === 'GET') return json(200, await desk.vehicles(dealer.slug));
 	if (parts.length === 2 && parts[0] === 'probe' && request.method === 'POST') return json(200, { worker: await probeDealer(dealer, directGet), crawler: await desk.probe(dealer) });
 	return json(405, { error: 'method not allowed' });

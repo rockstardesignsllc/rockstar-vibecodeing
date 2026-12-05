@@ -1,5 +1,10 @@
 # Rockstar AI Audit changelog
 
+## v1.29.6: Browser-started inventory run for sites that refuse the scheduled crawler
+- McCloskey, Coastal and Jay Hodge Ford answer 403 to every request the scheduled crawl makes (from the desk, or through the InventoryFetcher binding), and 200 to the Worker while it answers a browser's request. Dealers now have `crawl_trigger`: `schedule` (Redemption, Wildcat) or `browser` (the other three).
+- `POST /inventory/admin/browser-run` (x-admin-key) reads every `browser` dealer's pages in the Worker handling that request and hands the result to the desk (`InventoryDesk.applyCrawl`), with the same keep-the-old-list and alert-once rules. Mat's browser calls it nightly at 1 AM Central until the dealers' vendors send inventory feeds. `POST /inventory/admin/crawl/<dealer>` crawls a `browser` dealer the same way.
+- The 1 AM schedule and the 10 minute catch-up crawl only `schedule` dealers, so the three are not crawled into a 403 and alerted about every night.
+
 ## v1.29.5: Inventory pages fetched by the Worker
 - v1.29.4 moved the desk to Chicago (ORD, US) and the sites still answered it 403, while the Worker (ATL, US) got 200 with the same bot name. Location was not the cause: McCloskey, Coastal and Jay Hodge Ford refuse requests made by a Durable Object.
 - New `InventoryFetcher` entrypoint (`src/inventory/fetcher.ts`), bound to this same Worker as `INVENTORY_FETCHER`. The desk makes every crawl page request through it, with the same honest bot name.

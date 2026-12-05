@@ -13,7 +13,10 @@ import { notifyMat } from '../coachdemo';
 import type { Env } from '../types';
 import { crawlDealer, directGet, probeDealer, type PageGet, type ProbeReport } from './crawl';
 import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
-import type { CrawlStatus, CrawlSummary, InventoryDealer, StoredVehicle, Vehicle } from './types';
+
+/** Dealers the Worker's own schedule crawls; the rest are crawled by the admin's nightly browser run. */
+const SCHEDULED_DEALERS = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'schedule');
+import type { CrawlOutcome, CrawlStatus, CrawlSummary, InventoryDealer, StoredVehicle, Vehicle } from './types';
 
 const HOUR_MS = 60 * 60 * 1000;
 /** A dealer whose last good crawl is older than this is crawled again by the 10 minute cron. */
@@ -69,16 +72,16 @@ export class InventoryDesk extends DurableObject<Env> {
 	/** The nightly run: every dealer, one after another. */
 	async startNightly(): Promise<number> {
 		const now = Date.now();
-		for (const d of INVENTORY_DEALERS) this.ctx.storage.sql.exec('INSERT OR IGNORE INTO queue (slug, queued_at) VALUES (?, ?)', d.slug, now);
+		for (const d of SCHEDULED_DEALERS) this.ctx.storage.sql.exec('INSERT OR IGNORE INTO queue (slug, queued_at) VALUES (?, ?)', d.slug, now);
 		await this.ctx.storage.setAlarm(now);
-		return INVENTORY_DEALERS.length;
+		return SCHEDULED_DEALERS.length;
 	}
 
 	/** Queues dealers that were never crawled or whose inventory has gone stale. Called by the 10 minute cron. */
 	async catchUp(): Promise<string[]> {
 		const now = Date.now();
 		const queued: string[] = [];
-		for (const d of INVENTORY_DEALERS) {
+		for (const d of SCHEDULED_DEALERS) {
 			const last = this.lastCrawl(d.slug);
 			const good = this.lastGood(d.slug);
 			const due = !last || ((!good || now - good.at > STALE_MS) && now - last.at > RETRY_GAP_MS);
@@ -104,11 +107,25 @@ export class InventoryDesk extends DurableObject<Env> {
 	/** Crawls one dealer now and applies the result. `alertNow` sends any alert at once instead of with the rest of the run. */
 	async crawl(dealer: InventoryDealer, alertNow = true): Promise<CrawlSummary> {
 		const at = Date.now();
+		let outcome: CrawlOutcome;
+		try {
+			outcome = { ok: true, result: await crawlDealer(dealer, this.workerGet) };
+		} catch (error) {
+			outcome = { ok: false, error: error instanceof Error ? error.message : String(error) };
+		}
+		return this.applyCrawl(dealer, at, outcome, alertNow);
+	}
+
+	/**
+	 * Applies a crawl's outcome to the dealer's list: replaces it, keeps the old one when the read looks broken, or
+	 * records the failure. Also used by the browser run, which reads the pages in the Worker and hands the result here.
+	 */
+	async applyCrawl(dealer: InventoryDealer, at: number, outcome: CrawlOutcome, alertNow = true): Promise<CrawlSummary> {
 		const before = this.lastCrawl(dealer.slug);
 		const previous = this.ctx.storage.sql.exec<{ id: string; first_seen: number }>('SELECT id, first_seen FROM vehicles WHERE slug = ?', dealer.slug).toArray();
 		let row: CrawlRow;
-		try {
-			const result = await crawlDealer(dealer, this.workerGet);
+		if (outcome.ok) {
+			const result = outcome.result;
 			const fresh = new Map<string, Vehicle>();
 			for (const v of result.vehicles) if (!fresh.has(v.id)) fresh.set(v.id, v);
 			const count = fresh.size;
@@ -139,7 +156,7 @@ export class InventoryDesk extends DurableObject<Env> {
 				const removed = previous.filter(p => !fresh.has(p.id)).length;
 				row = { slug: dealer.slug, at, status: 'ok', count, added, removed, site_total: result.site_total, note: shortOfSite };
 			}
-		} catch (error) {
+		} else {
 			row = {
 				slug: dealer.slug,
 				at,
@@ -148,7 +165,7 @@ export class InventoryDesk extends DurableObject<Env> {
 				added: 0,
 				removed: 0,
 				site_total: null,
-				note: (error instanceof Error ? error.message : String(error)).slice(0, 500)
+				note: outcome.error.slice(0, 500)
 			};
 		}
 		this.record(row);
