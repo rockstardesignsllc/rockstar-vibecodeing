@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.29.1: Inventory alerts once per failure streak, one email per run
+- A dealer whose crawl fails is emailed about once, then not again until a crawl works and fails again. The nightly run sends one email listing every dealer that just started failing, instead of one email per dealer.
+
 ## v1.29: Live inventory search for dealer AI agents
 - New `worker/src/inventory/`: every dealer's own website is crawled at 1 AM Central (crons at 06:00 and 07:00 UTC, the one that is 1 AM in Chicago runs) and the dealer's HighLevel Conversation AI agent searches it through an MCP server, `POST /inventory/mcp/<dealer>/<token>`. Sold units drop off and new arrivals are added every night, which HighLevel's knowledge base crawler never did.
 - Site readers for DealerCarSearch (Redemption, Wildcat: listing pages at 100 per page, body type from the site's own body filters, where "Wagon" means SUV), DealerInspire (Jay Hodge Ford: the site's `/llm/inventory/` list for AI tools) and Overfuel (McCloskey, Coastal: the vehicle records in the page data).

@@ -3,8 +3,9 @@
  *
  * The nightly run (1 AM Central) queues every dealer and the alarm crawls them one at a time, so each dealer gets its
  * own request budget. A crawl replaces the dealer's list: sold units drop off and new arrivals are added. When a crawl
- * fails, finds nothing, or finds less than half of what was there the night before, the old list is kept and Mat gets
- * an email, so a website outage never empties a dealer's inventory. The 10 minute cron also queues any dealer that has
+ * fails, finds nothing, or finds less than half of what was there the night before, the old list is kept, so a website
+ * outage never empties a dealer's inventory. Mat gets one email per run listing the dealers whose crawls just started
+ * failing; a dealer that keeps failing is not emailed about again until a crawl has worked. The 10 minute cron also queues any dealer that has
  * never been crawled, or whose last good crawl is more than a day and a half old.
  */
 import { DurableObject } from 'cloudflare:workers';
@@ -61,6 +62,7 @@ export class InventoryDesk extends DurableObject<Env> {
 			)`);
 			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS crawls_slug ON crawls (slug, at)');
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS queue (slug TEXT PRIMARY KEY, queued_at INTEGER NOT NULL)');
+			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS pending_alerts (slug TEXT PRIMARY KEY, html TEXT NOT NULL)');
 		});
 	}
 
@@ -93,14 +95,16 @@ export class InventoryDesk extends DurableObject<Env> {
 		if (!next) return;
 		this.ctx.storage.sql.exec('DELETE FROM queue WHERE slug = ?', next.slug);
 		const dealer = inventoryDealer(next.slug);
-		if (dealer) await this.crawl(dealer);
+		if (dealer) await this.crawl(dealer, false);
 		const more = this.ctx.storage.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM queue').one().n;
 		if (more > 0) await this.ctx.storage.setAlarm(Date.now() + NEXT_DEALER_DELAY_MS);
+		else await this.sendAlerts();
 	}
 
-	/** Crawls one dealer now and applies the result. */
-	async crawl(dealer: InventoryDealer): Promise<CrawlSummary> {
+	/** Crawls one dealer now and applies the result. `alertNow` sends any alert at once instead of with the rest of the run. */
+	async crawl(dealer: InventoryDealer, alertNow = true): Promise<CrawlSummary> {
 		const at = Date.now();
+		const before = this.lastCrawl(dealer.slug);
 		const previous = this.ctx.storage.sql.exec<{ id: string; first_seen: number }>('SELECT id, first_seen FROM vehicles WHERE slug = ?', dealer.slug).toArray();
 		let row: CrawlRow;
 		try {
@@ -148,7 +152,10 @@ export class InventoryDesk extends DurableObject<Env> {
 			};
 		}
 		this.record(row);
-		if (row.status !== 'ok') await this.alert(dealer, row);
+		if (row.status !== 'ok' && (!before || before.status === 'ok')) {
+			this.ctx.storage.sql.exec('INSERT OR REPLACE INTO pending_alerts (slug, html) VALUES (?, ?)', dealer.slug, this.alertHtml(dealer, row));
+		}
+		if (alertNow) await this.sendAlerts();
 		return toSummary(row);
 	}
 
@@ -172,15 +179,21 @@ export class InventoryDesk extends DurableObject<Env> {
 		);
 	}
 
-	/** One email per bad night per dealer: the last good crawl stays in use until the next one works. */
-	private async alert(dealer: InventoryDealer, row: CrawlRow): Promise<void> {
-		const what = row.status === 'failed' ? 'could not be read' : 'looked wrong, so yesterday’s list was kept';
-		const body = `<p><b>${escape(dealer.name)}</b> inventory ${what}.</p>
-			<p>${escape(row.note)}</p>
-			<p>The AI agent keeps searching the last good list (${row.count} vehicles) until the next crawl works. Site: <a href="${escape(dealer.inventory_url)}">${escape(dealer.inventory_url)}</a></p>
-			<p>Status page: ${escape(this.env.COACH_BASE_URL)}/inventory/setup</p>`;
+	private alertHtml(dealer: InventoryDealer, row: CrawlRow): string {
+		const what = row.status === 'failed' ? 'could not be read' : 'looked wrong, so the previous list was kept';
+		return `<p><b>${escape(dealer.name)}</b> inventory ${what}: ${escape(row.note)}<br>The AI agent keeps searching the last good list (${row.count} vehicles). Site: <a href="${escape(dealer.inventory_url)}">${escape(dealer.inventory_url)}</a></p>`;
+	}
+
+	/** Sends the alerts collected during a run as one email. */
+	private async sendAlerts(): Promise<void> {
+		const rows = this.ctx.storage.sql.exec<{ slug: string; html: string }>('SELECT slug, html FROM pending_alerts ORDER BY slug').toArray();
+		if (!rows.length) return;
+		this.ctx.storage.sql.exec('DELETE FROM pending_alerts');
+		const body = `${rows.map(r => r.html).join('')}
+			<p>You won't get another email about ${rows.length === 1 ? 'this dealer' : 'these dealers'} until a crawl works and then fails again. Status page: ${escape(this.env.COACH_BASE_URL)}/inventory/setup</p>`;
+		const subject = rows.length === 1 ? `Inventory search: ${inventoryDealer(rows[0]?.slug ?? '')?.name ?? 'a dealer'} crawl problem` : `Inventory search: ${rows.length} dealer crawls need attention`;
 		try {
-			await notifyMat(this.env, `Inventory search: ${dealer.name} ${row.status === 'failed' ? 'crawl failed' : 'crawl kept old list'}`, `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">${body}</div>`);
+			await notifyMat(this.env, subject, `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">${body}</div>`);
 		} catch (error) {
 			console.error('inventory alert failed', error);
 		}
