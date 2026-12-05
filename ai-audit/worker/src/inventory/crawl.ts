@@ -96,3 +96,45 @@ export async function crawlDealer(dealer: InventoryDealer): Promise<CrawlResult>
 			return crawlOverfuel(dealer);
 	}
 }
+
+/** Honest client names tried by the admin probe, to see whether a site refuses the bot name or the Worker itself. */
+const PROBE_AGENTS: readonly [string, string][] = [
+	['bot', USER_AGENT],
+	['plain', 'RockstarAI-Inventory/1.0 (+https://rockstarinfo.com)']
+];
+
+export interface ProbeRow {
+	url: string;
+	agent: string;
+	status: number;
+	server: string;
+	cf_ray: boolean;
+	bytes: number;
+	note: string;
+}
+
+/** Fetches a few of the dealer's own pages with each honest client name and reports what the site answered. */
+export async function probeDealer(dealer: InventoryDealer): Promise<ProbeRow[]> {
+	const urls = [new URL(dealer.list_path, dealer.origin).toString(), new URL('/robots.txt', dealer.origin).toString(), new URL('/inventory.md', dealer.origin).toString()];
+	const rows: ProbeRow[] = [];
+	for (const url of urls) {
+		for (const [agent, ua] of PROBE_AGENTS) {
+			try {
+				const response = await fetch(url, { headers: { 'user-agent': ua, accept: '*/*' }, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+				const body = await response.text();
+				rows.push({
+					url,
+					agent,
+					status: response.status,
+					server: response.headers.get('server') ?? '',
+					cf_ray: response.headers.has('cf-ray'),
+					bytes: body.length,
+					note: response.ok ? '' : body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
+				});
+			} catch (error) {
+				rows.push({ url, agent, status: 0, server: '', cf_ray: false, bytes: 0, note: error instanceof Error ? error.message : String(error) });
+			}
+		}
+	}
+	return rows;
+}
