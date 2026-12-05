@@ -1,0 +1,231 @@
+/**
+ * InventoryDesk: one Durable Object that holds every dealer's current inventory and runs the crawls.
+ *
+ * The nightly run (1 AM Central) queues every dealer and the alarm crawls them one at a time, so each dealer gets its
+ * own request budget. A crawl replaces the dealer's list: sold units drop off and new arrivals are added. When a crawl
+ * fails, finds nothing, or finds less than half of what was there the night before, the old list is kept and Mat gets
+ * an email, so a website outage never empties a dealer's inventory. The 10 minute cron also queues any dealer that has
+ * never been crawled, or whose last good crawl is more than a day and a half old.
+ */
+import { DurableObject } from 'cloudflare:workers';
+import { notifyMat } from '../coachdemo';
+import type { Env } from '../types';
+import { crawlDealer } from './crawl';
+import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
+import type { CrawlStatus, CrawlSummary, InventoryDealer, StoredVehicle, Vehicle } from './types';
+
+const HOUR_MS = 60 * 60 * 1000;
+/** A dealer whose last good crawl is older than this is crawled again by the 10 minute cron. */
+const STALE_MS = 36 * HOUR_MS;
+/** ...but not more often than this while its crawls keep failing. */
+const RETRY_GAP_MS = 6 * HOUR_MS;
+/** A crawl that finds fewer than this share of the previous count is treated as a broken read, not a sell-off. */
+const MIN_SHARE_OF_PREVIOUS = 0.5;
+const MIN_COUNT_FOR_SHARE_CHECK = 10;
+const KEEP_CRAWLS = 60;
+const NEXT_DEALER_DELAY_MS = 5_000;
+
+type CrawlRow = { slug: string; at: number; status: CrawlStatus; count: number; added: number; removed: number; site_total: number | null; note: string };
+
+export interface DealerStatus {
+	slug: string;
+	name: string;
+	location_id: string;
+	platform: string;
+	inventory_url: string;
+	vehicles: number;
+	no_price: number;
+	last_crawl: CrawlSummary | null;
+	last_good_crawl: string | null;
+	recent: CrawlSummary[];
+}
+
+const toSummary = (row: CrawlRow): CrawlSummary => ({ ...row, at: new Date(row.at).toISOString() });
+
+const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export class InventoryDesk extends DurableObject<Env> {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		ctx.blockConcurrencyWhile(async () => {
+			ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS vehicles (slug TEXT NOT NULL, id TEXT NOT NULL, first_seen INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (slug, id))`);
+			ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS crawls (
+				slug TEXT NOT NULL,
+				at INTEGER NOT NULL,
+				status TEXT NOT NULL,
+				count INTEGER NOT NULL,
+				added INTEGER NOT NULL,
+				removed INTEGER NOT NULL,
+				site_total INTEGER,
+				note TEXT NOT NULL
+			)`);
+			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS crawls_slug ON crawls (slug, at)');
+			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS queue (slug TEXT PRIMARY KEY, queued_at INTEGER NOT NULL)');
+		});
+	}
+
+	/** The nightly run: every dealer, one after another. */
+	async startNightly(): Promise<number> {
+		const now = Date.now();
+		for (const d of INVENTORY_DEALERS) this.ctx.storage.sql.exec('INSERT OR IGNORE INTO queue (slug, queued_at) VALUES (?, ?)', d.slug, now);
+		await this.ctx.storage.setAlarm(now);
+		return INVENTORY_DEALERS.length;
+	}
+
+	/** Queues dealers that were never crawled or whose inventory has gone stale. Called by the 10 minute cron. */
+	async catchUp(): Promise<string[]> {
+		const now = Date.now();
+		const queued: string[] = [];
+		for (const d of INVENTORY_DEALERS) {
+			const last = this.lastCrawl(d.slug);
+			const good = this.lastGood(d.slug);
+			const due = !last || ((!good || now - good.at > STALE_MS) && now - last.at > RETRY_GAP_MS);
+			if (!due) continue;
+			this.ctx.storage.sql.exec('INSERT OR IGNORE INTO queue (slug, queued_at) VALUES (?, ?)', d.slug, now);
+			queued.push(d.slug);
+		}
+		if (queued.length && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now);
+		return queued;
+	}
+
+	async alarm(): Promise<void> {
+		const next = this.ctx.storage.sql.exec<{ slug: string }>('SELECT slug FROM queue ORDER BY queued_at, slug LIMIT 1').toArray()[0];
+		if (!next) return;
+		this.ctx.storage.sql.exec('DELETE FROM queue WHERE slug = ?', next.slug);
+		const dealer = inventoryDealer(next.slug);
+		if (dealer) await this.crawl(dealer);
+		const more = this.ctx.storage.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM queue').one().n;
+		if (more > 0) await this.ctx.storage.setAlarm(Date.now() + NEXT_DEALER_DELAY_MS);
+	}
+
+	/** Crawls one dealer now and applies the result. */
+	async crawl(dealer: InventoryDealer): Promise<CrawlSummary> {
+		const at = Date.now();
+		const previous = this.ctx.storage.sql.exec<{ id: string; first_seen: number }>('SELECT id, first_seen FROM vehicles WHERE slug = ?', dealer.slug).toArray();
+		let row: CrawlRow;
+		try {
+			const result = await crawlDealer(dealer);
+			const fresh = new Map<string, Vehicle>();
+			for (const v of result.vehicles) if (!fresh.has(v.id)) fresh.set(v.id, v);
+			const count = fresh.size;
+			const shortOfSite = result.site_total && count < result.site_total * 0.9 ? `read ${count} of the ${result.site_total} the site lists` : '';
+			const tooFew = count === 0 || (previous.length >= MIN_COUNT_FOR_SHARE_CHECK && count < previous.length * MIN_SHARE_OF_PREVIOUS);
+			if (tooFew) {
+				row = {
+					slug: dealer.slug,
+					at,
+					status: 'kept_previous',
+					count: previous.length,
+					added: 0,
+					removed: 0,
+					site_total: result.site_total,
+					note: `found ${count} vehicles (was ${previous.length}); kept yesterday's list${shortOfSite ? `, ${shortOfSite}` : ''}`
+				};
+			} else {
+				const before = new Map(previous.map(p => [p.id, p.first_seen]));
+				let added = 0;
+				this.ctx.storage.transactionSync(() => {
+					this.ctx.storage.sql.exec('DELETE FROM vehicles WHERE slug = ?', dealer.slug);
+					for (const [id, v] of fresh) {
+						const firstSeen = before.get(id) ?? at;
+						if (!before.has(id)) added++;
+						this.ctx.storage.sql.exec('INSERT INTO vehicles (slug, id, first_seen, data) VALUES (?, ?, ?, ?)', dealer.slug, id, firstSeen, JSON.stringify(v));
+					}
+				});
+				const removed = previous.filter(p => !fresh.has(p.id)).length;
+				row = { slug: dealer.slug, at, status: 'ok', count, added, removed, site_total: result.site_total, note: shortOfSite };
+			}
+		} catch (error) {
+			row = {
+				slug: dealer.slug,
+				at,
+				status: 'failed',
+				count: previous.length,
+				added: 0,
+				removed: 0,
+				site_total: null,
+				note: (error instanceof Error ? error.message : String(error)).slice(0, 500)
+			};
+		}
+		this.record(row);
+		if (row.status !== 'ok') await this.alert(dealer, row);
+		return toSummary(row);
+	}
+
+	private record(row: CrawlRow): void {
+		this.ctx.storage.sql.exec(
+			'INSERT INTO crawls (slug, at, status, count, added, removed, site_total, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+			row.slug,
+			row.at,
+			row.status,
+			row.count,
+			row.added,
+			row.removed,
+			row.site_total,
+			row.note
+		);
+		this.ctx.storage.sql.exec(
+			'DELETE FROM crawls WHERE slug = ? AND at NOT IN (SELECT at FROM crawls WHERE slug = ? ORDER BY at DESC LIMIT ?)',
+			row.slug,
+			row.slug,
+			KEEP_CRAWLS
+		);
+	}
+
+	/** One email per bad night per dealer: the last good crawl stays in use until the next one works. */
+	private async alert(dealer: InventoryDealer, row: CrawlRow): Promise<void> {
+		const what = row.status === 'failed' ? 'could not be read' : 'looked wrong, so yesterday’s list was kept';
+		const body = `<p><b>${escape(dealer.name)}</b> inventory ${what}.</p>
+			<p>${escape(row.note)}</p>
+			<p>The AI agent keeps searching the last good list (${row.count} vehicles) until the next crawl works. Site: <a href="${escape(dealer.inventory_url)}">${escape(dealer.inventory_url)}</a></p>
+			<p>Status page: ${escape(this.env.COACH_BASE_URL)}/inventory/setup</p>`;
+		try {
+			await notifyMat(this.env, `Inventory search: ${dealer.name} ${row.status === 'failed' ? 'crawl failed' : 'crawl kept old list'}`, `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">${body}</div>`);
+		} catch (error) {
+			console.error('inventory alert failed', error);
+		}
+	}
+
+	private lastCrawl(slug: string): CrawlRow | null {
+		return this.ctx.storage.sql.exec<CrawlRow>('SELECT * FROM crawls WHERE slug = ? ORDER BY at DESC LIMIT 1', slug).toArray()[0] ?? null;
+	}
+
+	private lastGood(slug: string): CrawlRow | null {
+		return this.ctx.storage.sql.exec<CrawlRow>(`SELECT * FROM crawls WHERE slug = ? AND status = 'ok' ORDER BY at DESC LIMIT 1`, slug).toArray()[0] ?? null;
+	}
+
+	/** Every vehicle a dealer has now, with when the crawl first saw it. */
+	async vehicles(slug: string): Promise<{ vehicles: StoredVehicle[]; updated_at: string | null }> {
+		const rows = this.ctx.storage.sql.exec<{ first_seen: number; data: string }>('SELECT first_seen, data FROM vehicles WHERE slug = ?', slug).toArray();
+		const good = this.lastGood(slug);
+		return {
+			vehicles: rows.map(r => ({ ...(JSON.parse(r.data) as Vehicle), first_seen: new Date(r.first_seen).toISOString() })),
+			updated_at: good ? new Date(good.at).toISOString() : null
+		};
+	}
+
+	async status(): Promise<DealerStatus[]> {
+		return INVENTORY_DEALERS.map(d => {
+			const counts = this.ctx.storage.sql
+				.exec<{ n: number; no_price: number }>(
+					`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN json_extract(data, '$.price') IS NULL THEN 1 ELSE 0 END), 0) AS no_price FROM vehicles WHERE slug = ?`,
+					d.slug
+				)
+				.one();
+			const recent = this.ctx.storage.sql.exec<CrawlRow>('SELECT * FROM crawls WHERE slug = ? ORDER BY at DESC LIMIT 7', d.slug).toArray().map(toSummary);
+			const good = this.lastGood(d.slug);
+			return {
+				slug: d.slug,
+				name: d.name,
+				location_id: d.location_id,
+				platform: d.platform,
+				inventory_url: d.inventory_url,
+				vehicles: counts.n,
+				no_price: counts.no_price,
+				last_crawl: recent[0] ?? null,
+				last_good_crawl: good ? new Date(good.at).toISOString() : null,
+				recent
+			};
+		});
+	}
+}

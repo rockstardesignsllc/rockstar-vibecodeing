@@ -23,6 +23,9 @@
  * ADF lead emails (providers -> <dealer>@leads.rockstarcrm.app -> the dealer's HighLevel) and the 15 minute ADF
  * updates to dealers' own CRMs live under /adf, see adf/routes.ts. The email handler takes lead emails from
  * Cloudflare Email Routing once the leads domain points there.
+ *
+ * Live inventory search for dealers' AI agents (an MCP server per dealer, crawled nightly at 1 AM Central) lives under
+ * /inventory, see inventory/routes.ts.
  */
 import { AdfRouter } from './adf/router';
 import { CrmSync } from './adf/crm';
@@ -32,6 +35,8 @@ import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
 import { handleLeadWatch } from './leadwatch/routes';
 import { handleLeads } from './leads/routes';
+import { InventoryDesk } from './inventory/store';
+import { handleInventory, inventoryDesk } from './inventory/routes';
 import { deliverLead, practiceNumber, readLead } from './coachdemo';
 import { demoEmbed } from './demo/embed';
 import { DemoSession, type DemoResult } from './demo/session';
@@ -41,9 +46,14 @@ import { desk } from './onboard/routes';
 import { AuditSession, MAX_MESSAGE_CHARS, type SessionResult } from './session';
 import type { Env } from './types';
 
-export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, OnboardDesk };
+export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, InventoryDesk, OnboardDesk };
 
 const SESSION_ID = /^[0-9a-f]{64}$/;
+const EVERY_TEN_MINUTES = '*/10 * * * *';
+const NIGHTLY_INVENTORY_HOUR = 1;
+
+const centralHour = (time: number): number =>
+	Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' }).format(new Date(time)));
 const MAX_BODY_BYTES = MAX_MESSAGE_CHARS * 4 + 256;
 
 const allowedOrigin = (env: Env, origin: string | null): string | null => {
@@ -162,6 +172,7 @@ export default {
 		if (parts[0] === 'leadwatch') return handleLeadWatch(request, env, parts.slice(1));
 		if (parts[0] === 'adf') return handleAdf(request, env, parts.slice(1), url);
 		if (parts[0] === 'leads') return handleLeads(request, env, ctx, parts.slice(1), url);
+		if (parts[0] === 'inventory') return handleInventory(request, env, parts.slice(1), url);
 		if (parts[0] === 'coach-demo') return handleCoachDemo(request, env, ctx, parts.slice(1), origin);
 		if (parts[0] !== 'sessions') return json(404, { error: 'not found' }, origin);
 
@@ -202,8 +213,14 @@ export default {
 		return json(405, { error: 'method not allowed' }, origin);
 	},
 
-	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-		ctx.waitUntil(desk(env).poll());
+	async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+		if (controller.cron === EVERY_TEN_MINUTES) {
+			ctx.waitUntil(desk(env).poll());
+			ctx.waitUntil(inventoryDesk(env).catchUp());
+			return;
+		}
+		// The nightly inventory crawl is scheduled at both 06:00 and 07:00 UTC; only the one that is 1 AM in Chicago runs.
+		if (centralHour(controller.scheduledTime) === NIGHTLY_INVENTORY_HOUR) ctx.waitUntil(inventoryDesk(env).startNightly());
 	},
 
 	async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
