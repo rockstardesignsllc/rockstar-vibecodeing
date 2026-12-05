@@ -61,6 +61,11 @@ async function relayToAws(env: Env, email: InboundEmail, dealer: AdfDealer | nul
 	let problem = '';
 	try {
 		const response = await fetch(env.ADF_AWS_RELAY_URL, { method: 'POST', headers: { 'content-type': contentType }, body });
+		/** The old intake answers 404 for an address its dealer table lacks; a retry can never succeed, so the email is dropped as it always was. */
+		if (response.status === 404 && !dealer) {
+			await logRelay(env, email, dealer, 'skipped', 'no dealer owns this address here or on the old AWS intake');
+			return json(200, { status: 'skipped', reason: 'unknown address' });
+		}
 		if (!response.ok) problem = `old intake answered ${response.status}`;
 	} catch (error) {
 		problem = error instanceof Error ? error.message : String(error);
