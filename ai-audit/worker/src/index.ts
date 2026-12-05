@@ -35,6 +35,7 @@ import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
 import { handleLeadWatch } from './leadwatch/routes';
 import { handleLeads } from './leads/routes';
+import { InventoryFetcher } from './inventory/fetcher';
 import { InventoryDesk } from './inventory/store';
 import { handleInventory, inventoryDesk } from './inventory/routes';
 import { deliverLead, practiceNumber, readLead } from './coachdemo';
@@ -46,7 +47,7 @@ import { desk } from './onboard/routes';
 import { AuditSession, MAX_MESSAGE_CHARS, type SessionResult } from './session';
 import type { Env } from './types';
 
-export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, InventoryDesk, OnboardDesk };
+export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, InventoryDesk, InventoryFetcher, OnboardDesk };
 
 const SESSION_ID = /^[0-9a-f]{64}$/;
 const EVERY_TEN_MINUTES = '*/10 * * * *';

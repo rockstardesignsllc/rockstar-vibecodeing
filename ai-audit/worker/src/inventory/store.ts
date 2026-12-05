@@ -11,7 +11,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { notifyMat } from '../coachdemo';
 import type { Env } from '../types';
-import { crawlDealer, probeDealer, type ProbeReport } from './crawl';
+import { crawlDealer, directGet, probeDealer, type PageGet, type ProbeReport } from './crawl';
 import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
 import type { CrawlStatus, CrawlSummary, InventoryDealer, StoredVehicle, Vehicle } from './types';
 
@@ -108,7 +108,7 @@ export class InventoryDesk extends DurableObject<Env> {
 		const previous = this.ctx.storage.sql.exec<{ id: string; first_seen: number }>('SELECT id, first_seen FROM vehicles WHERE slug = ?', dealer.slug).toArray();
 		let row: CrawlRow;
 		try {
-			const result = await crawlDealer(dealer);
+			const result = await crawlDealer(dealer, this.workerGet);
 			const fresh = new Map<string, Vehicle>();
 			for (const v of result.vehicles) if (!fresh.has(v.id)) fresh.set(v.id, v);
 			const count = fresh.size;
@@ -217,9 +217,12 @@ export class InventoryDesk extends DurableObject<Env> {
 		};
 	}
 
-	/** The admin probe run from inside this object, where the crawls run, to compare with the same probe run by the Worker. */
-	async probe(dealer: InventoryDealer): Promise<ProbeReport> {
-		return probeDealer(dealer);
+	/** Page requests made by the Worker through InventoryFetcher, which the dealer sites accept (see fetcher.ts). */
+	private readonly workerGet: PageGet = (url, headers) => this.env.INVENTORY_FETCHER.get(url, headers);
+
+	/** The admin probe run from this object, once with its own requests and once through the Worker, as the crawl does. */
+	async probe(dealer: InventoryDealer): Promise<{ direct: ProbeReport; via_worker: ProbeReport }> {
+		return { direct: await probeDealer(dealer, directGet), via_worker: await probeDealer(dealer, this.workerGet) };
 	}
 
 	async status(): Promise<DealerStatus[]> {

@@ -31,6 +31,8 @@
 	// Sends ADF leads to dealers' own CRMs (see src/adf/crm.ts). The from address is the dealer's lead address, so
 	// leads.rockstarcrm.app must be onboarded as a sending domain in Cloudflare Email Service.
 	"send_email": [{ "name": "ADF_EMAIL" }],
+	// The inventory crawl's page requests go through this Worker's own InventoryFetcher entrypoint (src/inventory/fetcher.ts).
+	"services": [{ "binding": "INVENTORY_FETCHER", "service": "rockstar-ai-audit", "entrypoint": "InventoryFetcher" }],
 	// Every 10 minutes: checks the client signup forms (src/onboard) and crawls any dealer inventory never loaded.
 	// 06:00 and 07:00 UTC: the nightly inventory crawl, which runs from whichever one is 1 AM in Chicago (CDT or CST).
 	"triggers": { "crons": ["*/10 * * * *", "0 6 * * *", "0 7 * * *"] },
