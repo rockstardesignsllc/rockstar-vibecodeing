@@ -1,0 +1,67 @@
+/** The website platforms the nightly crawler can read. */
+export type Platform = 'dealercarsearch' | 'dealerinspire' | 'overfuel';
+
+export interface InventoryDealer {
+	/** Short public name used in the tool URLs, for example "redemption". */
+	slug: string;
+	name: string;
+	/** HighLevel sub-account the dealer's AI agent lives in. */
+	location_id: string;
+	platform: Platform;
+	/** Site origin, for example https://200autos.com */
+	origin: string;
+	/** Path of the full inventory list (all pages, no filters), for example /newandusedcars */
+	list_path: string;
+	/** Where the AI agent sends shoppers to browse everything. */
+	inventory_url: string;
+}
+
+export type Condition = 'new' | 'used' | 'certified';
+
+export const BODY_TYPES = ['Sedan', 'Coupe', 'Convertible', 'Hatchback', 'Wagon', 'SUV', 'Truck', 'Van'] as const;
+export type BodyType = (typeof BODY_TYPES)[number];
+
+export interface Vehicle {
+	/** VIN when the site shows one, else the site's own listing id. */
+	id: string;
+	vin: string;
+	stock: string;
+	year: number;
+	make: string;
+	model: string;
+	trim: string;
+	title: string;
+	condition: Condition;
+	body: BodyType | '';
+	/** Null when the site lists no price. */
+	price: number | null;
+	miles: number | null;
+	color: string;
+	drivetrain: string;
+	url: string;
+}
+
+export interface StoredVehicle extends Vehicle {
+	/** When the nightly crawl first saw this vehicle, ISO time. */
+	first_seen: string;
+}
+
+export interface CrawlResult {
+	vehicles: Vehicle[];
+	/** The vehicle count the site itself reports, when it shows one. */
+	site_total: number | null;
+	pages: number;
+}
+
+export type CrawlStatus = 'ok' | 'kept_previous' | 'failed';
+
+export interface CrawlSummary {
+	slug: string;
+	at: string;
+	status: CrawlStatus;
+	count: number;
+	added: number;
+	removed: number;
+	site_total: number | null;
+	note: string;
+}

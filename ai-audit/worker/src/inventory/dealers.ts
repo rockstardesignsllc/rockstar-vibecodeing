@@ -1,0 +1,57 @@
+import type { InventoryDealer } from './types';
+
+/**
+ * Every dealership whose AI agent gets live inventory search. Adding a dealer is one entry here: pick the platform
+ * its website runs on (look for "Powered by" in the footer, or the image host), the full inventory list path, and the
+ * page shoppers should be sent to. The nightly crawl picks it up on the next run, and a dealer that has never been
+ * crawled is crawled within 10 minutes of the deploy.
+ */
+export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
+	{
+		slug: 'redemption',
+		name: 'Redemption Auto Sales',
+		location_id: 'gocUhUIqlLQsGwJwv5Vq',
+		platform: 'dealercarsearch',
+		origin: 'https://200autos.com',
+		list_path: '/newandusedcars',
+		inventory_url: 'https://200autos.com/newandusedcars?clearall=1'
+	},
+	{
+		slug: 'wildcat',
+		name: 'Wildcat Used Cars',
+		location_id: '6205zrhddscNmdtODZ0P',
+		platform: 'dealercarsearch',
+		origin: 'https://wildcatusedcars.com',
+		list_path: '/inventory',
+		inventory_url: 'https://wildcatusedcars.com/inventory'
+	},
+	{
+		slug: 'jayhodgeford',
+		name: 'Jay Hodge Ford of Morrilton',
+		location_id: 'eQCzlstkp9v6T7fTS2oP',
+		platform: 'dealerinspire',
+		origin: 'https://www.jayhodgefordofmorrilton.com',
+		list_path: '/llm/inventory/',
+		inventory_url: 'https://www.jayhodgefordofmorrilton.com/used-vehicles/'
+	},
+	{
+		slug: 'mccloskey',
+		name: 'McCloskey Motors',
+		location_id: 'XHhqB7GSFISKbtGKnou9',
+		platform: 'overfuel',
+		origin: 'https://bigjoeauto.com',
+		list_path: '/used-cars-colorado-springs',
+		inventory_url: 'https://bigjoeauto.com/used-cars-colorado-springs'
+	},
+	{
+		slug: 'coastal',
+		name: 'Coastal Auto Group',
+		location_id: '3kNWnIl2MfSAG7BV7a8W',
+		platform: 'overfuel',
+		origin: 'https://972cars.com',
+		list_path: '/inventory',
+		inventory_url: 'https://972cars.com/inventory'
+	}
+];
+
+export const inventoryDealer = (slug: string): InventoryDealer | null => INVENTORY_DEALERS.find(d => d.slug === slug) ?? null;

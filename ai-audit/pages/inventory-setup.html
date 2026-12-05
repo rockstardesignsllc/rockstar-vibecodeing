@@ -1,0 +1,144 @@
+<!-- Rockstar inventory search setup v1.0 | Updated 2026-12-05 22:30 UTC -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rockstar Inventory Search</title>
+<style>
+	:root { --ink:#16181d; --muted:#5f6672; --line:#d9dde3; --bg:#f4f5f7; --ok:#1a9c4b; --bad:#d93025; --warn:#b26a00; --red:#e02b2b; --black:#111214; }
+	* { box-sizing:border-box; }
+	body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+	header { background:#fff; border-top:6px solid var(--black); border-bottom:4px solid var(--red); }
+	header div, main { max-width:1100px; margin:0 auto; padding:16px; }
+	header span { display:block; font-size:12px; font-weight:700; letter-spacing:.24em; text-transform:uppercase; color:var(--red); }
+	h1 { font-size:24px; margin:2px 0 0; }
+	h2 { font-size:17px; margin:0 0 10px; padding-left:10px; border-left:4px solid var(--red); }
+	.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px; }
+	input, select, textarea { padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+	button { padding:9px 14px; border:0; border-radius:8px; background:var(--black); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+	button.light { background:#eef0f3; color:var(--ink); padding:5px 10px; font-size:13px; margin:2px 4px 2px 0; }
+	button:disabled { opacity:.5; cursor:wait; }
+	table { width:100%; border-collapse:collapse; font-size:14px; }
+	th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+	th { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+	.pill { display:inline-block; padding:1px 8px; border-radius:10px; color:#fff; font-size:12px; font-weight:700; }
+	.muted { color:var(--muted); font-size:13px; }
+	pre { white-space:pre-wrap; background:#f7f8fa; border:1px solid var(--line); border-radius:8px; padding:12px; font-size:13px; }
+	.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+	#msg { margin-top:10px; }
+	.bad { color:var(--bad); } .ok { color:var(--ok); }
+</style>
+</head>
+<body>
+<header><div><span>RockstarAI</span><h1>Live Inventory Search</h1></div></header>
+<main>
+	<div class="card">
+		<h2>Admin key</h2>
+		<div class="row">
+			<input id="admin" type="password" placeholder="Admin key" style="flex:1 1 260px">
+			<label class="muted"><input id="remember" type="checkbox"> Remember on this computer</label>
+			<button id="load" type="button">Load dealers</button>
+		</div>
+		<div id="msg" class="muted">Uses the same admin key as the Call Coach setup page.</div>
+	</div>
+	<div class="card">
+		<h2>Dealers</h2>
+		<p class="muted">Every dealer is crawled at 1 AM Central. Sold units drop off and new arrivals are added. If a crawl fails or finds less than half of the night before, the old list is kept and Mat gets an email.</p>
+		<div id="dealers" class="muted">Load dealers to see them.</div>
+	</div>
+	<div class="card">
+		<h2>Test a search</h2>
+		<div class="row">
+			<select id="dealer"></select>
+			<input id="q" type="text" placeholder="e.g. truck 4x4" style="flex:1 1 200px">
+			<input id="max" type="text" placeholder="Max price" style="width:120px">
+			<select id="tool"><option value="search_inventory">Search</option><option value="inventory_overview">Overview</option></select>
+			<button id="go" type="button">Search</button>
+		</div>
+		<pre id="out" class="muted">Results show here, exactly as the AI agent sees them.</pre>
+	</div>
+</main>
+<script>
+(function () {
+	var $ = function (id) { return document.getElementById(id); };
+	var KEY_STORE = 'rockstar-call-coach-admin-key';
+	var dealers = [];
+	function say(cls, text) { $('msg').className = cls; $('msg').textContent = text; }
+	function saved() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
+	function remember() {
+		try {
+			if ($('remember').checked && $('admin').value) localStorage.setItem(KEY_STORE, $('admin').value);
+			else localStorage.removeItem(KEY_STORE);
+		} catch (e) { /* private browsing: the key is simply not kept */ }
+	}
+	function api(method, path) {
+		return fetch(path, { method: method, headers: { 'x-admin-key': $('admin').value } }).then(function (r) {
+			return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('Error ' + r.status)); return data; });
+		});
+	}
+	function when(iso) { return iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT' : 'never'; }
+	function cell(tr, text) { var td = document.createElement('td'); if (text !== undefined) td.textContent = text; tr.appendChild(td); return td; }
+	function button(label, onclick) { var b = document.createElement('button'); b.type = 'button'; b.className = 'light'; b.textContent = label; b.onclick = onclick; return b; }
+	function copy(text, b) { navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; }, function () { say('ok', text); }); }
+	var COLORS = { ok: 'var(--ok)', kept_previous: 'var(--warn)', failed: 'var(--bad)' };
+	function show() {
+		var box = $('dealers'); box.textContent = '';
+		var table = document.createElement('table'), head = document.createElement('tr');
+		['Dealer', 'Vehicles', 'Last crawl', 'Links for the AI agent', ''].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+		table.appendChild(head);
+		$('dealer').textContent = '';
+		dealers.forEach(function (d) {
+			var opt = document.createElement('option'); opt.value = d.slug; opt.textContent = d.name; $('dealer').appendChild(opt);
+			var tr = document.createElement('tr');
+			var name = cell(tr); name.innerHTML = ''; name.appendChild(document.createTextNode(d.name));
+			var site = document.createElement('div'); site.className = 'muted'; site.textContent = d.platform + ' · ' + d.inventory_url; name.appendChild(site);
+			cell(tr, d.vehicles + (d.no_price ? ' (' + d.no_price + ' no price)' : ''));
+			var last = cell(tr);
+			if (d.last_crawl) {
+				var pill = document.createElement('span'); pill.className = 'pill'; pill.style.background = COLORS[d.last_crawl.status] || 'var(--muted)'; pill.textContent = d.last_crawl.status.replace('_', ' ');
+				last.appendChild(pill);
+				var info = document.createElement('div'); info.className = 'muted';
+				info.textContent = when(d.last_crawl.at) + ' · +' + d.last_crawl.added + ' / -' + d.last_crawl.removed + (d.last_crawl.site_total ? ' · site lists ' + d.last_crawl.site_total : '') + (d.last_crawl.note ? ' · ' + d.last_crawl.note : '');
+				last.appendChild(info);
+			} else { last.textContent = 'not crawled yet'; }
+			var l = cell(tr);
+			l.appendChild(button('Copy MCP URL', function () { copy(d.mcp_url, this); }));
+			l.appendChild(button('Copy search URL', function () { copy(d.search_url, this); }));
+			var a = cell(tr);
+			a.appendChild(button('Crawl now', function () {
+				var b = this; b.disabled = true; b.textContent = 'Crawling…';
+				api('POST', '/inventory/admin/crawl/' + d.slug).then(function (r) {
+					say(r.status === 'ok' ? 'ok' : 'bad', d.name + ': ' + r.status + ', ' + r.count + ' vehicles, +' + r.added + ' / -' + r.removed + (r.note ? ' (' + r.note + ')' : ''));
+					load();
+				}).catch(function (e) { say('bad', e.message); b.disabled = false; b.textContent = 'Crawl now'; });
+			}));
+			table.appendChild(tr);
+		});
+		box.appendChild(table);
+	}
+	function load() {
+		if (!$('admin').value) { say('bad', 'Enter the admin key first.'); return; }
+		api('GET', '/inventory/admin/status').then(function (r) { dealers = r.dealers; show(); say('ok', 'Loaded ' + dealers.length + ' dealers.'); }).catch(function (e) { say('bad', e.message); });
+	}
+	$('admin').value = saved();
+	$('remember').checked = Boolean(saved());
+	$('admin').onchange = remember;
+	$('remember').onchange = remember;
+	$('load').onclick = load;
+	$('go').onclick = function () {
+		var d = dealers.filter(function (x) { return x.slug === $('dealer').value; })[0];
+		if (!d) { say('bad', 'Load dealers first.'); return; }
+		var u = new URL(d.search_url);
+		u.searchParams.set('tool', $('tool').value);
+		if ($('q').value) u.searchParams.set('query', $('q').value);
+		if ($('max').value) u.searchParams.set('price_max', $('max').value);
+		$('out').textContent = 'Searching…';
+		fetch(u.toString()).then(function (r) { return r.json(); }).then(function (r) { $('out').textContent = r.text || r.error; }).catch(function (e) { $('out').textContent = e.message; });
+	};
+	if (saved()) load();
+})();
+</script>
+</body>
+</html>

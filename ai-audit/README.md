@@ -261,3 +261,13 @@ One-time setup (Mat):
 Dealer CRM updates: the dealer's workflows call `POST /adf/crm/<location>/ping` with header `x-adf-key` and the standard webhook body (it reads `contact_id`) when a new ADF lead arrives and when the customer replies. Fifteen minutes after the last message either way, the dealer's `crm_email` gets an ADF lead with a fresh AI summary; a later reply sends an update with the same id and a higher sequence. The dealership needs a Call Coach setup, whose token reads the conversation. Send one at once for a test with `POST /adf/admin/crm/<location>/<contact>` (header `x-admin-key`).
 
 Later: once every dealer is on `cloudflare`, the leads domain's MX can move to Cloudflare Email Routing with a catch-all rule to this Worker (the `email()` handler), and SendGrid and AWS can be turned off. Both need Mat's OK.
+
+## Live inventory search for dealer AI agents (`/inventory`)
+HighLevel's knowledge base web crawler never removes sold cars. This replaces it for inventory: every dealer's own website is crawled at 1 AM Central (sold units drop off, new arrivals are added) and each dealer's Conversation AI agent searches it live through an MCP server.
+
+- Dealers are listed in `worker/src/inventory/dealers.ts`. Adding one is one entry: the platform (`dealercarsearch`, `dealerinspire` or `overfuel`; look for "Powered by" in the site footer or the image host), the full inventory list path and the page shoppers are sent to. A dealer that has never been crawled is crawled within 10 minutes of the deploy. Another platform needs a reader in `inventory/parse.ts` and `inventory/crawl.ts`.
+- Status page: `https://callcoach.rockstarai.app/inventory/setup` (same admin key as the Call Coach setup page). It shows each dealer's count and last crawls, has "Crawl now", a test search, and the two links to copy.
+- Connect an agent (one time per sub-account): Settings > Labs > turn on "MCP support for Conversation AI". Then on the prompt-based agent (Auto-Pilot): MCP Servers > Add custom server > paste the dealer's **MCP URL** (no client id or secret). Tools: `search_inventory`, `inventory_overview`, `get_vehicle`. Then remove the inventory pages from the agent's knowledge base web crawl.
+- The **search URL** answers the same search as JSON `{text}` (`?query=&body_type=&make=&model=&price_max=&miles_max=&condition=&sort=&limit=`, or a JSON body) for a HighLevel custom action, if MCP isn't available.
+- Each dealer's link carries a token derived from `ADMIN_KEY`, so there is no extra secret. Changing `ADMIN_KEY` changes every link.
+- Safety: a crawl that fails, finds nothing, or finds less than half of the night before keeps the old list and emails Mat. A dealer whose last good crawl is over 36 hours old is retried every 6 hours.

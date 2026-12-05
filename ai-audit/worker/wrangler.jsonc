@@ -15,7 +15,8 @@
 			{ "name": "COACH_DIRECTORY", "class_name": "CoachDirectory" },
 			{ "name": "ONBOARD_DESK", "class_name": "OnboardDesk" },
 			{ "name": "ADF_ROUTER", "class_name": "AdfRouter" },
-			{ "name": "CRM_SYNC", "class_name": "CrmSync" }
+			{ "name": "CRM_SYNC", "class_name": "CrmSync" },
+			{ "name": "INVENTORY_DESK", "class_name": "InventoryDesk" }
 		]
 	},
 	"migrations": [
@@ -24,13 +25,15 @@
 		{ "tag": "v3", "new_sqlite_classes": ["DealerCoach"] },
 		{ "tag": "v4", "new_sqlite_classes": ["CoachDirectory"] },
 		{ "tag": "v5", "new_sqlite_classes": ["OnboardDesk"] },
-		{ "tag": "v6", "new_sqlite_classes": ["AdfRouter", "CrmSync"] }
+		{ "tag": "v6", "new_sqlite_classes": ["AdfRouter", "CrmSync"] },
+		{ "tag": "v7", "new_sqlite_classes": ["InventoryDesk"] }
 	],
 	// Sends ADF leads to dealers' own CRMs (see src/adf/crm.ts). The from address is the dealer's lead address, so
 	// leads.rockstarcrm.app must be onboarded as a sending domain in Cloudflare Email Service.
 	"send_email": [{ "name": "ADF_EMAIL" }],
-	// Checks the client signup forms for new dealers (see src/onboard)
-	"triggers": { "crons": ["*/10 * * * *"] },
+	// Every 10 minutes: checks the client signup forms (src/onboard) and crawls any dealer inventory never loaded.
+	// 06:00 and 07:00 UTC: the nightly inventory crawl, which runs from whichever one is 1 AM in Chicago (CDT or CST).
+	"triggers": { "crons": ["*/10 * * * *", "0 6 * * *", "0 7 * * *"] },
 	"ratelimits": [
 		// New audits per visitor IP, per minute
 		{ "name": "START_LIMITER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },

@@ -6,6 +6,7 @@ import type { OnboardDesk } from './onboard/desk';
 import type { AuditSession } from './session';
 import type { AdfRouter } from './adf/router';
 import type { CrmSync } from './adf/crm';
+import type { InventoryDesk } from './inventory/store';
 
 export interface Env {
 	AUDIT_SESSIONS: DurableObjectNamespace<AuditSession>;
@@ -15,6 +16,8 @@ export interface Env {
 	ONBOARD_DESK: DurableObjectNamespace<OnboardDesk>;
 	ADF_ROUTER: DurableObjectNamespace<AdfRouter>;
 	CRM_SYNC: DurableObjectNamespace<CrmSync>;
+	/** Every dealer's live inventory and the nightly crawls (one instance, named "all"). */
+	INVENTORY_DESK: DurableObjectNamespace<InventoryDesk>;
 	/** Cloudflare Email Service, which sends ADF leads to dealers' own CRMs from their lead address. */
 	ADF_EMAIL: SendEmail;
 	START_LIMITER: RateLimit;
