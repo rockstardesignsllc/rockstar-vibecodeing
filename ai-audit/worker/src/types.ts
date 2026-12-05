@@ -4,6 +4,8 @@ import type { CoachDirectory } from './coach/directory';
 import type { DemoSession } from './demo/session';
 import type { OnboardDesk } from './onboard/desk';
 import type { AuditSession } from './session';
+import type { AdfRouter } from './adf/router';
+import type { CrmSync } from './adf/crm';
 
 export interface Env {
 	AUDIT_SESSIONS: DurableObjectNamespace<AuditSession>;
@@ -11,6 +13,10 @@ export interface Env {
 	DEALER_COACH: DurableObjectNamespace<DealerCoach>;
 	COACH_DIRECTORY: DurableObjectNamespace<CoachDirectory>;
 	ONBOARD_DESK: DurableObjectNamespace<OnboardDesk>;
+	ADF_ROUTER: DurableObjectNamespace<AdfRouter>;
+	CRM_SYNC: DurableObjectNamespace<CrmSync>;
+	/** Cloudflare Email Service, which sends ADF leads to dealers' own CRMs from their lead address. */
+	ADF_EMAIL: SendEmail;
 	START_LIMITER: RateLimit;
 	MESSAGE_LIMITER: RateLimit;
 	ALLOWED_ORIGINS: string;
@@ -36,6 +42,12 @@ export interface Env {
 	GHL_AGENCY_TOKEN?: string;
 	/** The HighLevel agency (company) id the sub-accounts are created under. */
 	GHL_COMPANY_ID?: string;
+	/** Path secret in the SendGrid Inbound Parse URL, /adf/inbound/<key>. The route refuses every post while it is unset. */
+	ADF_INBOUND_KEY?: string;
+	/** Key the dealers' HighLevel workflows send in x-adf-key to ping the CRM sender. Pings are refused while it is unset. */
+	ADF_KEY?: string;
+	/** The old AWS intake's Inbound Parse URL. Lead emails for addresses this Worker does not handle yet are relayed there unchanged. */
+	ADF_AWS_RELAY_URL?: string;
 }
 
 export type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;

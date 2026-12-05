@@ -247,3 +247,17 @@ Deal Desk: the review page's Deal Desk card takes the logo and the calculator an
 Address: add HighLevel's built-in Street Address, City, State and Postal Code fields to the Dealer Enrollment form and the review page fills them in by itself. Without them, the one free-text address box is split as well as it can be.
 
 Adding Powersports: add an entry to `worker/src/onboard/products.ts` with its dealer form, staff form and field ids. The first time, pick the Powersports snapshot on the review page; it is remembered.
+
+## ADF lead router (`/adf`)
+Providers email ADF leads to `<dealer>@leads.rockstarcrm.app`. Today SendGrid Inbound Parse posts each one to the old AWS intake. The router replaces it one dealer at a time without changing any address: SendGrid posts to this Worker, a dealer marked `cloudflare` is handled here, and every other address is relayed to AWS unchanged. Code: `worker/src/adf/`.
+
+One-time setup (Mat):
+1. Cloudflare > Workers > rockstar-ai-audit > Settings > Variables and Secrets, add secrets: `ADF_INBOUND_KEY` (a long random string), `ADF_KEY` (another one, for the workflow pings), and `ADF_AWS_RELAY_URL` (the URL in SendGrid > Settings > Inbound Parse for leads.rockstarcrm.app, copied before step 4).
+2. Cloudflare > Email > Email Service: onboard `leads.rockstarcrm.app` as a sending domain so CRM updates can go out from the dealer's lead address. Check the DNS records it asks for before adding them, and leave the MX records alone.
+3. Add the dealers with `PUT /adf/admin/dealers` (header `x-admin-key`), one JSON body each: `address`, `name`, `location_id`, `webhook` (the dealer's ADF intake inbound webhook), `handler` (`aws` until the dealer moves), `crm_email` (blank for none), `crm_vendor_code` (optional), `quiet_hours` (0 = off). Check with `GET /adf/admin/dealers`.
+4. SendGrid > Settings > Inbound Parse > leads.rockstarcrm.app: change the destination URL to `https://callcoach.rockstarai.app/adf/inbound/<ADF_INBOUND_KEY>`. With every dealer still on `aws`, leads keep flowing through AWS exactly as before.
+5. Move a dealer by saving it again with `handler: "cloudflare"`, then send a test lead and check `GET /adf/admin/log?address=<address>`.
+
+Dealer CRM updates: the dealer's workflows call `POST /adf/crm/<location>/ping` with header `x-adf-key` and the standard webhook body (it reads `contact_id`) when a new ADF lead arrives and when the customer replies. Fifteen minutes after the last message either way, the dealer's `crm_email` gets an ADF lead with a fresh AI summary; a later reply sends an update with the same id and a higher sequence. The dealership needs a Call Coach setup, whose token reads the conversation. Send one at once for a test with `POST /adf/admin/crm/<location>/<contact>` (header `x-admin-key`).
+
+Later: once every dealer is on `cloudflare`, the leads domain's MX can move to Cloudflare Email Routing with a catch-all rule to this Worker (the `email()` handler), and SendGrid and AWS can be turned off. Both need Mat's OK.

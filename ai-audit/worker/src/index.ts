@@ -19,7 +19,14 @@
  * /coach/admin/onboard, see onboard/routes.ts. The cron trigger checks the signup forms every 10 minutes.
  *
  * The hidden Rex demo pages post their form to POST /coach-demo/leads, see coachdemo.ts.
+ *
+ * ADF lead emails (providers -> <dealer>@leads.rockstarcrm.app -> the dealer's HighLevel) and the 15 minute ADF
+ * updates to dealers' own CRMs live under /adf, see adf/routes.ts. The email handler takes lead emails from
+ * Cloudflare Email Routing once the leads domain points there.
  */
+import { AdfRouter } from './adf/router';
+import { CrmSync } from './adf/crm';
+import { handleAdf, handleLeadEmail } from './adf/routes';
 import { DealerCoach } from './coach/dealer';
 import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
@@ -34,7 +41,7 @@ import { desk } from './onboard/routes';
 import { AuditSession, MAX_MESSAGE_CHARS, type SessionResult } from './session';
 import type { Env } from './types';
 
-export { AuditSession, CoachDirectory, DealerCoach, DemoSession, OnboardDesk };
+export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, OnboardDesk };
 
 const SESSION_ID = /^[0-9a-f]{64}$/;
 const MAX_BODY_BYTES = MAX_MESSAGE_CHARS * 4 + 256;
@@ -153,6 +160,7 @@ export default {
 		if (parts[0] === 'demo') return handleDemo(request, env, parts.slice(1), origin);
 		if (parts[0] === 'coach') return handleCoach(request, env, parts.slice(1), url);
 		if (parts[0] === 'leadwatch') return handleLeadWatch(request, env, parts.slice(1));
+		if (parts[0] === 'adf') return handleAdf(request, env, parts.slice(1), url);
 		if (parts[0] === 'leads') return handleLeads(request, env, ctx, parts.slice(1), url);
 		if (parts[0] === 'coach-demo') return handleCoachDemo(request, env, ctx, parts.slice(1), origin);
 		if (parts[0] !== 'sessions') return json(404, { error: 'not found' }, origin);
@@ -196,5 +204,9 @@ export default {
 
 	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
 		ctx.waitUntil(desk(env).poll());
+	},
+
+	async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
+		await handleLeadEmail(message, env);
 	}
 } satisfies ExportedHandler<Env>;

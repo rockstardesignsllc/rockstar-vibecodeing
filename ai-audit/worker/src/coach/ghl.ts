@@ -237,11 +237,28 @@ const person = (id: string, raw: unknown): Person => {
 	};
 };
 
-/** A contact, with the id of the user it is assigned to when it has one. */
-export async function contact(dealer: Dealer, contactId: string): Promise<Person & { assigned_to: string }> {
+export interface ContactRecord extends Person {
+	/** The id of the user the contact is assigned to, empty when unassigned. */
+	assigned_to: string;
+	street: string;
+	city: string;
+	state: string;
+	zip: string;
+	source: string;
+}
+
+export async function contact(dealer: Dealer, contactId: string): Promise<ContactRecord> {
 	const result = await request(dealer, 'GET', `/contacts/${contactId}`, VERSION);
-	const raw = isRecord(result) ? result.contact : undefined;
-	return { ...person(contactId, raw), assigned_to: isRecord(raw) ? str(raw.assignedTo) : '' };
+	const raw = isRecord(result) && isRecord(result.contact) ? result.contact : {};
+	return {
+		...person(contactId, raw),
+		assigned_to: str(raw.assignedTo),
+		street: str(raw.address1),
+		city: str(raw.city),
+		state: str(raw.state),
+		zip: str(raw.postalCode),
+		source: str(raw.source)
+	};
 }
 
 export async function user(dealer: Dealer, userId: string): Promise<Person> {
@@ -278,24 +295,43 @@ export const phoneKey = (phone: string): string => {
 export const updateContact = (dealer: Dealer, contactId: string, fields: { firstName?: string; lastName?: string; email?: string; companyName?: string }): Promise<unknown> =>
 	request(dealer, 'PUT', `/contacts/${contactId}`, VERSION, fields);
 
-const OUTBOUND_TYPES = new Set(['TYPE_SMS', 'TYPE_EMAIL', 'TYPE_WHATSAPP', 'TYPE_FACEBOOK', 'TYPE_INSTAGRAM']);
+const CONVERSATION_TYPES = new Set(['TYPE_SMS', 'TYPE_EMAIL', 'TYPE_WHATSAPP', 'TYPE_FACEBOOK', 'TYPE_INSTAGRAM']);
 const MAX_CONTACT_CONVERSATIONS = 5;
 
-/** How many texts, emails and social messages went out to a contact at or after a moment, failed sends included. */
-export async function outboundSince(dealer: Dealer, contactId: string, since: number): Promise<number> {
+export interface ContactMessage {
+	direction: 'inbound' | 'outbound';
+	type: string;
+	body: string;
+	at: number;
+}
+
+/** The latest messages of every conversation a contact has, oldest first. Each conversation gives up to 30. */
+export async function contactMessages(dealer: Dealer, contactId: string): Promise<ContactMessage[]> {
 	const query = new URLSearchParams({ locationId: dealer.location_id, contactId, limit: String(MAX_CONTACT_CONVERSATIONS) });
 	const found = await request(dealer, 'GET', `/conversations/search?${query}`, CONVERSATIONS_VERSION);
 	const conversations = isRecord(found) && Array.isArray(found.conversations) ? found.conversations.filter(isRecord) : [];
-	let sent = 0;
+	const messages: ContactMessage[] = [];
 	for (const conversation of conversations) {
 		const id = str(conversation.id);
 		if (!id) continue;
 		const result = await request(dealer, 'GET', `/conversations/${encodeURIComponent(id)}/messages?${new URLSearchParams({ limit: String(CONVERSATION_MESSAGES) })}`, CONVERSATIONS_VERSION);
 		const outer = isRecord(result) && isRecord(result.messages) ? result.messages : {};
 		const list = Array.isArray(outer.messages) ? outer.messages.filter(isRecord) : [];
-		sent += list.filter(m => str(m.direction) === 'outbound' && OUTBOUND_TYPES.has(str(m.messageType)) && Date.parse(str(m.dateAdded)) >= since).length;
+		for (const m of list) {
+			const at = Date.parse(str(m.dateAdded));
+			if (Number.isNaN(at)) continue;
+			messages.push({ direction: str(m.direction) === 'outbound' ? 'outbound' : 'inbound', type: str(m.messageType), body: str(m.body), at });
+		}
 	}
-	return sent;
+	return messages.sort((a, b) => a.at - b.at);
+}
+
+/** The customer-facing message types: texts, emails and social messages. Calls, notes and activity entries are left out. */
+export const isConversationMessage = (m: ContactMessage): boolean => CONVERSATION_TYPES.has(m.type);
+
+/** How many texts, emails and social messages went out to a contact at or after a moment, failed sends included. */
+export async function outboundSince(dealer: Dealer, contactId: string, since: number): Promise<number> {
+	return (await contactMessages(dealer, contactId)).filter(m => m.direction === 'outbound' && isConversationMessage(m) && m.at >= since).length;
 }
 
 export const addTags = (dealer: Dealer, contactId: string, tags: string[]): Promise<unknown> =>

@@ -1,5 +1,14 @@
 # Rockstar AI Audit changelog
 
+## v1.27: ADF lead router and dealer CRM updates (McCloskey first, nothing switched on)
+- New `worker/src/adf/`: the Cloudflare replacement for the AWS ADF intake (SendGrid Inbound Parse -> API Gateway -> Lambda). `POST /adf/inbound/<ADF_INBOUND_KEY>` takes SendGrid's post. A dealer marked `cloudflare` gets its leads parsed, logged and posted to its HighLevel webhook in the same `adf.{leadInfo,contact,interestVehicle,sellVehicle}` shape (blanks as " ", `source` = sender domain), so the dealers' intake workflows need no change. Extra keys carry the provider name, lead id, request date, address, timeframe, other phones and any ADF fields with no slot.
+- Every other address is relayed byte for byte to `ADF_AWS_RELAY_URL`, so dealers move one at a time and no lead address changes. A failed relay answers 502 and SendGrid retries.
+- Parser (`parse.ts`): lowercase tags, field aliases (odometer/mileage/miles/km, stock/stocknumber, price/msrp, color), trade-in found by `interest` with the old positional fallback, ADF read from the text body, an XML attachment or an HTML body. Same skip rules as AWS (blocked test sender, subject containing "Phone") and de-duplication.
+- `AdfRouter` Durable Object (migration v6): dealer list, 180-day lead log, retries at 1, 5, 15, 60 and 180 minutes, and an email to Mat when a lead can't be read, can't be delivered, or an address goes quiet for its `quiet_hours`. Admin: `GET/PUT /adf/admin/dealers`, `GET /adf/admin/log` (x-admin-key).
+- `CrmSync` Durable Object, one per contact: `POST /adf/crm/<location>/ping` (x-adf-key = `ADF_KEY`) from the dealer's workflows starts a 15 minute wait; the send waits for 15 quiet minutes after the last message either way, then emails the dealer CRM a spec ADF 1.0 lead (`<?ADF VERSION "1.0"?>`, `vendorname`, `provider`, `id source="RockstarAI"` with a rising `sequence`, status `resend` for updates) with a fresh Claude summary of the whole conversation and the latest messages. Re-engagement sends an update. A note is added to the contact; three failed tries email Mat. `POST /adf/admin/crm/<location>/<contact>` sends at once for testing.
+- Sent through Cloudflare Email Service (`send_email` binding `ADF_EMAIL`) from the dealer's lead address. An `email()` handler is ready for when leads.rockstarcrm.app's MX moves to Cloudflare Email Routing.
+- Shared helpers: `anthropic.ts` (one Claude client for the whole Worker), `ghl.contactMessages` (now behind `outboundSince`), `ghl.contact` returns the address and source, `readJsonBody` exported from leadwatch.
+
 ## v1.26.2: Lead source widget footer says RockstarAI
 - `pages/lead-source-widget.html` v1.1: the footer reads "Live from RockstarAI" and the loading line reads "Loading…", so the dealer-facing widget doesn't name HighLevel.
 

@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from './anthropic';
 import { addNote, addTags, auditFieldValues, auditNote, completeTags, highLevelReady, startedTags, upsertContact } from './highlevel';
 import { OPENING_MESSAGE, REX_SYSTEM_PROMPT, SESSION_OPENED } from './prompt';
 import { writeReport } from './report';
@@ -51,11 +52,7 @@ export class AuditSession extends DurableObject<Env> {
 	}
 
 	private client(): Anthropic {
-		return new Anthropic({
-			apiKey: this.env.ANTHROPIC_API_KEY,
-			maxRetries: 2,
-			...(this.env.ANTHROPIC_BASE_URL ? { baseURL: this.env.ANTHROPIC_BASE_URL } : {})
-		});
+		return anthropicClient(this.env);
 	}
 
 	private async save(): Promise<void> {

@@ -13,7 +13,9 @@
 			{ "name": "DEMO_SESSIONS", "class_name": "DemoSession" },
 			{ "name": "DEALER_COACH", "class_name": "DealerCoach" },
 			{ "name": "COACH_DIRECTORY", "class_name": "CoachDirectory" },
-			{ "name": "ONBOARD_DESK", "class_name": "OnboardDesk" }
+			{ "name": "ONBOARD_DESK", "class_name": "OnboardDesk" },
+			{ "name": "ADF_ROUTER", "class_name": "AdfRouter" },
+			{ "name": "CRM_SYNC", "class_name": "CrmSync" }
 		]
 	},
 	"migrations": [
@@ -21,8 +23,12 @@
 		{ "tag": "v2", "new_sqlite_classes": ["DemoSession"] },
 		{ "tag": "v3", "new_sqlite_classes": ["DealerCoach"] },
 		{ "tag": "v4", "new_sqlite_classes": ["CoachDirectory"] },
-		{ "tag": "v5", "new_sqlite_classes": ["OnboardDesk"] }
+		{ "tag": "v5", "new_sqlite_classes": ["OnboardDesk"] },
+		{ "tag": "v6", "new_sqlite_classes": ["AdfRouter", "CrmSync"] }
 	],
+	// Sends ADF leads to dealers' own CRMs (see src/adf/crm.ts). The from address is the dealer's lead address, so
+	// leads.rockstarcrm.app must be onboarded as a sending domain in Cloudflare Email Service.
+	"send_email": [{ "name": "ADF_EMAIL" }],
 	// Checks the client signup forms for new dealers (see src/onboard)
 	"triggers": { "crons": ["*/10 * * * *"] },
 	"ratelimits": [

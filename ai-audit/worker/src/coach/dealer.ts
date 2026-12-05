@@ -1,4 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../anthropic';
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../types';
 import { DIRECTORY_NAME, type CoachDirectory } from './directory';
@@ -167,11 +168,7 @@ export class DealerCoach extends DurableObject<Env> {
 	}
 
 	private client(): Anthropic {
-		return new Anthropic({
-			apiKey: this.env.ANTHROPIC_API_KEY,
-			maxRetries: 2,
-			...(this.env.ANTHROPIC_BASE_URL ? { baseURL: this.env.ANTHROPIC_BASE_URL } : {})
-		});
+		return anthropicClient(this.env);
 	}
 
 	private config(): Promise<DealerConfig | undefined> {
