@@ -24,7 +24,13 @@ import type { InventoryDealer } from './types';
 const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-export const inventoryDesk = (env: Env): DurableObjectStub<InventoryDesk> => env.INVENTORY_DESK.get(env.INVENTORY_DESK.idFromName('all'));
+/**
+ * The one InventoryDesk, pinned to eastern North America. The dealers' sites refuse requests from outside the US, and an
+ * object without a location hint lives wherever its first request came from (the first desk, "all", ended up where
+ * every dealer site behind Overfuel or DealerInspire answered 403).
+ */
+export const inventoryDesk = (env: Env): DurableObjectStub<InventoryDesk> =>
+	env.INVENTORY_DESK.get(env.INVENTORY_DESK.idFromName('us'), { locationHint: 'enam' });
 
 /** The access token in a dealer's tool URLs: the first 32 hex characters of HMAC-SHA256(ADMIN_KEY, "inventory:<slug>"). */
 export async function dealerToken(env: Env, slug: string): Promise<string | null> {
