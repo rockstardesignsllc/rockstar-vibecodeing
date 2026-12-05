@@ -1,0 +1,63 @@
+/** Request helpers shared by the ADF admin and dashboard routes. */
+import { sameText } from '../admin';
+import type { AdfRouter } from './router';
+import type { AdfDealer } from './types';
+
+export const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
+export const CONTACT_ID = /^[A-Za-z0-9]{10,40}$/;
+const LEAD_ADDRESS = /^[a-z0-9._%+-]+@leads\.rockstarcrm\.app$/;
+const WEBHOOK = /^https:\/\/services\.leadconnectorhq\.com\/hooks\/[A-Za-z0-9]+\/webhook-trigger\/[A-Za-z0-9-]+$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+
+export const json = (status: number, body: object): Response =>
+	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+export const keyMatches = (given: string | null, expected: string | undefined): boolean => Boolean(expected && given && sameText(given, expected));
+
+export const field = (body: Record<string, unknown>, name: string): string => (typeof body[name] === 'string' ? body[name].trim() : '');
+
+/** A dealer from an admin or dashboard body, or the list of what is wrong with it. */
+export function readDealer(body: Record<string, unknown>): AdfDealer | string[] {
+	const address = field(body, 'address').toLowerCase();
+	const handler = field(body, 'handler');
+	const crmEmail = field(body, 'crm_email');
+	const quiet = typeof body.quiet_hours === 'number' ? body.quiet_hours : 0;
+	const problems = [
+		LEAD_ADDRESS.test(address) ? '' : 'address must be <name>@leads.rockstarcrm.app',
+		field(body, 'name') ? '' : 'name is required',
+		LOCATION_ID.test(field(body, 'location_id')) ? '' : 'location_id must be the HighLevel sub-account id',
+		WEBHOOK.test(field(body, 'webhook')) ? '' : 'webhook must be a HighLevel inbound webhook URL',
+		handler === 'cloudflare' || handler === 'aws' ? '' : 'handler must be "cloudflare" or "aws"',
+		!crmEmail || EMAIL.test(crmEmail) ? '' : 'crm_email does not look like an email address',
+		Number.isInteger(quiet) && quiet >= 0 && quiet <= 24 * 14 ? '' : 'quiet_hours must be a whole number from 0 to 336',
+		body.paused === undefined || typeof body.paused === 'boolean' ? '' : 'paused must be true or false'
+	].filter(Boolean);
+	if (problems.length) return problems;
+	return {
+		address,
+		name: field(body, 'name'),
+		location_id: field(body, 'location_id'),
+		webhook: field(body, 'webhook'),
+		handler: handler === 'cloudflare' ? 'cloudflare' : 'aws',
+		crm_email: crmEmail,
+		crm_vendor_code: field(body, 'crm_vendor_code'),
+		quiet_hours: quiet,
+		paused: body.paused === true
+	};
+}
+
+/**
+ * Adds or updates a dealer from a JSON body. `original_address` names the dealer being edited when its address changes.
+ * A body without `paused` keeps the dealer's current paused state.
+ */
+export async function saveDealerFromBody(router: DurableObjectStub<AdfRouter>, body: Record<string, unknown>): Promise<Response> {
+	const dealer = readDealer(body);
+	if (Array.isArray(dealer)) return json(400, { error: dealer.join('; ') });
+	const previous = field(body, 'original_address').toLowerCase();
+	if (body.paused === undefined) {
+		const existing = (await router.dealers()).find(d => d.address === (previous || dealer.address));
+		dealer.paused = existing?.paused ?? false;
+	}
+	const saved = await router.saveDealer(dealer, previous);
+	return typeof saved === 'string' ? json(409, { error: saved }) : json(200, { dealer: saved });
+}
