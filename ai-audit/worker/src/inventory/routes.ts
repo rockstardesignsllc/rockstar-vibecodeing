@@ -6,6 +6,7 @@
  *   GET  /inventory/admin/status                     every dealer's counts and recent crawls, with its links (x-admin-key)
  *   POST /inventory/admin/crawl/<dealer>             crawls that dealer now (x-admin-key)
  *   GET  /inventory/admin/vehicles/<dealer>          the stored vehicles (x-admin-key)
+ *   POST /inventory/admin/probe/<dealer>             what the dealer's site answers the Worker, per client name (x-admin-key)
  *
  * A dealer's token is derived from ADMIN_KEY, so there is no extra secret to set up and the links show on the status
  * page. Dealers are listed in dealers.ts; the crawl itself is in store.ts and crawl.ts.
@@ -14,6 +15,7 @@ import { sameText } from '../admin';
 import type { Env } from '../types';
 import SETUP_PAGE from '../../../pages/inventory-setup.html';
 import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
+import { probeDealer } from './crawl';
 import { handleMcp } from './mcp';
 import type { InventoryDesk } from './store';
 import { runTool } from './tools';
@@ -64,6 +66,7 @@ async function handleAdmin(request: Request, env: Env, parts: string[]): Promise
 	if (!dealer) return json(404, { error: `unknown dealer; known: ${INVENTORY_DEALERS.map(d => d.slug).join(', ')}` });
 	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') return json(200, await desk.crawl(dealer));
 	if (parts.length === 2 && parts[0] === 'vehicles' && request.method === 'GET') return json(200, await desk.vehicles(dealer.slug));
+	if (parts.length === 2 && parts[0] === 'probe' && request.method === 'POST') return json(200, { probe: await probeDealer(dealer) });
 	return json(405, { error: 'method not allowed' });
 }
 

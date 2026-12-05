@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.29.2: Inventory site probe
+- `POST /inventory/admin/probe/<dealer>` (x-admin-key) fetches the dealer's inventory page, robots.txt and inventory.md from the Worker under the crawler's bot name and a plain RockstarAI name, and reports each status and server, to find out why a site answers 403.
+
 ## v1.29.1: Inventory alerts once per failure streak, one email per run
 - A dealer whose crawl fails is emailed about once, then not again until a crawl works and fails again. The nightly run sends one email listing every dealer that just started failing, instead of one email per dealer.
 
