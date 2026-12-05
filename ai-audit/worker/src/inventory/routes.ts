@@ -66,7 +66,7 @@ async function handleAdmin(request: Request, env: Env, parts: string[]): Promise
 	if (!dealer) return json(404, { error: `unknown dealer; known: ${INVENTORY_DEALERS.map(d => d.slug).join(', ')}` });
 	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') return json(200, await desk.crawl(dealer));
 	if (parts.length === 2 && parts[0] === 'vehicles' && request.method === 'GET') return json(200, await desk.vehicles(dealer.slug));
-	if (parts.length === 2 && parts[0] === 'probe' && request.method === 'POST') return json(200, { probe: await probeDealer(dealer) });
+	if (parts.length === 2 && parts[0] === 'probe' && request.method === 'POST') return json(200, { worker: await probeDealer(dealer), crawler: await desk.probe(dealer) });
 	return json(405, { error: 'method not allowed' });
 }
 

@@ -23,12 +23,15 @@ const DCS_BODY_FILTERS: readonly [string, BodyType][] = [
 	['Minivan', 'Van']
 ];
 
+/** The headers every crawl request sends. */
+const CRAWL_HEADERS: Record<string, string> = { 'user-agent': USER_AGENT, accept: '*/*' };
+
 export async function fetchPage(url: string): Promise<string> {
 	let lastError = '';
 	for (let attempt = 0; attempt < 2; attempt++) {
 		try {
 			const response = await fetch(url, {
-				headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-US,en;q=0.9' },
+				headers: CRAWL_HEADERS,
 				redirect: 'follow',
 				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
 			});
@@ -98,9 +101,11 @@ export async function crawlDealer(dealer: InventoryDealer): Promise<CrawlResult>
 }
 
 /** Honest client names tried by the admin probe, to see whether a site refuses the bot name or the Worker itself. */
-const PROBE_AGENTS: readonly [string, string][] = [
-	['bot', USER_AGENT],
-	['plain', 'RockstarAI-Inventory/1.0 (+https://rockstarinfo.com)']
+/** Honest request variants tried by the admin probe, to see what a site refuses: the bot name, or the old browser-style Accept headers. */
+const PROBE_VARIANTS: readonly [string, Record<string, string>][] = [
+	['bot', CRAWL_HEADERS],
+	['plain', { 'user-agent': 'RockstarAI-Inventory/1.0 (+https://rockstarinfo.com)', accept: '*/*' }],
+	['bot+html-accept', { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-US,en;q=0.9' }]
 ];
 
 export interface ProbeRow {
@@ -115,12 +120,12 @@ export interface ProbeRow {
 
 /** Fetches a few of the dealer's own pages with each honest client name and reports what the site answered. */
 export async function probeDealer(dealer: InventoryDealer): Promise<ProbeRow[]> {
-	const urls = [new URL(dealer.list_path, dealer.origin).toString(), new URL('/robots.txt', dealer.origin).toString(), new URL('/inventory.md', dealer.origin).toString()];
+	const urls = [new URL(dealer.list_path, dealer.origin).toString(), new URL('/inventory.md', dealer.origin).toString()];
 	const rows: ProbeRow[] = [];
 	for (const url of urls) {
-		for (const [agent, ua] of PROBE_AGENTS) {
+		for (const [agent, headers] of PROBE_VARIANTS) {
 			try {
-				const response = await fetch(url, { headers: { 'user-agent': ua, accept: '*/*' }, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+				const response = await fetch(url, { headers, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
 				const body = await response.text();
 				rows.push({
 					url,
