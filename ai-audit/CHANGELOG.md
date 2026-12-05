@@ -1,5 +1,9 @@
 # Rockstar AI Audit changelog
 
+## v1.29.3: Inventory crawl sends plain Accept headers; probe compares Worker and crawler
+- McCloskey, Coastal and Jay Hodge Ford answered the probe (Worker, `Accept: */*`) with 200 but the crawl (inside the InventoryDesk object, browser-style Accept headers) with 403. The crawl now sends only the bot name and `Accept: */*`.
+- The probe also runs from inside InventoryDesk and tries the old browser-style headers, so one run shows which of the two made the difference.
+
 ## v1.29.2: Inventory site probe
 - `POST /inventory/admin/probe/<dealer>` (x-admin-key) fetches the dealer's inventory page, robots.txt and inventory.md from the Worker under the crawler's bot name and a plain RockstarAI name, and reports each status and server, to find out why a site answers 403.
 
