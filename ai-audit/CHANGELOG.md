@@ -1,5 +1,10 @@
 # Rockstar AI Audit changelog
 
+## v1.29.5: Inventory pages fetched by the Worker
+- v1.29.4 moved the desk to Chicago (ORD, US) and the sites still answered it 403, while the Worker (ATL, US) got 200 with the same bot name. Location was not the cause: McCloskey, Coastal and Jay Hodge Ford refuse requests made by a Durable Object.
+- New `InventoryFetcher` entrypoint (`src/inventory/fetcher.ts`), bound to this same Worker as `INVENTORY_FETCHER`. The desk makes every crawl page request through it, with the same honest bot name.
+- The probe's `crawler` part now shows the desk's own requests (`direct`) next to the same requests through the Worker (`via_worker`).
+
 ## v1.29.4: Inventory desk pinned to the US
 - The v1.29.3 probe showed the headers were never the problem: the Worker got 200 from McCloskey, Coastal and Jay Hodge Ford with every client name, while the InventoryDesk object got 403 with all of them, even for `/inventory.md`. The object sits wherever its first request came from, and these sites refuse traffic from outside the US.
 - The desk is now `idFromName('us')` with `locationHint: 'enam'` (eastern North America). The old "all" desk is left unused; the 10 minute cron crawls every dealer into the new one within minutes of the deploy.

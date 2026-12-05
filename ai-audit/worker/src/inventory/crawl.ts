@@ -26,18 +26,31 @@ const DCS_BODY_FILTERS: readonly [string, BodyType][] = [
 /** The headers every crawl request sends. */
 const CRAWL_HEADERS: Record<string, string> = { 'user-agent': USER_AGENT, accept: '*/*' };
 
-export async function fetchPage(url: string): Promise<string> {
+/** What a site answered one request: status, the server and Cloudflare ray headers, and the body text. */
+export interface FetchedPage {
+	status: number;
+	server: string;
+	cf_ray: boolean;
+	body: string;
+}
+
+/** Fetches one URL with the given headers. The crawl gets it from InventoryFetcher, so requests leave from the Worker. */
+export type PageGet = (url: string, headers: Record<string, string>) => Promise<FetchedPage>;
+
+/** Fetches a URL from wherever this code runs. */
+export const directGet: PageGet = async (url, headers) => {
+	const response = await fetch(url, { headers, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+	return { status: response.status, server: response.headers.get('server') ?? '', cf_ray: response.headers.has('cf-ray'), body: await response.text() };
+};
+
+async function fetchPage(get: PageGet, url: string): Promise<string> {
 	let lastError = '';
 	for (let attempt = 0; attempt < 2; attempt++) {
 		try {
-			const response = await fetch(url, {
-				headers: CRAWL_HEADERS,
-				redirect: 'follow',
-				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-			});
-			if (response.ok) return await response.text();
-			lastError = `HTTP ${response.status} from ${url}`;
-			if (response.status === 403 || response.status === 404) break;
+			const page = await get(url, CRAWL_HEADERS);
+			if (page.status >= 200 && page.status < 300) return page.body;
+			lastError = `HTTP ${page.status} from ${url}`;
+			if (page.status === 403 || page.status === 404) break;
 		} catch (error) {
 			lastError = `${error instanceof Error ? error.message : String(error)} (${url})`;
 		}
@@ -52,24 +65,24 @@ const withQuery = (dealer: InventoryDealer, query: Record<string, string | numbe
 };
 
 /** Reads page 1, then every further page `pageUrl` names, and joins the vehicles without duplicates. */
-async function allPages(first: string, pageUrl: (page: number) => string, read: (html: string) => PageRead): Promise<CrawlResult> {
-	const one = read(await fetchPage(first));
+async function allPages(get: PageGet, first: string, pageUrl: (page: number) => string, read: (html: string) => PageRead): Promise<CrawlResult> {
+	const one = read(await fetchPage(get, first));
 	const pages = Math.min(MAX_PAGES, one.pages);
 	const byId = new Map(one.vehicles.map(v => [v.id, v]));
-	for (let page = 2; page <= pages; page++) for (const v of read(await fetchPage(pageUrl(page))).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
+	for (let page = 2; page <= pages; page++) for (const v of read(await fetchPage(get, pageUrl(page))).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
 	return { vehicles: [...byId.values()], site_total: one.total, pages };
 }
 
-async function crawlDealerCarSearch(dealer: InventoryDealer): Promise<CrawlResult> {
+async function crawlDealerCarSearch(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
 	const read = (html: string) => readDealerCarSearch(html, dealer.origin);
-	const result = await allPages(withQuery(dealer, { clearall: 1, pagesize: DCS_PAGE_SIZE }), page => withQuery(dealer, { pagesize: DCS_PAGE_SIZE, page }), read);
+	const result = await allPages(get, withQuery(dealer, { clearall: 1, pagesize: DCS_PAGE_SIZE }), page => withQuery(dealer, { pagesize: DCS_PAGE_SIZE, page }), read);
 	const listingId = (v: Vehicle): string => v.url.match(/\/vdp\/(\d+)\//)?.[1] ?? '';
 	const bodyById = new Map<string, BodyType>();
 	for (const [filter, body] of DCS_BODY_FILTERS) {
-		const first = dealerCarSearchIds(await fetchPage(withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE })));
+		const first = dealerCarSearchIds(await fetchPage(get, withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE })));
 		const ids = [...first.ids];
 		for (let page = 2; page <= Math.min(MAX_PAGES, first.pages); page++) {
-			ids.push(...dealerCarSearchIds(await fetchPage(withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE, page }))).ids);
+			ids.push(...dealerCarSearchIds(await fetchPage(get, withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE, page }))).ids);
 		}
 		for (const id of ids) if (!bodyById.has(id)) bodyById.set(id, body);
 	}
@@ -77,26 +90,26 @@ async function crawlDealerCarSearch(dealer: InventoryDealer): Promise<CrawlResul
 	return { ...result, pages: result.pages + DCS_BODY_FILTERS.length };
 }
 
-async function crawlDealerInspire(dealer: InventoryDealer): Promise<CrawlResult> {
+async function crawlDealerInspire(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
 	const read = (html: string) => readDealerInspire(html, dealer.origin);
-	return allPages(withQuery(dealer, { limit: 100, page: 1 }), page => withQuery(dealer, { limit: 100, page }), read);
+	return allPages(get, withQuery(dealer, { limit: 100, page: 1 }), page => withQuery(dealer, { limit: 100, page }), read);
 }
 
-async function crawlOverfuel(dealer: InventoryDealer): Promise<CrawlResult> {
+async function crawlOverfuel(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
 	const read = (html: string) => readOverfuel(html, dealer.origin);
 	const base = new URL(dealer.list_path, dealer.origin).toString().replace(/\/$/, '');
-	return allPages(base, page => `${base}/page/${page}`, read);
+	return allPages(get, base, page => `${base}/page/${page}`, read);
 }
 
 /** Every vehicle on the dealer's site right now, plus the total the site itself reports. */
-export async function crawlDealer(dealer: InventoryDealer): Promise<CrawlResult> {
+export async function crawlDealer(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
 	switch (dealer.platform) {
 		case 'dealercarsearch':
-			return crawlDealerCarSearch(dealer);
+			return crawlDealerCarSearch(dealer, get);
 		case 'dealerinspire':
-			return crawlDealerInspire(dealer);
+			return crawlDealerInspire(dealer, get);
 		case 'overfuel':
-			return crawlOverfuel(dealer);
+			return crawlOverfuel(dealer, get);
 	}
 }
 
@@ -138,9 +151,9 @@ function vehiclesOnPage(dealer: InventoryDealer, html: string): number {
 }
 
 /** The data center and country this code's outbound requests leave from. */
-async function egressLocation(): Promise<string> {
+async function egressLocation(get: PageGet): Promise<string> {
 	try {
-		const trace = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })).text();
+		const trace = (await get('https://www.cloudflare.com/cdn-cgi/trace', {})).body;
 		const field = (name: string): string => trace.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1]?.trim() ?? '?';
 		return `${field('colo')} ${field('loc')}`;
 	} catch (error) {
@@ -149,20 +162,20 @@ async function egressLocation(): Promise<string> {
 }
 
 /** Fetches a few of the dealer's own pages with each honest client name and reports what the site answered, and from where. */
-export async function probeDealer(dealer: InventoryDealer): Promise<ProbeReport> {
+export async function probeDealer(dealer: InventoryDealer, get: PageGet): Promise<ProbeReport> {
 	const listUrl = new URL(dealer.list_path, dealer.origin).toString();
 	const urls = [listUrl, new URL('/inventory.md', dealer.origin).toString()];
 	const rows: ProbeRow[] = [];
 	for (const url of urls) {
 		for (const [agent, headers] of PROBE_VARIANTS) {
 			try {
-				const response = await fetch(url, { headers, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-				const body = await response.text();
+				const page = await get(url, headers);
+				const ok = page.status >= 200 && page.status < 300;
 				let vehicles: number | null = null;
 				let readError = '';
-				if (response.ok && url === listUrl) {
+				if (ok && url === listUrl) {
 					try {
-						vehicles = vehiclesOnPage(dealer, body);
+						vehicles = vehiclesOnPage(dealer, page.body);
 					} catch (error) {
 						readError = error instanceof Error ? error.message : String(error);
 					}
@@ -170,17 +183,17 @@ export async function probeDealer(dealer: InventoryDealer): Promise<ProbeReport>
 				rows.push({
 					url,
 					agent,
-					status: response.status,
-					server: response.headers.get('server') ?? '',
-					cf_ray: response.headers.has('cf-ray'),
-					bytes: body.length,
+					status: page.status,
+					server: page.server,
+					cf_ray: page.cf_ray,
+					bytes: page.body.length,
 					vehicles,
-					note: response.ok ? readError : body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
+					note: ok ? readError : page.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
 				});
 			} catch (error) {
 				rows.push({ url, agent, status: 0, server: '', cf_ray: false, bytes: 0, vehicles: null, note: error instanceof Error ? error.message : String(error) });
 			}
 		}
 	}
-	return { where: await egressLocation(), rows };
+	return { where: await egressLocation(get), rows };
 }
