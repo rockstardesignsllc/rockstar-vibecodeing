@@ -14,6 +14,12 @@ export interface InventoryDealer {
 	list_path: string;
 	/** Where the AI agent sends shoppers to browse everything. */
 	inventory_url: string;
+	/**
+	 * Who starts the dealer's crawl. "schedule": the Worker's own 1 AM run. "browser": the admin's browser calls
+	 * POST /inventory/admin/browser-run nightly, because the site refuses the scheduled crawler and accepts the Worker
+	 * only while it answers a browser's request.
+	 */
+	crawl_trigger: 'schedule' | 'browser';
 }
 
 export type Condition = 'new' | 'used' | 'certified';
@@ -45,6 +51,9 @@ export interface StoredVehicle extends Vehicle {
 	/** When the nightly crawl first saw this vehicle, ISO time. */
 	first_seen: string;
 }
+
+/** A crawl's outcome as handed to InventoryDesk: the vehicles read, or why the read failed. */
+export type CrawlOutcome = { ok: true; result: CrawlResult } | { ok: false; error: string };
 
 export interface CrawlResult {
 	vehicles: Vehicle[];
