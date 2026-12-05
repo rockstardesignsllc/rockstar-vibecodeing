@@ -100,7 +100,6 @@ export async function crawlDealer(dealer: InventoryDealer): Promise<CrawlResult>
 	}
 }
 
-/** Honest client names tried by the admin probe, to see whether a site refuses the bot name or the Worker itself. */
 /** Honest request variants tried by the admin probe, to see what a site refuses: the bot name, or the old browser-style Accept headers. */
 const PROBE_VARIANTS: readonly [string, Record<string, string>][] = [
 	['bot', CRAWL_HEADERS],
@@ -115,18 +114,59 @@ export interface ProbeRow {
 	server: string;
 	cf_ray: boolean;
 	bytes: number;
+	/** Vehicles the dealer's reader finds on the page, for a list page that loaded. */
+	vehicles: number | null;
 	note: string;
 }
 
-/** Fetches a few of the dealer's own pages with each honest client name and reports what the site answered. */
-export async function probeDealer(dealer: InventoryDealer): Promise<ProbeRow[]> {
-	const urls = [new URL(dealer.list_path, dealer.origin).toString(), new URL('/inventory.md', dealer.origin).toString()];
+export interface ProbeReport {
+	/** Where the requests left Cloudflare from: data center code and country, as Cloudflare's trace page reports them. */
+	where: string;
+	rows: ProbeRow[];
+}
+
+/** Reads one page with the dealer's own reader and counts its vehicles. */
+function vehiclesOnPage(dealer: InventoryDealer, html: string): number {
+	switch (dealer.platform) {
+		case 'dealercarsearch':
+			return readDealerCarSearch(html, dealer.origin).vehicles.length;
+		case 'dealerinspire':
+			return readDealerInspire(html, dealer.origin).vehicles.length;
+		case 'overfuel':
+			return readOverfuel(html, dealer.origin).vehicles.length;
+	}
+}
+
+/** The data center and country this code's outbound requests leave from. */
+async function egressLocation(): Promise<string> {
+	try {
+		const trace = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })).text();
+		const field = (name: string): string => trace.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1]?.trim() ?? '?';
+		return `${field('colo')} ${field('loc')}`;
+	} catch (error) {
+		return `unknown (${error instanceof Error ? error.message : String(error)})`;
+	}
+}
+
+/** Fetches a few of the dealer's own pages with each honest client name and reports what the site answered, and from where. */
+export async function probeDealer(dealer: InventoryDealer): Promise<ProbeReport> {
+	const listUrl = new URL(dealer.list_path, dealer.origin).toString();
+	const urls = [listUrl, new URL('/inventory.md', dealer.origin).toString()];
 	const rows: ProbeRow[] = [];
 	for (const url of urls) {
 		for (const [agent, headers] of PROBE_VARIANTS) {
 			try {
 				const response = await fetch(url, { headers, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
 				const body = await response.text();
+				let vehicles: number | null = null;
+				let readError = '';
+				if (response.ok && url === listUrl) {
+					try {
+						vehicles = vehiclesOnPage(dealer, body);
+					} catch (error) {
+						readError = error instanceof Error ? error.message : String(error);
+					}
+				}
 				rows.push({
 					url,
 					agent,
@@ -134,12 +174,13 @@ export async function probeDealer(dealer: InventoryDealer): Promise<ProbeRow[]> 
 					server: response.headers.get('server') ?? '',
 					cf_ray: response.headers.has('cf-ray'),
 					bytes: body.length,
-					note: response.ok ? '' : body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
+					vehicles,
+					note: response.ok ? readError : body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
 				});
 			} catch (error) {
-				rows.push({ url, agent, status: 0, server: '', cf_ray: false, bytes: 0, note: error instanceof Error ? error.message : String(error) });
+				rows.push({ url, agent, status: 0, server: '', cf_ray: false, bytes: 0, vehicles: null, note: error instanceof Error ? error.message : String(error) });
 			}
 		}
 	}
-	return rows;
+	return { where: await egressLocation(), rows };
 }

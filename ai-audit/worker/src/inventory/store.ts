@@ -11,7 +11,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { notifyMat } from '../coachdemo';
 import type { Env } from '../types';
-import { crawlDealer, probeDealer, type ProbeRow } from './crawl';
+import { crawlDealer, probeDealer, type ProbeReport } from './crawl';
 import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
 import type { CrawlStatus, CrawlSummary, InventoryDealer, StoredVehicle, Vehicle } from './types';
 
@@ -218,7 +218,7 @@ export class InventoryDesk extends DurableObject<Env> {
 	}
 
 	/** The admin probe run from inside this object, where the crawls run, to compare with the same probe run by the Worker. */
-	async probe(dealer: InventoryDealer): Promise<ProbeRow[]> {
+	async probe(dealer: InventoryDealer): Promise<ProbeReport> {
 		return probeDealer(dealer);
 	}
 
