@@ -13,6 +13,7 @@ Output:
 
 Run: python3 church-site/build.py
 """
+import html
 import json
 import pathlib
 import re
@@ -25,6 +26,7 @@ DIST = HERE / "dist"
 HOSTED = HERE / "hosted"
 LOADERS = HERE / "loaders"
 EMAIL_ASSETS = HERE / "email" / "assets"
+SITE_IMAGES = HERE / "img"
 ASSETS_BASE = "https://assets.rockstarinfo.com/church"
 
 FB_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>'
@@ -53,6 +55,9 @@ def tokens():
         "{{INSTAGRAM}}": c["social"]["instagram"],
         "{{YOUTUBE}}": c["social"]["youtube"],
         "{{TIKTOK}}": c["social"]["tiktok"],
+        "{{ASSETS}}": ASSETS_BASE,
+        "{{MESSAGE_VIDEO_ID}}": c["latestMessage"]["videoId"],
+        "{{MESSAGE_TITLE}}": html.escape(c["latestMessage"]["title"]),
     }
 
 
@@ -422,6 +427,9 @@ def main():
     # Images for campaign emails, served from the asset host at /church/email/.
     if EMAIL_ASSETS.is_dir():
         shutil.copytree(EMAIL_ASSETS, HOSTED / "email", dirs_exist_ok=True)
+    # Site images (homepage photos), served from the asset host at /church/img/.
+    if SITE_IMAGES.is_dir():
+        shutil.copytree(SITE_IMAGES, HOSTED / "img", dirs_exist_ok=True)
     for meta in PAGES:
         (DIST / f"{meta['slug']}.html").write_text(build_page(meta))
         (HOSTED / f"{meta['slug']}.js").write_text(build_loader(meta))
