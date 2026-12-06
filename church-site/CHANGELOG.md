@@ -3,6 +3,11 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.4 — 2026-12-06
+- Every page now has the cut paper collage look. Shared pieces restyled once in `styles.css`: paper background, square corners everywhere, newsprint (Old Standard TT) headings, typewriter (Special Elite) card titles and tags, square Oswald buttons with an offset red shadow (`btn-primary`, `btn-secondary`, new `btn-gold`), masking tape on paper cards, slight card tilts, navy torn edge CTA bands with gold labels, and a tilted ARISE pill. Old `cut-btn` classes folded into `.btn`.
+- Page hero titles on Beliefs, Contact, Social, Messages, Pastor Mat, Resources, Generosity and Meal are built from torn paper strips (`h1.cut-title`).
+- New collage share images for every page in `og/` (1200x630).
+
 ## v2.3 — 2026-12-06
 - Home page: new photo of Mat and Dara in the pastors section (`img/mat-dara.jpg`), shown square.
 
