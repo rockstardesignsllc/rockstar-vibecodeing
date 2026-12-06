@@ -3,6 +3,12 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.6 — 2026-12-06
+- Blog in the collage look. `/blog` now uses hosted loaders like every other page: `blog` (header plus a torn paper strip hero) above the GoHighLevel blog widget and `blog-footer` below it. Blog posts get the same header and footer from `blog-header` and `blog-footer` in the GoHighLevel blog post template.
+- New page layouts in `pages.json`: `"layout": "top"` (banner, header and page body) and `"layout": "bottom"` (footer and sticky bar), for GoHighLevel pages with a native element in the middle. When their placeholder is missing, these loaders add it to the start or end of `<body>` and mark the page `lcg-auto`, which hides the template's own menu.
+- `styles.css`: blog widget cards on white paper with tape, black and white photos, newsprint titles and typewriter dates. Posts sit on a taped paper card with a black strip title.
+- New share image `og/og-blog.png`.
+
 ## v2.5 — 2026-12-06
 - Homepage message video set by hand to the edited upload of "House to House" (`_DM8UjIu8qY`).
 - New `latestMessage.since`: the weekly updater only switches to a full length upload published after it, so a hand picked video stays until next week's message goes up.

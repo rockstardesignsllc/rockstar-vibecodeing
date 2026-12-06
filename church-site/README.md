@@ -66,6 +66,20 @@ Build outputs:
 `privacy-policy` · `terms-of-service` · `/` (home) · `/meal` (seasonal — not linked in the
 menu or footer) · `/worship` (utility slideshow) · Pastor Mat booking page.
 
+## Blog
+
+The blog is GoHighLevel's own blog widget and blog post template, so those pages can't be one
+loader. They use partial layouts (`"layout"` in `pages.json`) instead:
+
+- `/blog` (website page "Church Blog"): Custom HTML with `loaders/blog.html` (header and the torn
+  paper hero) above the blog widget, and `loaders/blog-footer.html` (footer) below it.
+- Blog posts (Sites > Blogs > Growing Faith > Edit blog site > Blog Post): one Custom HTML element
+  holding the two script tags from `loaders/blog-header.html` and `loaders/blog-footer.html`. With no
+  placeholder on the page, these loaders add the header at the top of the page and the footer at the
+  bottom, and hide the template's own menu.
+- The blog widget and post styles are the "BLOG" section at the end of `styles.css`. Each post's
+  share image is its own cover photo; `/blog` uses `og/og-blog.png`.
+
 ## Homepage message video (automatic)
 
 The homepage "This week's message" video comes from `latestMessage` in `site.config.json`.

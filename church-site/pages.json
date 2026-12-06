@@ -64,5 +64,8 @@
     "seoTitle": "Terms of Service | Local Church Gathering, Smithville TN",
     "description": "The terms for using the Local Church Gathering website and communications, for our church family in and around Smithville, TN.",
     "sticky": { "label": "{{SERVICE_TIME}}", "sub": "{{ADDRESS_SHORT}}", "href": "https://localchurchgathering.com/contact-us#visit-info", "btn": "Get Connected" }
-  }
+  },
+  {"slug": "blog", "file": "blog.html", "title": "Blog", "path": "/blog", "formEmbed": false, "layout": "top", "seoTitle": "Church Blog | Local Church Gathering, Smithville TN", "description": "Practical thoughts, encouragement, and biblical truth from our Smithville, TN church to help you follow Jesus throughout the week."},
+  {"slug": "blog-header", "file": null, "title": "Blog", "path": "/blog", "formEmbed": false, "layout": "top"},
+  {"slug": "blog-footer", "file": null, "title": "Blog", "path": "/blog", "formEmbed": false, "layout": "bottom", "sticky": {"label": "{{SERVICE_TIME}}", "sub": "{{ADDRESS_SHORT}}", "href": "https://localchurchgathering.com/contact-us#visit-info", "btn": "Get Connected"}}
 ]
