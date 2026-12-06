@@ -112,6 +112,17 @@ export interface LeadDetail extends LeadLogRow {
 	payload: object;
 	/** The ADF document as it arrived, when one was found. */
 	xml: string;
+	/** The lead email as it arrived, or null for a lead logged before emails were kept. */
+	email: StoredEmail | null;
+}
+
+/** A lead email as kept in the log, each part cut to a size that keeps the log small. */
+export interface StoredEmail {
+	from: string;
+	subject: string;
+	text: string;
+	html: string;
+	attachments: string[];
 }
 
 export type CrmSendStatus = 'sent' | 'failed';

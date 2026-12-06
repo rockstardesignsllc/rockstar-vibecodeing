@@ -18,6 +18,7 @@ import { parseAdf } from './parse';
 import { webhookPayload } from './payload';
 import { customerOf, leadAddressOf, skipReason } from './rules';
 import { providerName } from './sources';
+import { bodyText, parseTextLead, textLead } from './text';
 import {
 	LEAD_STATUSES,
 	type AdfDealer,
@@ -33,6 +34,7 @@ import {
 	type LeadStats,
 	type LeadStatus,
 	type StatusCounts,
+	type StoredEmail,
 	type WatchList
 } from './types';
 
@@ -72,7 +74,7 @@ type LeadRow = {
 	payload: string;
 };
 
-type DetailRow = LeadRow & { lead: string | null; xml: string | null };
+type DetailRow = LeadRow & { lead: string | null; xml: string | null; raw: string | null };
 
 /** Everything one new row of the lead log holds. */
 interface LeadInsert {
@@ -88,6 +90,7 @@ interface LeadInsert {
 	payload: object;
 	next_at: number | null;
 	xml: string | null;
+	raw: StoredEmail;
 }
 
 /** What a lead email that is not parsed here (relayed or paused) can still tell the log. */
@@ -127,25 +130,49 @@ const iso = (at: number | null): string => (at === null ? '' : new Date(at).toIS
 
 const LOG_COLUMNS = 'id, received_at, address, sender, subject, status, reason, customer, provider, attempts, payload';
 
-/** What an email with no ADF looked like, kept in the lead's detail so the parser can be taught its format. */
-const noAdfSample = (email: InboundEmail): string =>
-	[
-		'[No ADF document was found in this email]',
-		`Attachments read: ${email.attachments.length}`,
-		...email.attachments.map((a, i) => `--- attachment ${i + 1} ---\n${a.slice(0, 1500)}`),
-		`--- text body ---\n${email.text.slice(0, 3000)}`,
-		`--- html body ---\n${email.html.slice(0, 3000)}`
-	].join('\n');
+const KEEP_BODY_CHARS = 20000;
+const KEEP_ATTACHMENTS = 5;
+const KEEP_ATTACHMENT_CHARS = 5000;
+/** How emails without ADF were kept before whole emails were: one text block with these section markers. */
+const LEGACY_SAMPLE = '[No ADF document was found in this email]';
+const LEGACY_SECTION = /--- (attachment \d+|text body|html body) ---\n([\s\S]*?)(?=\n--- (?:attachment \d+|text body|html body) ---\n|$)/g;
 
-function readLight(email: InboundEmail): LightRead {
+/** The email as it is kept with its lead, so anyone can see exactly what the provider sent. */
+const storedEmail = (email: InboundEmail): StoredEmail => ({
+	from: email.from,
+	subject: email.subject,
+	text: email.text.slice(0, KEEP_BODY_CHARS),
+	html: email.html.slice(0, KEEP_BODY_CHARS),
+	attachments: email.attachments.slice(0, KEEP_ATTACHMENTS).map(a => a.slice(0, KEEP_ATTACHMENT_CHARS))
+});
+
+/** The kept email of a row, including rows logged before whole emails were kept, whose sample sits in `xml`. */
+function rowEmail(row: DetailRow): StoredEmail | null {
+	if (row.raw) return JSON.parse(row.raw) as StoredEmail;
+	if (!row.xml?.startsWith(LEGACY_SAMPLE)) return null;
+	const email: StoredEmail = { from: row.sender, subject: row.subject, text: '', html: '', attachments: [] };
+	for (const [, section, body] of row.xml.matchAll(LEGACY_SECTION)) {
+		if (section === 'text body') email.text = body ?? '';
+		else if (section === 'html body') email.html = body ?? '';
+		else email.attachments.push(body ?? '');
+	}
+	return email;
+}
+
+/** The ADF document of a row, leaving out the no-ADF sample older rows kept in the same column. */
+const rowXml = (row: DetailRow): string => (row.xml && !row.xml.startsWith(LEGACY_SAMPLE) ? row.xml : '');
+
+/** The lead in an email: its ADF when it has one, otherwise a plain-text lead email such as CARFAX sends. */
+function readLead(email: InboundEmail): LightRead {
 	const xml = findAdf(email);
-	if (!xml) return { xml: null, lead: null };
+	if (!xml) return { xml: null, lead: textLead(email) };
 	try {
 		return { xml, lead: parseAdf(xml) };
 	} catch {
 		return { xml, lead: null };
 	}
 }
+
 
 export class AdfRouter extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
@@ -174,6 +201,7 @@ export class AdfRouter extends DurableObject<Env> {
 			)`);
 			const columns = sql.exec<{ name: string }>('PRAGMA table_info(leads)').toArray().map(c => c.name);
 			if (!columns.includes('xml')) sql.exec('ALTER TABLE leads ADD COLUMN xml TEXT');
+			if (!columns.includes('raw')) sql.exec('ALTER TABLE leads ADD COLUMN raw TEXT');
 			sql.exec('CREATE INDEX IF NOT EXISTS leads_address ON leads (address, received_at)');
 			sql.exec('CREATE INDEX IF NOT EXISTS leads_contact ON leads (location_id, email, phone)');
 			sql.exec('CREATE INDEX IF NOT EXISTS leads_due ON leads (status, next_at)');
@@ -308,27 +336,60 @@ export class AdfRouter extends DurableObject<Env> {
 	}
 
 	async leadDetail(id: string): Promise<LeadDetail | null> {
-		const row = this.ctx.storage.sql.exec<DetailRow>(`SELECT ${LOG_COLUMNS}, lead, xml FROM leads WHERE id = ?`, id).toArray()[0];
+		const row = this.ctx.storage.sql.exec<DetailRow>(`SELECT ${LOG_COLUMNS}, lead, xml, raw FROM leads WHERE id = ?`, id).toArray()[0];
 		if (!row) return null;
 		return {
 			...toLogRow(row),
 			lead: row.lead ? (JSON.parse(row.lead) as AdfLead) : null,
 			payload: JSON.parse(row.payload) as object,
-			xml: row.xml ?? ''
+			xml: rowXml(row),
+			email: rowEmail(row)
 		};
 	}
 
-	/** Posts a failed lead to its dealer's webhook again, starting a fresh round of retries. */
+	/**
+	 * Posts a failed lead to its dealer's webhook again, starting a fresh round of retries. A lead email that was not
+	 * read when it arrived (failed, or relayed to the old intake, which drops emails without ADF) is read again from the
+	 * kept email first, so a format the parser has since learned can still reach HighLevel.
+	 */
 	async retry(id: string): Promise<LeadLogRow | string> {
-		const row = this.ctx.storage.sql.exec<DetailRow>(`SELECT ${LOG_COLUMNS}, lead, xml FROM leads WHERE id = ?`, id).toArray()[0];
+		const row = this.ctx.storage.sql.exec<DetailRow>(`SELECT ${LOG_COLUMNS}, lead, xml, raw FROM leads WHERE id = ?`, id).toArray()[0];
 		if (!row) return 'lead not found';
-		if (row.status !== 'failed' || !row.lead) return 'only a failed lead that was read here can be sent again';
 		const dealer = this.dealerRow(row.address);
 		if (!dealer) return 'no dealer owns this address any more';
 		if (dealer.handler !== 'cloudflare') return 'this dealer is still on the old AWS intake';
-		const fresh: LeadRow = { ...row, attempts: 0 };
-		this.ctx.storage.sql.exec("UPDATE leads SET status = 'pending', reason = 'sending again', attempts = 0, next_at = ? WHERE id = ?", Date.now(), id);
-		return toLogRow(await this.deliver(fresh, dealer));
+		if (row.lead) {
+			if (row.status !== 'failed') return 'only a failed lead can be sent again';
+			this.ctx.storage.sql.exec("UPDATE leads SET status = 'pending', reason = 'sending again', attempts = 0, next_at = ? WHERE id = ?", Date.now(), id);
+			return toLogRow(await this.deliver({ ...row, attempts: 0 }, dealer));
+		}
+		if (row.status !== 'failed' && row.status !== 'relayed') return 'only a failed or relayed lead email can be read again';
+		if (rowXml(row)) return 'this email has ADF the old intake already handled';
+		const email = rowEmail(row);
+		if (!email) return 'this lead was logged before whole emails were kept, so it cannot be read again';
+		const body = bodyText({ ...email, to: [] });
+		const lead = parseTextLead(body, row.subject);
+		if (!lead) return 'still no lead found in this email';
+		const skipped = skipReason(body, row.subject);
+		if (skipped) return `this email is skipped: ${skipped}`;
+		const payload = webhookPayload(lead, row.sender);
+		this.ctx.storage.sql.exec(
+			`UPDATE leads SET status = 'pending', reason = 'read again from the kept email, waiting to post', attempts = 0, next_at = ?,
+			 customer = ?, provider = ?, email = ?, phone = ?, lead = ?, payload = ?, location_id = ? WHERE id = ?`,
+			Date.now(),
+			customerOf(lead),
+			providerName(lead.provider, row.sender),
+			lead.email.toLowerCase(),
+			phoneKey(lead.phone),
+			JSON.stringify(lead),
+			JSON.stringify(payload),
+			dealer.location_id,
+			id
+		);
+		const updated = this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE id = ?`, id).toArray()[0];
+		if (!updated) return 'lead not found';
+		this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);
+		return toLogRow(await this.deliver(updated, dealer));
 	}
 
 	private insert(row: LeadInsert): LeadRow {
@@ -346,8 +407,8 @@ export class AdfRouter extends DurableObject<Env> {
 			payload: JSON.stringify(row.payload)
 		};
 		this.ctx.storage.sql.exec(
-			`INSERT INTO leads (id, hash, received_at, address, location_id, sender, subject, status, reason, customer, provider, attempts, next_at, email, phone, lead, payload, xml)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO leads (id, hash, received_at, address, location_id, sender, subject, status, reason, customer, provider, attempts, next_at, email, phone, lead, payload, xml, raw)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			logged.id,
 			row.hash,
 			logged.received_at,
@@ -365,12 +426,13 @@ export class AdfRouter extends DurableObject<Env> {
 			row.lead ? phoneKey(row.lead.phone) : '',
 			row.lead ? JSON.stringify(row.lead) : null,
 			logged.payload,
-			row.xml
+			row.xml,
+			JSON.stringify(row.raw)
 		);
 		return logged;
 	}
 
-	/** Reads, logs and delivers one lead email sent to a dealer this router handles. */
+	/** Reads, logs and delivers one lead email sent to a dealer this router handles: ADF, or a plain-text lead email. */
 	async receive(email: InboundEmail, dealer: AdfDealer): Promise<LeadLogRow> {
 		const xml = findAdf(email);
 		const hash = await sha256(`${dealer.address}\n${xml ?? `${email.subject}\n${email.text}\n${email.html}`}`);
@@ -389,33 +451,42 @@ export class AdfRouter extends DurableObject<Env> {
 			provider: '',
 			payload: {},
 			next_at: null,
-			xml
+			xml,
+			raw: storedEmail(email)
 		};
 
-		if (!xml) {
-			const row = this.insert({ ...base, reason: 'no ADF document found in the email', xml: noAdfSample(email) });
-			await this.alert(`Lead email at ${dealer.name} had no ADF in it`, `<p>An email to <b>${escape(dealer.address)}</b> from ${escape(email.from)} (subject "${escape(email.subject)}") had no ADF document, so nothing went to HighLevel. Open the lead log to see it.</p>`);
-			return toLogRow(row);
-		}
-		const skipped = skipReason(xml, email.subject);
+		const skipped = skipReason(xml ?? bodyText(email), email.subject);
 		if (skipped) return toLogRow(this.insert({ ...base, status: 'skipped', reason: skipped }));
 
-		let lead: AdfLead;
+		let lead: AdfLead | null;
 		try {
-			lead = parseAdf(xml);
+			lead = xml ? parseAdf(xml) : textLead(email);
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error);
 			const row = this.insert({ ...base, reason: `ADF could not be read: ${reason}` });
 			await this.alert(`Lead at ${dealer.name} could not be read`, `<p>An ADF lead to <b>${escape(dealer.address)}</b> from ${escape(email.from)} could not be read (${escape(reason)}), so nothing went to HighLevel.</p>`);
 			return toLogRow(row);
 		}
+		if (!lead) {
+			const row = this.insert({ ...base, reason: 'no lead found in the email (no ADF, and no name with a phone or email)' });
+			await this.alert(
+				`Lead email at ${dealer.name} could not be read`,
+				`<p>An email to <b>${escape(dealer.address)}</b> from ${escape(email.from)} (subject "${escape(email.subject)}") had no ADF and no customer name with a phone or email, so nothing went to HighLevel. Open it in the lead log to see the whole email.</p>`
+			);
+			return toLogRow(row);
+		}
+		return this.accept(base, lead, email.from, dealer);
+	}
+
+	/** Logs a lead that was read and posts it to the dealer's webhook. */
+	private async accept(base: LeadInsert, lead: AdfLead, from: string, dealer: AdfDealer): Promise<LeadLogRow> {
 		const row = this.insert({
 			...base,
 			status: 'pending',
-			reason: 'waiting to post',
+			reason: base.xml ? 'waiting to post' : 'read from a plain-text lead email, waiting to post',
 			lead,
-			provider: providerName(lead.provider, email.from),
-			payload: webhookPayload(lead, email.from),
+			provider: providerName(lead.provider, from),
+			payload: webhookPayload(lead, from),
 			next_at: Date.now()
 		});
 		this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);
@@ -434,9 +505,7 @@ export class AdfRouter extends DurableObject<Env> {
 			this.ctx.storage.sql.exec('UPDATE leads SET status = ?, reason = ?, attempts = attempts + 1 WHERE id = ?', status, reason.slice(0, 500), seen.id);
 			return { ...toLogRow(seen), status, reason, attempts: seen.attempts + 1 };
 		}
-		const read = readLight(email);
-		const { lead } = read;
-		const xml = read.xml ?? noAdfSample(email);
+		const { xml, lead } = readLead(email);
 		const row = this.insert({
 			hash,
 			address,
@@ -449,7 +518,8 @@ export class AdfRouter extends DurableObject<Env> {
 			provider: lead ? providerName(lead.provider, email.from) : '',
 			payload: {},
 			next_at: null,
-			xml
+			xml,
+			raw: storedEmail(email)
 		});
 		if (dealer) this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);
 		return toLogRow(row);

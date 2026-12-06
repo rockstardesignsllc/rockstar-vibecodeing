@@ -13,7 +13,7 @@
  *   GET    /adf/dashboard/api/watch              quiet addresses, failed leads, unknown addresses, CRM sends
  *   POST   /adf/dashboard/api/ignored            {"address", "ignored"}: drop a former client's address, or stop dropping it
  *   GET    /adf/dashboard/api/test               the sample lead the test form starts with
- *   POST   /adf/dashboard/api/test               {"xml", "from", "subject", "address"}: a dry run, nothing is sent
+ *   POST   /adf/dashboard/api/test               {"xml", "from", "subject", "address"}: a dry run of ADF or a plain-text lead email, nothing is sent
  *
  * The key is made by the router and read from GET /adf/admin/dashboard; rotating it there retires the old link.
  */
@@ -24,6 +24,7 @@ import { dryRun, SAMPLE_ADF, SAMPLE_FROM } from './dryrun';
 import { field, json, keyMatches, saveDealerFromBody } from './http';
 import { extractAdf, unescapeHtml } from './parse';
 import { routerStub } from './stubs';
+import { bodyText } from './text';
 import { LEAD_STATUSES, type LeadStatus } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -134,13 +135,13 @@ async function handleApi(request: Request, env: Env, parts: string[], url: URL):
 		if (!body) return json(400, { error: 'send {"xml", "from", "subject", "address"}' });
 		const pasted = field(body, 'xml');
 		const xml = pasted ? (extractAdf(pasted) ?? extractAdf(unescapeHtml(pasted))) : SAMPLE_ADF;
-		if (!xml) return json(400, { error: 'no ADF document (<adf> ... </adf>) was found in what you pasted' });
 		const address = field(body, 'address').toLowerCase();
 		const dealer = address ? ((await router.dealers()).find(d => d.address === address) ?? null) : null;
 		try {
-			return json(200, { result: dryRun({ xml, from: field(body, 'from') || SAMPLE_FROM, subject: field(body, 'subject'), dealer }) });
+			const text = /<[a-z][^>]*>/i.test(pasted) ? bodyText({ to: [], from: '', subject: '', text: '', html: pasted, attachments: [] }) : pasted;
+			return json(200, { result: dryRun({ xml, text, from: field(body, 'from') || SAMPLE_FROM, subject: field(body, 'subject'), dealer }) });
 		} catch (error) {
-			return json(422, { error: `This ADF could not be read: ${error instanceof Error ? error.message : String(error)}` });
+			return json(422, { error: `This lead could not be read: ${error instanceof Error ? error.message : String(error)}` });
 		}
 	}
 
