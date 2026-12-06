@@ -19,7 +19,7 @@ import { readJsonBody } from '../leadwatch/routes';
 import type { Env } from '../types';
 import { handleDashboard } from './dashboard';
 import { CONTACT_ID, LOCATION_ID, field, json, keyMatches, saveDealerFromBody } from './http';
-import { addresses, fromMime, fromSendGrid } from './mail';
+import { addresses, findAdf, fromMime, fromSendGrid } from './mail';
 import { leadAddressOf } from './rules';
 import { crmStub, routerStub } from './stubs';
 import type { AdfDealer, InboundEmail, LeadStatus } from './types';
@@ -41,6 +41,8 @@ async function route(env: Env, email: InboundEmail): Promise<{ response: Respons
 		return { response: json(200, { status: row.status, reason: row.reason }), dealer };
 	}
 	if (!dealer || dealer.handler !== 'cloudflare') return { response: null, dealer };
+	/** While the old intake still runs, an email this parser finds no ADF in goes there instead of being dropped. */
+	if (!findAdf(email)) return { response: null, dealer };
 	const row = await router.receive(email, dealer);
 	return { response: json(200, { status: row.status, reason: row.reason }), dealer };
 }
@@ -55,7 +57,7 @@ async function logRelay(env: Env, email: InboundEmail, dealer: AdfDealer | null,
 }
 
 async function relayToAws(env: Env, email: InboundEmail, dealer: AdfDealer | null, body: ArrayBuffer, contentType: string): Promise<Response> {
-	const owner = dealer ? 'on the old AWS intake' : 'no dealer here owns this address';
+	const owner = !dealer ? 'no dealer here owns this address' : dealer.handler === 'cloudflare' ? 'no ADF found by the new parser' : 'on the old AWS intake';
 	if (!env.ADF_AWS_RELAY_URL) {
 		await logRelay(env, email, dealer, 'skipped', `${owner} and no relay is set`);
 		return json(200, { status: 'skipped', reason: `${owner} and no relay is set` });
