@@ -11,6 +11,7 @@
  *   DELETE /adf/dashboard/api/dealers?address=   removes a paused dealer
  *   GET    /adf/dashboard/api/stats?from=&to=&offset=   analytics for a range (offset = getTimezoneOffset minutes)
  *   GET    /adf/dashboard/api/watch              quiet addresses, failed leads, unknown addresses, CRM sends
+ *   POST   /adf/dashboard/api/ignored            {"address", "ignored"}: drop a former client's address, or stop dropping it
  *   GET    /adf/dashboard/api/test               the sample lead the test form starts with
  *   POST   /adf/dashboard/api/test               {"xml", "from", "subject", "address"}: a dry run, nothing is sent
  *
@@ -116,6 +117,14 @@ async function handleApi(request: Request, env: Env, parts: string[], url: URL):
 	}
 
 	if (section === 'watch' && parts.length === 1 && method === 'GET') return json(200, await router.watch());
+
+	if (section === 'ignored' && parts.length === 1 && method === 'POST') {
+		const body = await readJsonBody(request);
+		const address = body ? field(body, 'address').toLowerCase() : '';
+		if (!body || !address.endsWith('@leads.rockstarcrm.app') || typeof body.ignored !== 'boolean') return json(400, { error: 'send {"address", "ignored": true|false}' });
+		const ignored = await router.setIgnored(address, body.ignored);
+		return ignored ? json(200, { ignored }) : json(409, { error: 'a dealer owns this address; pause or delete the dealer instead' });
+	}
 
 	if (section === 'test' && parts.length === 1) {
 		if (method === 'GET') return json(200, { xml: SAMPLE_ADF, from: SAMPLE_FROM });

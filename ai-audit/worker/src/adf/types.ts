@@ -172,6 +172,8 @@ export interface WatchList {
 	unknown: UnknownAddress[];
 	paused: AdfDealer[];
 	crm_sends: CrmSendRow[];
+	/** Addresses whose lead emails are dropped without logging, e.g. a former client's. */
+	ignored: string[];
 	/** ISO time of the newest lead per address. */
 	last_lead: Record<string, string>;
 }

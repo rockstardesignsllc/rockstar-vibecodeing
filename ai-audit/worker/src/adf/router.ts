@@ -51,6 +51,7 @@ const WATCH_UNKNOWN_DAYS = 30;
 const WATCH_ROWS = 50;
 const TOP_PROVIDERS = 25;
 const DASHBOARD_KEY_SETTING = 'dashboard_key';
+const IGNORED_SETTING = 'ignored_addresses';
 
 export interface StoredLead {
 	lead: AdfLead;
@@ -534,6 +535,7 @@ export class AdfRouter extends DurableObject<Env> {
 		const now = Date.now();
 		const dealers = await this.dealers();
 		const known = new Set(dealers.map(d => d.address));
+		const ignored = this.ignored();
 		const lastByAddress = new Map(
 			sql.exec<{ address: string; at: number }>('SELECT address, MAX(received_at) AS at FROM leads GROUP BY address').toArray().map(r => [r.address, r.at])
 		);
@@ -552,7 +554,7 @@ export class AdfRouter extends DurableObject<Env> {
 				now - WATCH_UNKNOWN_DAYS * DAY_MS
 			)
 			.toArray()
-			.filter(r => !known.has(r.address))
+			.filter(r => !known.has(r.address) && !ignored.includes(r.address))
 			.map(r => ({ address: r.address, total: r.total, last_lead: iso(r.at) }));
 		const crmSends = sql
 			.exec<Omit<CrmSendRow, 'at' | 'status'> & { at: number; status: CrmSendStatus }>(
@@ -568,8 +570,30 @@ export class AdfRouter extends DurableObject<Env> {
 			unknown,
 			paused: dealers.filter(d => d.paused),
 			crm_sends: crmSends,
+			ignored,
 			last_lead: Object.fromEntries([...lastByAddress.entries()].map(([address, at]) => [address, iso(at)]))
 		};
+	}
+
+	private ignored(): string[] {
+		const value = this.ctx.storage.sql.exec<{ value: string }>('SELECT value FROM settings WHERE key = ?', IGNORED_SETTING).toArray()[0]?.value;
+		return value ? (JSON.parse(value) as string[]) : [];
+	}
+
+	async isIgnored(address: string): Promise<boolean> {
+		return this.ignored().includes(address);
+	}
+
+	/**
+	 * Ignores an address no dealer owns (a former client's): its lead emails are dropped without logging or relaying,
+	 * and the leads already logged for it are removed. Returns null when a dealer still owns the address.
+	 */
+	async setIgnored(address: string, ignored: boolean): Promise<string[] | null> {
+		if (ignored && this.dealerRow(address)) return null;
+		const next = ignored ? [...new Set([...this.ignored(), address])].sort() : this.ignored().filter(a => a !== address);
+		this.ctx.storage.sql.exec('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', IGNORED_SETTING, JSON.stringify(next));
+		if (ignored) this.ctx.storage.sql.exec("DELETE FROM leads WHERE address = ? AND status != 'pending'", address);
+		return next;
 	}
 
 	/** The secret in the dashboard's private link, made on first use. `rotate` replaces it, so the old link stops working. */
