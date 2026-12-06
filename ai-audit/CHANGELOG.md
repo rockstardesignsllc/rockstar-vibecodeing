@@ -1,5 +1,13 @@
 # Rockstar AI Audit changelog
 
+## v1.31: Plain-text lead emails (CARFAX) read and delivered, and every lead email kept
+- Jay Hodge Ford's CARFAX account sends plain "Label: value" emails, not ADF. The old AWS intake skipped every one ("No XML Content", 8 since 12/02), so none reached HighLevel. McCloskey, Redemption and Wildcat get CARFAX as ADF and were fine.
+- New `src/adf/text.ts` reads a plain-text (or HTML-only) lead email: a dictionary of label names for customer, vehicle and trade-in fields, a combined "Year/Make/Model" split, the "X is interested in" line for the name, multi-line comments, and every unknown label kept in `extras`. It needs a phone or email plus a name or vehicle. A "Trade-In" subject puts the car in the trade slot.
+- A `cloudflare` dealer's email with no ADF is now read this way and posted to its webhook like any lead (same payload, same skip rules, so CARFAX "Phone Lead" emails are still skipped). Only an email with no lead at all is relayed to AWS.
+- Every lead email is kept with its log row (`raw` column: from, subject, text and HTML bodies, up to 5 attachments). The dashboard's lead window shows it under "Original email", with the HTML in a sandboxed frame.
+- `POST /adf/dashboard/api/leads/<id>/retry` also reads a failed or relayed email that had no ADF again from the kept email and posts it ("Read again and send to HighLevel" in the lead window).
+- Test a lead accepts a plain-text lead email and shows how it was read. Page `adf-dashboard.html` v1.2.
+
 ## v1.30.1: A lead the new parser can't find ADF in goes to the old intake
 - A CARFAX lead to Jay Hodge Ford (12/05 9:01 PM CT) came through with no ADF the parser could find and was dropped. While AWS still runs, an email for a `cloudflare` dealer with no ADF found is now relayed to the old intake byte for byte (logged as relayed, "no ADF found by the new parser") instead of failing.
 - Every attachment except images, audio and video is now read for ADF, whatever its name or type, since providers label ADF files many ways.

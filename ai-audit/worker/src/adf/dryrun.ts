@@ -1,5 +1,5 @@
 /**
- * The dashboard's "Test a lead": runs an ADF document through the same reading, skip rules and payload building a
+ * The dashboard's "Test a lead": runs an ADF document or a plain-text lead email through the same reading, skip rules and payload building a
  * real lead gets, and shows what HighLevel and the dealer's CRM would receive. Nothing is logged, posted or emailed.
  */
 import { buildAdf, type CrmLead } from './build';
@@ -7,6 +7,7 @@ import { parseAdf } from './parse';
 import { webhookPayload } from './payload';
 import { customerOf, skipReason } from './rules';
 import { providerName } from './sources';
+import { parseTextLead } from './text';
 import type { AdfDealer, AdfLead } from './types';
 
 const DEFAULT_TIME_ZONE = 'America/Denver';
@@ -61,13 +62,17 @@ export const SAMPLE_ADF = `<?xml version="1.0" encoding="UTF-8"?>
 export const SAMPLE_FROM = 'CarGurus <leads@messages.cargurus.com>';
 
 export interface DryRunInput {
-	xml: string;
+	/** The ADF document found in what was pasted, or null to read it as a plain-text lead email. */
+	xml: string | null;
+	text: string;
 	from: string;
 	subject: string;
 	dealer: AdfDealer | null;
 }
 
 export interface DryRunResult {
+	/** How the lead was read: from ADF, or from a plain-text lead email. */
+	format: 'ADF' | 'plain text';
 	/** Empty when the lead would be delivered. */
 	skipped: string;
 	customer: string;
@@ -88,9 +93,10 @@ function routeOf(dealer: AdfDealer | null): string {
 	return `Posted to ${dealer.name}'s HighLevel webhook.`;
 }
 
-/** Throws when the ADF cannot be read, with the same message a real lead's log row would show. */
+/** Throws when no lead can be read, with the same message a real lead's log row would show. */
 export function dryRun(input: DryRunInput): DryRunResult {
-	const lead = parseAdf(input.xml);
+	const lead = input.xml ? parseAdf(input.xml) : parseTextLead(input.text, input.subject);
+	if (!lead) throw new Error('it has no ADF, and no customer name with a phone or email');
 	const dealer = input.dealer;
 	const crmLead: CrmLead = {
 		contact_id: TEST_CONTACT_ID,
@@ -114,7 +120,8 @@ export function dryRun(input: DryRunInput): DryRunResult {
 			.join('\n\n')
 	};
 	return {
-		skipped: skipReason(input.xml, input.subject),
+		format: input.xml ? 'ADF' : 'plain text',
+		skipped: skipReason(input.xml ?? input.text, input.subject),
 		customer: customerOf(lead),
 		provider: providerName(lead.provider, input.from),
 		lead,

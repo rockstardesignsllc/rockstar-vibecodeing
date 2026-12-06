@@ -1,4 +1,4 @@
-<!-- Rockstar ADF Lead Dashboard v1.1 | Updated 2026-12-06 00:35 UTC -->
+<!-- Rockstar ADF Lead Dashboard v1.2 | Updated 2026-12-06 04:40 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -96,6 +96,7 @@
 	.kv { display:grid; grid-template-columns:160px 1fr; gap:4px 12px; font-size:14px; }
 	.kv dt { color:var(--muted); }
 	.kv dd { margin:0; word-break:break-word; }
+	iframe.email { width:100%; height:420px; border:1px solid var(--line); border-radius:8px; background:#fff; }
 	pre { background:#f6f7f9; border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; max-height:340px; font-size:12px; white-space:pre-wrap; word-break:break-word; }
 	details { margin-top:12px; }
 	details summary { cursor:pointer; font-weight:700; }
@@ -228,14 +229,14 @@
 <section id="tab-test" hidden>
 	<div class="card">
 		<h2>Test a lead</h2>
-		<p class="hint">Paste any ADF lead (or a whole lead email) to see exactly what HighLevel and the dealer's CRM would get. This is a dry run: nothing is logged, posted or emailed, so no BDC alerts or AI texts fire.</p>
+		<p class="hint">Paste any ADF lead, a whole lead email, or a plain-text lead email (like CARFAX sends) to see exactly what HighLevel and the dealer's CRM would get. This is a dry run: nothing is logged, posted or emailed, so no BDC alerts or AI texts fire.</p>
 		<div class="filters" style="margin-top:12px">
 			<label>Dealer<select id="t-dealer"><option value="">No dealer</option></select></label>
 			<label>From (sender)<input id="t-from" size="34"></label>
 			<label>Subject<input id="t-subject" size="28" placeholder="New lead"></label>
 			<button class="light" id="t-sample">Load sample lead</button>
 		</div>
-		<textarea id="t-xml" placeholder="Paste ADF XML here"></textarea>
+		<textarea id="t-xml" placeholder="Paste ADF XML or a lead email here"></textarea>
 		<div style="margin-top:10px"><button id="t-run">Run test</button></div>
 	</div>
 	<div id="t-result"></div>
@@ -502,10 +503,22 @@
 		}
 		if (d.payload && Object.keys(d.payload).length) body.appendChild(h('details', null, [h('summary', { text: 'What was posted to HighLevel' }), h('pre', { text: JSON.stringify(d.payload, null, 2) })]));
 		if (d.xml) body.appendChild(h('details', null, [h('summary', { text: 'Original ADF' }), h('pre', { text: d.xml })]));
+		if (d.email) body.appendChild(emailView(d.email, !lead));
 		if (d.status === 'failed' && lead) {
 			foot.appendChild(h('button', { text: 'Resend to HighLevel', onclick: function (e) { resend(d.id, e.target).then(function () { $('#lead-dialog').close(); }); } }));
+		} else if (!lead && !d.xml && d.email && (d.status === 'failed' || d.status === 'relayed')) {
+			foot.appendChild(h('button', { text: 'Read again and send to HighLevel', onclick: function (e) { resend(d.id, e.target).then(function () { $('#lead-dialog').close(); }); } }));
 		}
 		foot.appendChild(h('button', { class: 'light', text: 'Close', onclick: function () { $('#lead-dialog').close(); } }));
+	}
+	/** The lead email exactly as the provider sent it. HTML is shown in a sandbox, so nothing in it can run. */
+	function emailView(email, open) {
+		var parts = [h('summary', { text: 'Original email' }), kv([['From', email.from], ['Subject', email.subject]])];
+		if (email.html) parts.push(h('iframe', { class: 'email', sandbox: '', referrerpolicy: 'no-referrer', title: 'Original email', srcdoc: email.html }));
+		if (email.text) parts.push(h('pre', { text: email.text }));
+		if (!email.html && !email.text) parts.push(h('p', { class: 'hint', text: 'The email had no body.' }));
+		email.attachments.forEach(function (a, i) { parts.push(h('details', null, [h('summary', { text: 'Attachment ' + (i + 1) }), h('pre', { text: a })])); });
+		return h('details', { open: open }, parts);
 	}
 	function resend(id, button) {
 		if (button) button.disabled = true;
@@ -895,7 +908,7 @@
 			card.appendChild(h('h2', { text: 'Result' }));
 			card.appendChild(h('div', { class: 'notice ' + (r.skipped ? 'warn' : 'ok'), text: r.skipped ? 'This lead would be SKIPPED: ' + r.skipped : 'Read OK. ' + r.route }));
 			card.appendChild(kv([
-				['Customer', r.customer], ['Source', r.provider], ['Phone', lead.phone], ['Email', lead.email],
+				['Read as', r.format], ['Customer', r.customer], ['Source', r.provider], ['Phone', lead.phone], ['Email', lead.email],
 				['Vehicle', vehicleText(lead.vehicle)], ['Trade-in', lead.trade ? vehicleText(lead.trade) : 'none'], ['Comments', lead.comments],
 				['Other fields', lead.extras.length ? lead.extras.join('\n') : '']
 			]));
