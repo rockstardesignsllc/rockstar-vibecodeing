@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.31.1: Wait longer for HighLevel before trying a lead again
+- Donna Irby's CARFAX lead (re-read 12/05 10:19 PM CT) landed in Jay Hodge Ford's HighLevel on the first post, but HighLevel took more than 15 seconds to answer, so it was posted twice more. The webhook wait is now 60 seconds. The dealers' 24-hour "ai greeted" locks kept the extra posts from texting the customer again.
+
 ## v1.31: Plain-text lead emails (CARFAX) read and delivered, and every lead email kept
 - Jay Hodge Ford's CARFAX account sends plain "Label: value" emails, not ADF. The old AWS intake skipped every one ("No XML Content", 8 since 12/02), so none reached HighLevel. McCloskey, Redemption and Wildcat get CARFAX as ADF and were fine.
 - New `src/adf/text.ts` reads a plain-text (or HTML-only) lead email: a dictionary of label names for customer, vehicle and trade-in fields, a combined "Year/Make/Model" split, the "X is interested in" line for the name, multi-line comments, and every unknown label kept in `extras`. It needs a phone or email plus a name or vehicle. A "Trade-In" subject puts the car in the trade slot.

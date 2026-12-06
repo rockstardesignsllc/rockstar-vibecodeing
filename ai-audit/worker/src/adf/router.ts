@@ -47,7 +47,11 @@ const RETRY_DELAYS_MS = [MINUTE_MS, 5 * MINUTE_MS, 15 * MINUTE_MS, HOUR_MS, 3 * 
 const QUIET_CHECK_MS = HOUR_MS;
 const KEEP_DAYS = 180;
 const MAX_LOG_ROWS = 500;
-const WEBHOOK_TIMEOUT_MS = 15_000;
+/**
+ * HighLevel can take longer than 15 seconds to answer a workflow webhook while it still creates the contact, so a
+ * short wait posted the same lead again (12/05: tries 2 and 3 of a lead that had already landed on try 1).
+ */
+const WEBHOOK_TIMEOUT_MS = 60_000;
 const WATCH_FAILED_DAYS = 7;
 const WATCH_UNKNOWN_DAYS = 30;
 const WATCH_ROWS = 50;
