@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.2 — 2026-12-06
+- Homepage message video now follows the newest full length upload on the channel (Shorts skipped), not the Messages playlist. Set to today's "House to House".
+
 ## v2.1 — 2026-12-06
 - New homepage share image (`og/og-home.png`, 1200x630) in the cut paper collage look. Share images in `og/` now also publish to `assets.rockstarinfo.com/church/og/`.
 

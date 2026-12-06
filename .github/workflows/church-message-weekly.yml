@@ -1,5 +1,5 @@
 # Keeps the homepage "This week's message" video on the newest message. Reads the public YouTube feeds
-# (no login or API key), and when a newer video from the Messages playlist is on the channel, commits the
+# (no login or API key), and when a newer full length video (not a Short) is on the channel, commits the
 # new video ID and title in church-site/site.config.json to main and publishes the church site.
 # Runs Sunday afternoon through Monday (Central time) and once midweek, and can be run by hand.
 name: Church homepage message video
@@ -30,11 +30,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-
-      - name: Install yt-dlp (reads the full Messages playlist)
-        run: |
-          python3 -m pip install --quiet --user yt-dlp
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Find the newest message
         id: find

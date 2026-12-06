@@ -71,12 +71,12 @@ menu or footer) · `/worship` (utility slideshow) · Pastor Mat booking page.
 The homepage "This week's message" video comes from `latestMessage` in `site.config.json`.
 `.github/workflows/church-message-weekly.yml` runs Sunday afternoon, Sunday night, Monday morning and
 Wednesday morning (Central). It runs `update_message.py`, which reads the channel's public YouTube RSS
-feed and picks the newest upload that's in the Messages playlist (`playlistId`). When that's a new video,
+feed and picks the newest full length upload (anything that isn't a Short). When that's a new video,
 it commits the new ID and title to `main` and publishes the site. No YouTube login or API key is needed.
 
-- A video only shows up once it's in the Messages playlist, so Shorts and other clips never land on the homepage.
+- Shorts never land on the homepage. Any other upload does, so keep full length uploads to messages.
 - To pick a video by hand, edit `latestMessage.videoId` and `title`, rebuild, and merge. The next run only
-  changes it again when a newer message is in the playlist.
+  changes it again when a newer full length video is uploaded.
 - To update right away, run the workflow from the Actions tab ("Run workflow").
 
 ## Images
