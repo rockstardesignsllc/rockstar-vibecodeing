@@ -75,8 +75,10 @@ feed and picks the newest full length upload (anything that isn't a Short). When
 it commits the new ID and title to `main` and publishes the site. No YouTube login or API key is needed.
 
 - Shorts never land on the homepage. Any other upload does, so keep full length uploads to messages.
-- To pick a video by hand, edit `latestMessage.videoId` and `title`, rebuild, and merge. The next run only
-  changes it again when a newer full length video is uploaded.
+- `latestMessage.since` is the publish time of the video showing. A run only switches to a full length
+  upload published after it.
+- To pick a video by hand (an unlisted edited version, say), set `latestMessage.videoId`, `title` and
+  `since` (the current time), rebuild, and merge. It stays until a newer full length video is uploaded.
 - To update right away, run the workflow from the Actions tab ("Run workflow").
 
 ## Images

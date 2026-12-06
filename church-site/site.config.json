@@ -1,6 +1,6 @@
 {
   "brand": "Church.",
-  "version": "2.4",
+  "version": "2.5",
   "updated": "2026-12-06",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
@@ -27,8 +27,9 @@
     { "name": "Dara Koenig", "jobTitle": "Pastor" }
   ],
   "latestMessage": {
-    "videoId": "TzvCDttjDSE",
+    "videoId": "_DM8UjIu8qY",
     "title": "House to House",
+    "since": "2026-12-06T22:45:00+00:00",
     "channelId": "UChfZHgOA0fOrWAMKRnz8oAQ"
   },
   "merchUrl": "https://www.stickermule.com/church",
