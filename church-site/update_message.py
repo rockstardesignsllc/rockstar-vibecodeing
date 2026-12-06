@@ -2,7 +2,9 @@
 """Point the homepage "This week's message" video at the newest message on YouTube.
 
 Reads "latestMessage" in site.config.json. The newest full length upload (anything that isn't a
-Short) on the channel (channelId) wins, using the channel's public RSS feed.
+Short) on the channel (channelId) wins, using the channel's public RSS feed, but only when it was
+published after "since": the publish time of the video now showing, or the time it was set by hand.
+A video picked by hand (an unlisted edit, say) stays until a newer full length video goes up.
 
 Writes the new videoId and title to site.config.json and prints "changed" when it moved, else
 "unchanged". Nothing is written when YouTube can't be read.
@@ -14,6 +16,7 @@ import pathlib
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime
 
 HERE = pathlib.Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "site.config.json"
@@ -62,16 +65,25 @@ def main():
         return 0
 
     video_id, title, published, _ = candidates[0]
-    if video_id == msg["videoId"] and title == msg["title"]:
-        print(f"Already showing {video_id} ({title}).", file=sys.stderr)
+    if video_id == msg["videoId"]:
+        print(f"Already showing {video_id} ({msg['title']}).", file=sys.stderr)
+        print("unchanged")
+        return 0
+    since = msg.get("since", "")
+    if since and datetime.fromisoformat(published) <= datetime.fromisoformat(since):
+        print(f"Keeping {msg['videoId']}: newest full length upload {video_id} isn't newer than {since}.", file=sys.stderr)
         print("unchanged")
         return 0
 
-    old_id, old_title = msg["videoId"], msg["title"]
+    old_id, old_title, old_since = msg["videoId"], msg["title"], msg.get("since")
     new_raw = raw.replace(json.dumps(old_id), json.dumps(video_id), 1).replace(
         json.dumps(old_title, ensure_ascii=False), json.dumps(title, ensure_ascii=False), 1
     )
-    if json.loads(new_raw)["latestMessage"] != {**msg, "videoId": video_id, "title": title}:
+    expected = {**msg, "videoId": video_id, "title": title}
+    if old_since is not None:
+        new_raw = new_raw.replace(json.dumps(old_since), json.dumps(published), 1)
+        expected["since"] = published
+    if json.loads(new_raw)["latestMessage"] != expected:
         raise SystemExit("Couldn't update latestMessage in site.config.json cleanly.")
     CONFIG_PATH.write_text(new_raw)
     print(f"Homepage message: {old_id} -> {video_id} ({title}, published {published}).", file=sys.stderr)
