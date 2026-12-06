@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.3 — 2026-12-06
+- Home page: new photo of Mat and Dara in the pastors section (`img/mat-dara.jpg`), shown square.
+
 ## v2.2 — 2026-12-06
 - Homepage message video now follows the newest full length upload on the channel (Shorts skipped), not the Messages playlist. Set to today's "House to House".
 
