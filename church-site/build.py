@@ -352,6 +352,8 @@ PREPEND_CLOSE = "<!--/PREPEND-->"
 
 
 def read_body(meta):
+    if not meta.get("file"):
+        return "", ""
     body = (HERE / "pages" / meta["file"]).read_text().strip()
     prepend = ""
     if body.startswith(PREPEND_OPEN):
@@ -365,18 +367,35 @@ def stamp_comment(meta):
     return f'<!-- {CONFIG["seoName"]} ({CONFIG["brand"]}) — {meta["slug"]} — v{CONFIG["version"]} · updated {CONFIG["updated"]} -->'
 
 
+def layout_parts(meta):
+    """Markup pieces for a page's layout.
+
+    "full" (default): the whole page. "top": banner, header and the page body, for the part of a
+    GoHighLevel page above a native element such as the blog widget. "bottom": footer and sticky bar,
+    for the part below it.
+    """
+    prepend, body = read_body(meta)
+    layout = meta.get("layout", "full")
+    if layout == "top":
+        return [banner(), prepend, header(), "", '<main class="lcg-top">', "", body, "", "</main>"]
+    if layout == "bottom":
+        return ['<div class="lcg-bottom">', footer(), "</div>", "", sticky(meta)]
+    return [banner(), prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta)]
+
+
+def has_schema(meta):
+    return bool(meta.get("file"))
+
+
 def build_page(meta):
     """Full standalone page (dist/) — paste-the-whole-thing fallback / backup."""
-    prepend, body = read_body(meta)
-    parts = [stamp_comment(meta), banner(), prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta), "", schema_block(meta), "", scripts(meta)]
+    parts = [stamp_comment(meta), *layout_parts(meta), "", schema_block(meta) if has_schema(meta) else "", "", scripts(meta)]
     return fill("\n".join(p for p in parts if p != "") + "\n")
 
 
 def visible_html(meta):
     """Markup only (no <script> tags) — what the hosted loader injects."""
-    prepend, body = read_body(meta)
-    parts = [banner(), prepend, header(), "", "<main>", "", body, "", footer(), "</main>", "", sticky(meta)]
-    html = fill("\n".join(p for p in parts if p != ""))
+    html = fill("\n".join(p for p in layout_parts(meta) if p != ""))
     return re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.S)
 
 
@@ -395,13 +414,14 @@ def build_loader(meta):
         f"/* {CONFIG['seoName']} — {meta['slug']} — v{CONFIG['version']} · {CONFIG['updated']} */\n"
         "(function(){\n"
         f"  var A='{ASSETS_BASE}';\n"
-        "  var mount=document.getElementById('lcg-app'); if(!mount){return;}\n"
+        f"  var mount=document.getElementById('{mount_id(meta)}');\n"
+        + auto_mount(meta) +
         "  mount.innerHTML=" + json.dumps(visible_html(meta)) + ";\n"
         + banner_expiry() +
         "  // Stylesheet goes INSIDE the mount (body), not <head>: GoHighLevel manages\n"
         "  // and rewrites <head>, which drops a link injected there; body content persists.\n"
         f"  if(!document.getElementById('lcg-css')){{var l=document.createElement('link');l.id='lcg-css';l.rel='stylesheet';l.href=A+'/styles.css?v={CONFIG['version']}';mount.insertBefore(l,mount.firstChild);}}\n"
-        "  var ld=" + json.dumps(schema_json(meta)) + ";\n"
+        "  var ld=" + json.dumps(schema_json(meta) if has_schema(meta) else "") + ";\n"
         "  if(ld){var s=document.createElement('script');s.type='application/ld+json';s.text=ld;document.head.appendChild(s);}\n"
         "  var t=mount.querySelector('.nav-toggle'),m=mount.querySelector('.mobile-nav');\n"
         "  if(t&&m){t.addEventListener('click',function(){var o=m.classList.toggle('is-open');t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');});}\n"
@@ -412,10 +432,33 @@ def build_loader(meta):
     )
 
 
+def auto_mount(meta):
+    """JS that handles a missing mount element.
+
+    A "full" page stops. A "top" or "bottom" part creates its own mount at the start or end of
+    <body>, so a GoHighLevel template with no room for a placeholder (the blog post template) only
+    needs the script tag. It also marks <body> with lcg-auto so styles.css can hide the template's
+    own header.
+    """
+    layout = meta.get("layout", "full")
+    if layout == "full":
+        return "  if(!mount){return;}\n"
+    place = "document.body.insertBefore(mount,document.body.firstChild)" if layout == "top" else "document.body.appendChild(mount)"
+    return (
+        "  if(!mount){mount=document.createElement('div');mount.id=" + json.dumps(mount_id(meta)) + ";"
+        + place + ";document.body.classList.add('lcg-auto');}\n"
+    )
+
+
+def mount_id(meta):
+    """Element the loader fills. A "bottom" part gets its own id so it can share a page with a "top" part."""
+    return "lcg-app-bottom" if meta.get("layout") == "bottom" else "lcg-app"
+
+
 def loader_snippet(meta):
     return (
         f"<!-- {CONFIG['seoName']} — {meta['slug']} — paste once into this page's Custom HTML. Future updates are automatic. -->\n"
-        '<div id="lcg-app"></div>\n'
+        f'<div id="{mount_id(meta)}"></div>\n'
         f'<script src="{ASSETS_BASE}/{meta["slug"]}.js"></script>\n'
     )
 
