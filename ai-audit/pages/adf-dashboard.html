@@ -1,4 +1,4 @@
-<!-- Rockstar ADF Lead Dashboard v1.0 | Updated 2026-12-05 20:40 UTC -->
+<!-- Rockstar ADF Lead Dashboard v1.1 | Updated 2026-12-06 00:35 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -219,7 +219,7 @@
 		<div class="card"><h2>Dealers gone quiet</h2><p class="hint">No lead for longer than the dealer's quiet-hours setting. A provider may have stopped sending.</p><div id="w-quiet"></div></div>
 		<div class="card"><h2>Failed leads (last 7 days)</h2><p class="hint">These did not reach HighLevel. Fix the cause, then Resend.</p><div id="w-failed"></div></div>
 		<div class="card"><h2>Retrying now</h2><p class="hint">HighLevel did not answer yet; these retry automatically for about 4 hours.</p><div id="w-pending"></div></div>
-		<div class="card"><h2>Leads to unknown addresses (30 days)</h2><p class="hint">Providers are sending to an address no dealer owns. Add the dealer or tell the provider.</p><div id="w-unknown"></div></div>
+		<div class="card"><h2>Leads to unknown addresses (30 days)</h2><p class="hint">Providers are sending to an address no dealer owns. Add the dealer, or Ignore a former client's address so its leads are dropped quietly.</p><div id="w-unknown"></div><div id="w-ignored"></div></div>
 		<div class="card"><h2>Paused dealers</h2><div id="w-paused"></div></div>
 		<div class="card"><h2>Dealer CRM sends</h2><p class="hint">ADF sent to dealer CRMs (like ProMax) 15 minutes after the last message.</p><div id="w-crm"></div></div>
 	</div>
@@ -576,12 +576,32 @@
 			'This removes ', h('b', { text: d.address }), ' from the dealer list. Leads sent to it afterwards are relayed to the old AWS system, which may also drop them. Its past leads stay in the log. This cannot be undone, but you can add the dealer again.'
 		]));
 		var yes = $('#confirm-yes'), no = $('#confirm-no');
-		yes.disabled = false;
+		yes.textContent = 'Delete'; yes.disabled = false;
 		yes.onclick = function () {
 			yes.disabled = true;
 			api('dealers?address=' + encodeURIComponent(d.address), { method: 'DELETE' }).then(function () { dialog.close(); toast(d.name + ' was deleted.'); return loadDealerTab(); })
 				.catch(function (e) { yes.disabled = false; toast(e.message, true); });
 		};
+		no.onclick = function () { dialog.close(); };
+		dialog.showModal();
+	}
+
+	function setIgnored(address, ignored, button) {
+		if (button) button.disabled = true;
+		return api('ignored', { method: 'POST', body: { address: address, ignored: ignored } }).then(function () {
+			toast(ignored ? address + ' is ignored.' : address + ' is no longer ignored.');
+			return loadDealers().then(renderWatch);
+		}).catch(function (e) { toast(e.message, true); if (button) button.disabled = false; });
+	}
+	function confirmIgnore(address) {
+		var dialog = $('#confirm-dialog');
+		$('#confirm-title').textContent = 'Ignore ' + address + '?';
+		clear($('#confirm-body')).appendChild(h('p', null, [
+			'Leads sent to ', h('b', { text: address }), ' will be dropped without showing anywhere, and the leads already logged for it are removed. Use this for a former client. You can stop ignoring it later from this list.'
+		]));
+		var yes = $('#confirm-yes'), no = $('#confirm-no');
+		yes.textContent = 'Ignore'; yes.disabled = false;
+		yes.onclick = function () { yes.disabled = true; setIgnored(address, true).then(function () { dialog.close(); }); };
 		no.onclick = function () { dialog.close(); };
 		dialog.showModal();
 	}
@@ -825,10 +845,18 @@
 					h('b', { class: 'mono', text: a.address }), h('div', { class: 'muted', text: a.total + ' lead' + (a.total === 1 ? '' : 's') + ', last ' + when(a.last_lead) }),
 					h('div', { style: 'margin-top:6px' }, [
 						h('button', { class: 'light small', text: 'See leads', onclick: function () { $('#lf-dealer').value = a.address; state.leads.offset = 0; showTab('leads'); } }), ' ',
-						h('button', { class: 'small', text: 'Add as dealer', onclick: function () { openDealer(null); $('#dealer-form').address.value = a.address; } })
+						h('button', { class: 'small', text: 'Add as dealer', onclick: function () { openDealer(null); $('#dealer-form').address.value = a.address; } }), ' ',
+						h('button', { class: 'light small', text: 'Ignore', onclick: function () { confirmIgnore(a.address); } })
 					])
 				]));
 			});
+			var ig = clear($('#w-ignored'));
+			if (w.ignored.length) {
+				ig.appendChild(h('h3', { text: 'Ignored addresses', style: 'margin-top:14px' }));
+				w.ignored.forEach(function (addr) {
+					ig.appendChild(watchItem('', [h('span', { class: 'mono', text: addr }), ' ', h('button', { class: 'link small', text: 'Stop ignoring', onclick: function (e) { setIgnored(addr, false, e.target); } })]));
+				});
+			}
 
 			var pa = clear($('#w-paused'));
 			if (!w.paused.length) emptyNote(pa, 'No dealers are paused.');

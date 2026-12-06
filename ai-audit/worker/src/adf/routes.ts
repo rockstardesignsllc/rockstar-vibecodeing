@@ -20,6 +20,7 @@ import type { Env } from '../types';
 import { handleDashboard } from './dashboard';
 import { CONTACT_ID, LOCATION_ID, field, json, keyMatches, saveDealerFromBody } from './http';
 import { addresses, fromMime, fromSendGrid } from './mail';
+import { leadAddressOf } from './rules';
 import { crmStub, routerStub } from './stubs';
 import type { AdfDealer, InboundEmail, LeadStatus } from './types';
 
@@ -34,6 +35,7 @@ const DEFAULT_LOG_ROWS = 100;
 async function route(env: Env, email: InboundEmail): Promise<{ response: Response | null; dealer: AdfDealer | null }> {
 	const router = routerStub(env);
 	const dealer = await router.dealerFor(email.to);
+	if (!dealer && (await router.isIgnored(leadAddressOf(email.to)))) return { response: json(200, { status: 'skipped', reason: 'ignored address' }), dealer };
 	if (dealer?.paused) {
 		const row = await router.logPassThrough(email, dealer, 'skipped', 'dealer is paused');
 		return { response: json(200, { status: row.status, reason: row.reason }), dealer };

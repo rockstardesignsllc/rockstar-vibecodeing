@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.30: Ignore a former client's lead address
+- Watch list > unknown addresses gets an Ignore button (with a confirmation) and an "Ignored addresses" list with Stop ignoring. An ignored address's lead emails are answered 200 and dropped without logging or relaying, and its logged leads are removed. `POST /adf/dashboard/api/ignored {"address","ignored"}`; refused while a dealer owns the address. Page `adf-dashboard.html` v1.1.
+
 ## v1.29.6: Browser-started inventory run for sites that refuse the scheduled crawler
 - McCloskey, Coastal and Jay Hodge Ford answer 403 to every request the scheduled crawl makes (from the desk, or through the InventoryFetcher binding), and 200 to the Worker while it answers a browser's request. Dealers now have `crawl_trigger`: `schedule` (Redemption, Wildcat) or `browser` (the other three).
 - `POST /inventory/admin/browser-run` (x-admin-key) reads every `browser` dealer's pages in the Worker handling that request and hands the result to the desk (`InventoryDesk.applyCrawl`), with the same keep-the-old-list and alert-once rules. Mat's browser calls it nightly at 1 AM Central until the dealers' vendors send inventory feeds. `POST /inventory/admin/crawl/<dealer>` crawls a `browser` dealer the same way.
