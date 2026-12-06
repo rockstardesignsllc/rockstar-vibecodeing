@@ -825,7 +825,7 @@ a {
 }
 
 .home-pastors__photo { width: 100%; max-width: 440px; justify-self: center; transform: rotate(-2.5deg); }
-.home-pastors__photo img { aspect-ratio: 4 / 5; filter: none; }
+.home-pastors__photo img { aspect-ratio: 1 / 1; filter: none; }
 
 .home-pastors__title { margin: 0 0 22px; font-size: clamp(2rem, 3.4vw, 3rem); }
 
