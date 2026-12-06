@@ -3,6 +3,12 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.0 — 2026-12-06
+- Home page redesign: the cut paper collage look from the worship slides and invitation slide. Torn paper headline strips, taped black and white photos of the gathering, ransom letter accents on one word per section, a framed "Plan your first visit" card with the service time up top, a dark navy message band with gold, and taped "What to expect" cards. Clean, readable body text and buttons stay.
+- New shared collage pieces in `styles.css` (`cut-strip`, `cut-ransom`, `cut-photo`, `cut-card`, `cut-btn`, `cut-tape`) for other pages to reuse. Fonts: Old Standard TT, Special Elite and Oswald from Google Fonts. Removed the old home only styles.
+- The homepage message video now updates itself: `latestMessage` in `site.config.json`, kept current by `update_message.py` and the "Church homepage message video" workflow (newest upload in the Messages playlist).
+- Site photos live in `img/` and publish to `assets.rockstarinfo.com/church/img/`.
+
 ## v1.11 — 2026-12-03
 - Menu: added a red "ARISE" pill button at the end of the top menu (desktop and mobile, every page) linking to the Arise Christmas 2026 giving tree page. Menu items can now set `"pill": true` in `site.config.json` to render as a pill.
 

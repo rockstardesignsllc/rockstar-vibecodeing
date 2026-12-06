@@ -23,7 +23,7 @@ Use these inside `pages/*.html` and `pages.json` instead of hardcoding; `build.p
 
 `{{SITE_URL}}` `{{BRAND}}` `{{TAGLINE}}` `{{SERVICE_TIME}}` `{{ADDRESS}}` `{{ADDRESS_SHORT}}`
 `{{MAP_URL}}` `{{PHONE}}` `{{PHONE_TEL}}` `{{EMAIL}}` `{{GIVE_URL}}` `{{MERCH_URL}}`
-`{{FACEBOOK}}` `{{INSTAGRAM}}` `{{YOUTUBE}}` `{{TIKTOK}}`
+`{{FACEBOOK}}` `{{INSTAGRAM}}` `{{YOUTUBE}}` `{{TIKTOK}}` `{{ASSETS}}` `{{MESSAGE_VIDEO_ID}}` `{{MESSAGE_TITLE}}`
 
 ## How to make a change
 
@@ -65,3 +65,21 @@ Build outputs:
 `past-sermons` · `what-we-believe` · `social` · `contact-us` · `generosity` · `resources` ·
 `privacy-policy` · `terms-of-service` · `/` (home) · `/meal` (seasonal — not linked in the
 menu or footer) · `/worship` (utility slideshow) · Pastor Mat booking page.
+
+## Homepage message video (automatic)
+
+The homepage "This week's message" video comes from `latestMessage` in `site.config.json`.
+`.github/workflows/church-message-weekly.yml` runs Sunday afternoon, Sunday night, Monday morning and
+Wednesday morning (Central). It runs `update_message.py`, which reads the channel's public YouTube RSS
+feed and picks the newest upload that's in the Messages playlist (`playlistId`). When that's a new video,
+it commits the new ID and title to `main` and publishes the site. No YouTube login or API key is needed.
+
+- A video only shows up once it's in the Messages playlist, so Shorts and other clips never land on the homepage.
+- To pick a video by hand, edit `latestMessage.videoId` and `title`, rebuild, and merge. The next run only
+  changes it again when a newer message is in the playlist.
+- To update right away, run the workflow from the Actions tab ("Run workflow").
+
+## Images
+
+`img/` holds site photos (homepage collage). The build publishes them to
+`https://assets.rockstarinfo.com/church/img/<file>`, and pages use them as `{{ASSETS}}/img/<file>`.

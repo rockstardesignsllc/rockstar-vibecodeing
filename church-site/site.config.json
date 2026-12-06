@@ -1,7 +1,7 @@
 {
   "brand": "Church.",
-  "version": "1.11",
-  "updated": "2026-12-03",
+  "version": "2.0",
+  "updated": "2026-12-06",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
     "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262",
@@ -26,6 +26,12 @@
     { "name": "Mat Koenig", "jobTitle": "Pastor" },
     { "name": "Dara Koenig", "jobTitle": "Pastor" }
   ],
+  "latestMessage": {
+    "videoId": "mWVgPp_4sbs",
+    "title": "Why Your Prayer Life Isn't a Vending Machine | The Power of Prayer",
+    "playlistId": "PLvYI5d5W8WVai_6sMHAazd4jr8qSuZ7gh",
+    "channelId": "UChfZHgOA0fOrWAMKRnz8oAQ"
+  },
   "merchUrl": "https://www.stickermule.com/church",
   "giveUrl": "https://localchurchgathering.com/generosity",
   "social": {
