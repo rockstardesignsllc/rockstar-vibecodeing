@@ -66,6 +66,7 @@
     "sticky": { "label": "{{SERVICE_TIME}}", "sub": "{{ADDRESS_SHORT}}", "href": "https://localchurchgathering.com/contact-us#visit-info", "btn": "Get Connected" }
   },
   {"slug": "blog", "file": "blog.html", "title": "Blog", "path": "/blog", "formEmbed": false, "layout": "top", "seoTitle": "Church Blog | Local Church Gathering, Smithville TN", "description": "Practical thoughts, encouragement, and biblical truth from our Smithville, TN church to help you follow Jesus throughout the week."},
+  {"slug": "blog-site", "file": "blog.html", "title": "Growing Faith Blog", "path": "/blog-site", "formEmbed": false, "layout": "top", "seoTitle": "Growing Faith Blog | Local Church Gathering, Smithville TN", "description": "Real life notes on faith, family and following Jesus from Pastor Mat and our Smithville, TN church."},
   {"slug": "blog-header", "file": null, "title": "Blog", "path": "/blog", "formEmbed": false, "layout": "top"},
   {"slug": "blog-footer", "file": null, "title": "Blog", "path": "/blog", "formEmbed": false, "layout": "bottom", "sticky": {"label": "{{SERVICE_TIME}}", "sub": "{{ADDRESS_SHORT}}", "href": "https://localchurchgathering.com/contact-us#visit-info", "btn": "Get Connected"}}
 ]

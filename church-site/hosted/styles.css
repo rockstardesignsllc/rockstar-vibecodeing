@@ -1,4 +1,4 @@
-/* Local Church Gathering (Church.) — shared styles — v2.6 · updated 2026-12-06 */
+/* Local Church Gathering (Church.) — shared styles — v2.7 · updated 2026-12-06 */
 @import url("https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@700&family=Oswald:wght@500;700&family=Special+Elite&display=swap");
 :root {
     --bg: #efece6;
@@ -2706,6 +2706,133 @@ body:has(.lcg-top) .c-section {
     color: var(--accent) !important;
 }
 
+/* Blog site home (/blog-site): signup box and post grid.
+   GoHighLevel styles these by element id, so :not(#lcg) lifts these rules to id specificity. */
+.c-blog-subscribe-form:not(#lcg) .subscribe-wrapper-plain {
+    background: var(--navy) !important;
+    border-radius: 0 !important;
+    clip-path: var(--torn-panel);
+    padding: 40px 36px !important;
+}
+
+.c-blog-subscribe-form:not(#lcg) .subscribe-title {
+    font-family: var(--font-news) !important;
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem) !important;
+    color: var(--gold) !important;
+}
+
+.c-blog-subscribe-form:not(#lcg) .subscribe-description {
+    font-family: Inter, sans-serif !important;
+    line-height: 1.65 !important;
+    color: rgba(255, 255, 255, 0.86) !important;
+}
+
+.c-blog-subscribe-form:not(#lcg) .subscribe-email-input {
+    font-family: var(--font-type) !important;
+    border: 2.5px solid #fff !important;
+    border-radius: 0 !important;
+}
+
+.c-blog-subscribe-form:not(#lcg) .subscribe-button {
+    font-family: var(--font-label) !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink) !important;
+    background: var(--gold) !important;
+    border: 2.5px solid var(--gold) !important;
+    border-radius: 0 !important;
+}
+
+.c-blog-post:not(#lcg) .hl-blog-post-home {
+    background: transparent !important;
+}
+
+.c-blog-post:not(#lcg) .blog-heading {
+    display: inline-block;
+    padding: 6px 16px;
+    font-family: var(--font-news) !important;
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem) !important;
+    color: #fff !important;
+    background: var(--ink);
+    clip-path: var(--torn-strip);
+    transform: rotate(-1deg);
+}
+
+.c-blog-post:not(#lcg) .blog-box {
+    position: relative;
+    background: var(--surface);
+    border: 2.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 16px 16px 20px;
+    transform: rotate(-0.5deg);
+}
+
+.c-blog-post:not(#lcg) .blog-post-wrapper-list:nth-child(even) .blog-box {
+    transform: rotate(0.5deg);
+}
+
+.c-blog-post:not(#lcg) .blog-box::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: -13px;
+    left: 50%;
+    width: 86px;
+    height: 24px;
+    margin-left: -43px;
+    background: var(--tape);
+    transform: rotate(-4deg);
+}
+
+.c-blog-post:not(#lcg) .blog-image img {
+    border-radius: 0 !important;
+    filter: grayscale(1) contrast(1.05);
+    transition: filter 0.25s ease;
+}
+
+.c-blog-post:not(#lcg) .blog-box:hover .blog-image img {
+    filter: none;
+}
+
+.c-blog-post:not(#lcg) .blog-title,
+.c-blog-post:not(#lcg) .blog-title a {
+    font-family: var(--font-news) !important;
+    font-size: 1.35rem !important;
+    line-height: 1.15 !important;
+    text-transform: none !important;
+    color: var(--ink) !important;
+}
+
+.c-blog-post:not(#lcg) .blog-author,
+.c-blog-post:not(#lcg) .blog-author *,
+.c-blog-post:not(#lcg) .blog-publish-date {
+    font-family: var(--font-type) !important;
+    color: var(--text-soft) !important;
+}
+
+.c-blog-post:not(#lcg) .blog-description {
+    font-family: Inter, sans-serif !important;
+    line-height: 1.6 !important;
+    color: var(--text-soft) !important;
+}
+
+.c-blog-post:not(#lcg) .blog-tag {
+    font-family: var(--font-type) !important;
+    color: var(--ink) !important;
+    background: transparent !important;
+    border: 1.5px dashed var(--ink);
+    border-radius: 0 !important;
+}
+
+.c-blog-post:not(#lcg) .blog-button {
+    font-family: var(--font-label) !important;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent) !important;
+}
+
 @media (max-width: 767px) {
     .c-blog .blog-item,
     .c-blog .blog-item:nth-child(even) {
@@ -2713,6 +2840,11 @@ body:has(.lcg-top) .c-section {
     }
 
     .c-blog .blog-item img {
+        transform: none;
+    }
+
+    .c-blog-post:not(#lcg) .blog-box,
+    .c-blog-post:not(#lcg) .blog-post-wrapper-list:nth-child(even) .blog-box {
         transform: none;
     }
 }

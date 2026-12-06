@@ -3,6 +3,10 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.7 — 2026-12-06
+- Growing Faith blog home (`/blog-site`) in the collage look: new `blog-site` loader (same hero as `/blog`, its own page schema) above the signup box, `blog-footer` below the post grid. The signup box is a navy torn edge panel with a gold title and button, and the post grid gets taped paper cards, black and white photos and a torn strip heading.
+- New share image `og/og-blog-site.png`.
+
 ## v2.6 — 2026-12-06
 - Blog in the collage look. `/blog` now uses hosted loaders like every other page: `blog` (header plus a torn paper strip hero) above the GoHighLevel blog widget and `blog-footer` below it. Blog posts get the same header and footer from `blog-header` and `blog-footer` in the GoHighLevel blog post template.
 - New page layouts in `pages.json`: `"layout": "top"` (banner, header and page body) and `"layout": "bottom"` (footer and sticky bar), for GoHighLevel pages with a native element in the middle. When their placeholder is missing, these loaders add it to the start or end of `<body>` and mark the page `lcg-auto`, which hides the template's own menu.

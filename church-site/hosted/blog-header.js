@@ -1,4 +1,4 @@
-/* Local Church Gathering — blog-header — v2.6 · 2026-12-06 */
+/* Local Church Gathering — blog-header — v2.7 · 2026-12-06 */
 (function(){
   var A='https://assets.rockstarinfo.com/church';
   var mount=document.getElementById('lcg-app');
@@ -7,7 +7,7 @@
   if(Date.now()>=Date.parse("2026-12-30T07:00:00-06:00")){var bn=document.getElementById('lcg-banner');if(bn){bn.remove();}}
   // Stylesheet goes INSIDE the mount (body), not <head>: GoHighLevel manages
   // and rewrites <head>, which drops a link injected there; body content persists.
-  if(!document.getElementById('lcg-css')){var l=document.createElement('link');l.id='lcg-css';l.rel='stylesheet';l.href=A+'/styles.css?v=2.6';mount.insertBefore(l,mount.firstChild);}
+  if(!document.getElementById('lcg-css')){var l=document.createElement('link');l.id='lcg-css';l.rel='stylesheet';l.href=A+'/styles.css?v=2.7';mount.insertBefore(l,mount.firstChild);}
   var ld="";
   if(ld){var s=document.createElement('script');s.type='application/ld+json';s.text=ld;document.head.appendChild(s);}
   var t=mount.querySelector('.nav-toggle'),m=mount.querySelector('.mobile-nav');

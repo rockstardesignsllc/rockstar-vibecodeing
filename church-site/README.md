@@ -73,6 +73,8 @@ loader. They use partial layouts (`"layout"` in `pages.json`) instead:
 
 - `/blog` (website page "Church Blog"): Custom HTML with `loaders/blog.html` (header and the torn
   paper hero) above the blog widget, and `loaders/blog-footer.html` (footer) below it.
+- `/blog-site` (Growing Faith blog home, Sites > Blogs > Growing Faith > Edit blog site > Blog Home):
+  `loaders/blog-site.html` in the top Custom HTML and `loaders/blog-footer.html` in the bottom one.
 - Blog posts (Sites > Blogs > Growing Faith > Edit blog site > Blog Post): one Custom HTML element
   holding the two script tags from `loaders/blog-header.html` and `loaders/blog-footer.html`. With no
   placeholder on the page, these loaders add the header at the top of the page and the footer at the
