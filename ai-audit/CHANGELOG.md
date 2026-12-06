@@ -1,5 +1,12 @@
 # Rockstar AI Audit changelog
 
+## v1.32: Lead system watches itself every 10 minutes
+- The weekend checks ran from Mat's Chrome, which stops when his Mac sleeps. The Worker's 10 minute cron now calls `AdfRouter.health()`, which needs no browser and emails Mat only about a problem:
+  - retries more than 5 minutes overdue (the router's alarm did not run) are sent, and the alarm is set again;
+  - quiet dealers are checked, now including dealers still relayed to AWS (Wildcat), one email per quiet spell;
+  - a relay to the old AWS intake still failed after 30 minutes of SendGrid retries is emailed once (new `health_alerts` table);
+  - no lead email for any dealer in 8 hours (SendGrid Inbound Parse likely broken) is emailed once per silent spell.
+
 ## v1.31.1: Wait longer for HighLevel before trying a lead again
 - Donna Irby's CARFAX lead (re-read 12/05 10:19 PM CT) landed in Jay Hodge Ford's HighLevel on the first post, but HighLevel took more than 15 seconds to answer, so it was posted twice more. The webhook wait is now 60 seconds. The dealers' 24-hour "ai greeted" locks kept the extra posts from texting the customer again.
 

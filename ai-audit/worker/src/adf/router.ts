@@ -45,6 +45,13 @@ const DAY_MS = 24 * HOUR_MS;
 const RETRY_DELAYS_MS = [MINUTE_MS, 5 * MINUTE_MS, 15 * MINUTE_MS, HOUR_MS, 3 * HOUR_MS];
 /** How often the alarm looks for addresses that have gone quiet when no retry is due sooner. */
 const QUIET_CHECK_MS = HOUR_MS;
+/** A retry this far past due means the router's alarm did not run, so the health check sends it instead. */
+const OVERDUE_MS = 5 * MINUTE_MS;
+/** SendGrid retries a failed relay on its own; a relay still failed after this long needs a person. */
+const RELAY_STUCK_MS = 30 * MINUTE_MS;
+/** No lead email to any address for this long means the inbound path (SendGrid Inbound Parse to this Worker) is likely broken. */
+const INTAKE_SILENT_MS = 8 * HOUR_MS;
+const INTAKE_SILENT_SETTING = 'intake_silent_alerted_for';
 const KEEP_DAYS = 180;
 const MAX_LOG_ROWS = 500;
 /**
@@ -211,6 +218,7 @@ export class AdfRouter extends DurableObject<Env> {
 			sql.exec('CREATE INDEX IF NOT EXISTS leads_due ON leads (status, next_at)');
 			sql.exec('CREATE INDEX IF NOT EXISTS leads_received ON leads (received_at)');
 			sql.exec('CREATE TABLE IF NOT EXISTS quiet_alerts (address TEXT PRIMARY KEY, alerted_at INTEGER NOT NULL)');
+			sql.exec('CREATE TABLE IF NOT EXISTS health_alerts (id TEXT PRIMARY KEY, alerted_at INTEGER NOT NULL)');
 			sql.exec(`CREATE TABLE IF NOT EXISTS crm_sends (
 				id INTEGER PRIMARY KEY AUTOINCREMENT,
 				at INTEGER NOT NULL,
@@ -734,23 +742,74 @@ export class AdfRouter extends DurableObject<Env> {
 	async alarm(): Promise<void> {
 		const now = Date.now();
 		const dealers = await this.dealers();
-		const due = this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE status = 'pending' AND next_at <= ?`, now).toArray();
+		await this.sendDue(dealers, now);
+		await this.checkQuiet(dealers, now);
+		this.ctx.storage.sql.exec('DELETE FROM leads WHERE received_at < ?', now - KEEP_DAYS * DAY_MS);
+		this.ctx.storage.sql.exec('DELETE FROM crm_sends WHERE at < ?', now - KEEP_DAYS * DAY_MS);
+		this.ctx.storage.sql.exec('DELETE FROM health_alerts WHERE alerted_at < ?', now - KEEP_DAYS * DAY_MS);
+		await this.ctx.storage.deleteAlarm();
+		await this.schedule();
+	}
+
+	/** Posts every retry that is due (or, for the health check, overdue by `graceMs`). */
+	private async sendDue(dealers: AdfDealer[], now: number, graceMs = 0): Promise<number> {
+		const due = this.ctx.storage.sql.exec<LeadRow>(`SELECT ${LOG_COLUMNS} FROM leads WHERE status = 'pending' AND next_at <= ?`, now - graceMs).toArray();
 		for (const row of due) {
 			const dealer = dealers.find(d => d.address === row.address);
 			if (dealer) await this.deliver(row, dealer);
 			else this.ctx.storage.sql.exec("UPDATE leads SET status = 'failed', reason = 'dealer was removed', next_at = NULL WHERE id = ?", row.id);
 		}
-		await this.checkQuiet(dealers, now);
-		this.ctx.storage.sql.exec('DELETE FROM leads WHERE received_at < ?', now - KEEP_DAYS * DAY_MS);
-		this.ctx.storage.sql.exec('DELETE FROM crm_sends WHERE at < ?', now - KEEP_DAYS * DAY_MS);
-		await this.ctx.storage.deleteAlarm();
-		await this.schedule();
+		return due.length;
 	}
 
-	/** One email per quiet spell for each active address this router handles that has had no lead for its quiet_hours. */
+	/**
+	 * Run by the Worker's 10 minute cron, apart from the router's own alarm, so problems are caught with no one
+	 * watching: retries the alarm missed are sent (and the alarm set again), quiet dealers are checked, relays to AWS that SendGrid's own retries
+	 * have not fixed are emailed once, and a lead intake that has gone silent is emailed once per silent spell.
+	 */
+	async health(): Promise<void> {
+		const now = Date.now();
+		const sql = this.ctx.storage.sql;
+		const dealers = await this.dealers();
+		const overdue = await this.sendDue(dealers, now, OVERDUE_MS);
+		if (overdue > 0) console.warn(`adf health: sent ${overdue} overdue retries the alarm missed`);
+		await this.checkQuiet(dealers, now);
+		await this.schedule();
+
+		const stuck = sql
+			.exec<LeadRow>(
+				`SELECT ${LOG_COLUMNS} FROM leads WHERE status = 'failed' AND reason LIKE 'relay to AWS failed%' AND received_at < ? AND received_at > ?
+				 AND id NOT IN (SELECT id FROM health_alerts) ORDER BY received_at`,
+				now - RELAY_STUCK_MS,
+				now - DAY_MS
+			)
+			.toArray();
+		if (stuck.length > 0) {
+			for (const row of stuck) sql.exec('INSERT OR IGNORE INTO health_alerts (id, alerted_at) VALUES (?, ?)', row.id, now);
+			const items = stuck.map(r => `<li>${escape(r.address)}: ${escape(r.subject)} (${new Date(r.received_at).toISOString().slice(0, 16).replace('T', ' ')} UTC): ${escape(r.reason)}</li>`).join('');
+			await this.alert(
+				`${stuck.length} lead email${stuck.length === 1 ? '' : 's'} could not reach the old AWS intake`,
+				`<p>These were for dealers still on AWS. The relay failed and has not worked on SendGrid's retries for over 30 minutes, so they may not be in HighLevel:</p><ul>${items}</ul><p>Check that https://app.ghlsupportbot.com is up, or move the dealer to Cloudflare.</p>`
+			);
+		}
+
+		const last = sql.exec<{ at: number | null }>('SELECT MAX(received_at) AS at FROM leads').toArray()[0]?.at ?? null;
+		if (last !== null && now - last >= INTAKE_SILENT_MS) {
+			const alertedFor = sql.exec<{ value: string }>('SELECT value FROM settings WHERE key = ?', INTAKE_SILENT_SETTING).toArray()[0]?.value;
+			if (alertedFor !== String(last)) {
+				sql.exec('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', INTAKE_SILENT_SETTING, String(last));
+				await this.alert(
+					`No lead emails at all in ${Math.round((now - last) / HOUR_MS)} hours`,
+					`<p>No lead email has reached the lead system for any dealer since ${new Date(last).toISOString().slice(0, 16).replace('T', ' ')} UTC. Usually that means the SendGrid Inbound Parse for leads.rockstarcrm.app is not posting to the Worker any more. Check SendGrid > Settings > Inbound Parse.</p>`
+				);
+			}
+		}
+	}
+
+	/** One email per quiet spell for each active dealer (on Cloudflare or still relayed to AWS) that has had no lead for its quiet_hours. */
 	private async checkQuiet(dealers: AdfDealer[], now: number): Promise<void> {
 		for (const dealer of dealers) {
-			if (dealer.handler !== 'cloudflare' || dealer.paused || dealer.quiet_hours <= 0) continue;
+			if (dealer.paused || dealer.quiet_hours <= 0) continue;
 			const last = this.ctx.storage.sql.exec<{ at: number | null }>('SELECT MAX(received_at) AS at FROM leads WHERE address = ?', dealer.address).toArray()[0]?.at ?? null;
 			if (last === null || now - last < dealer.quiet_hours * HOUR_MS) continue;
 			if (this.ctx.storage.sql.exec('SELECT 1 FROM quiet_alerts WHERE address = ?', dealer.address).toArray().length > 0) continue;

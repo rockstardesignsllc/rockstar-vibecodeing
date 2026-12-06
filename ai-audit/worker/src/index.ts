@@ -30,6 +30,7 @@
 import { AdfRouter } from './adf/router';
 import { CrmSync } from './adf/crm';
 import { handleAdf, handleLeadEmail } from './adf/routes';
+import { routerStub } from './adf/stubs';
 import { DealerCoach } from './coach/dealer';
 import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
@@ -218,6 +219,7 @@ export default {
 		if (controller.cron === EVERY_TEN_MINUTES) {
 			ctx.waitUntil(desk(env).poll());
 			ctx.waitUntil(inventoryDesk(env).catchUp());
+			ctx.waitUntil(routerStub(env).health());
 			return;
 		}
 		// The nightly inventory crawl is scheduled at both 06:00 and 07:00 UTC; only the one that is 1 AM in Chicago runs.
