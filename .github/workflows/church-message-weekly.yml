@@ -32,7 +32,9 @@ jobs:
           ref: main
 
       - name: Install yt-dlp (reads the full Messages playlist)
-        run: python3 -m pip install --quiet --user yt-dlp
+        run: |
+          python3 -m pip install --quiet --user yt-dlp
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Find the newest message
         id: find

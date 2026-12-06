@@ -71,12 +71,18 @@ def main():
         print("unchanged")
         return 1
 
-    in_playlist = {v for v, *_ in playlist} | playlist_ids_full(msg["playlistId"])
+    full = playlist_ids_full(msg["playlistId"])
+    in_playlist = {v for v, *_ in playlist} | full
+    print(f"Messages playlist: {len(playlist)} in feed, {len(full)} from yt-dlp.", file=sys.stderr)
+    for video_id, title, published, link in channel:
+        tag = "short" if "/shorts/" in link else ("message" if video_id in in_playlist else "not in playlist")
+        print(f"  {published[:10]}  {video_id}  [{tag}]  {title}", file=sys.stderr)
+
     candidates = [c for c in channel if c[0] in in_playlist and "/shorts/" not in c[3]]
     if not candidates:
         print("None of the channel's recent uploads are in the Messages playlist yet.", file=sys.stderr)
         print("unchanged")
-        return 1
+        return 0
 
     video_id, title, published, _ = candidates[0]
     if video_id == msg["videoId"] and title == msg["title"]:
