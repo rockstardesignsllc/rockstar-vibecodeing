@@ -13,7 +13,8 @@ const formText = (form: FormData, name: string): string => {
 	return typeof value === 'string' ? value : '';
 };
 
-const looksLikeXml = (name: string, type: string): boolean => /xml|adf/i.test(name) || /xml/i.test(type) || /text\/plain/i.test(type);
+/** Every attachment but images and media is read, because providers label ADF files many ways (`.dat`, octet-stream, none); `extractAdf` decides. */
+const mayHoldAdf = (type: string): boolean => !/^(image|audio|video)\//i.test(type);
 
 /**
  * SendGrid's Inbound Parse post (multipart form): to, from, subject, text, html, envelope (JSON with the real
@@ -31,7 +32,7 @@ export async function fromSendGrid(form: FormData): Promise<InboundEmail> {
 	const attachments: string[] = [];
 	for (const [, value] of form.entries()) {
 		if (typeof value === 'string') continue;
-		if (value.size > MAX_ATTACHMENT_BYTES || !looksLikeXml(value.name, value.type)) continue;
+		if (value.size > MAX_ATTACHMENT_BYTES || !mayHoldAdf(value.type)) continue;
 		attachments.push(await value.text());
 	}
 	return {
@@ -49,7 +50,7 @@ export async function fromMime(raw: ArrayBuffer, envelopeTo: string, envelopeFro
 	const email = await PostalMime.parse(raw);
 	const decoder = new TextDecoder();
 	const attachments = email.attachments
-		.filter(a => looksLikeXml(a.filename ?? '', a.mimeType) && (typeof a.content === 'string' ? a.content.length : a.content.byteLength) <= MAX_ATTACHMENT_BYTES)
+		.filter(a => mayHoldAdf(a.mimeType) && (typeof a.content === 'string' ? a.content.length : a.content.byteLength) <= MAX_ATTACHMENT_BYTES)
 		.map(a => (typeof a.content === 'string' ? a.content : decoder.decode(a.content)));
 	const fromHeader = email.from ? `${email.from.name ?? ''} <${email.from.address ?? envelopeFrom}>`.trim() : envelopeFrom;
 	return {

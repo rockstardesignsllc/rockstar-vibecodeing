@@ -127,6 +127,16 @@ const iso = (at: number | null): string => (at === null ? '' : new Date(at).toIS
 
 const LOG_COLUMNS = 'id, received_at, address, sender, subject, status, reason, customer, provider, attempts, payload';
 
+/** What an email with no ADF looked like, kept in the lead's detail so the parser can be taught its format. */
+const noAdfSample = (email: InboundEmail): string =>
+	[
+		'[No ADF document was found in this email]',
+		`Attachments read: ${email.attachments.length}`,
+		...email.attachments.map((a, i) => `--- attachment ${i + 1} ---\n${a.slice(0, 1500)}`),
+		`--- text body ---\n${email.text.slice(0, 3000)}`,
+		`--- html body ---\n${email.html.slice(0, 3000)}`
+	].join('\n');
+
 function readLight(email: InboundEmail): LightRead {
 	const xml = findAdf(email);
 	if (!xml) return { xml: null, lead: null };
@@ -383,7 +393,7 @@ export class AdfRouter extends DurableObject<Env> {
 		};
 
 		if (!xml) {
-			const row = this.insert({ ...base, reason: 'no ADF document found in the email' });
+			const row = this.insert({ ...base, reason: 'no ADF document found in the email', xml: noAdfSample(email) });
 			await this.alert(`Lead email at ${dealer.name} had no ADF in it`, `<p>An email to <b>${escape(dealer.address)}</b> from ${escape(email.from)} (subject "${escape(email.subject)}") had no ADF document, so nothing went to HighLevel. Open the lead log to see it.</p>`);
 			return toLogRow(row);
 		}
@@ -424,7 +434,9 @@ export class AdfRouter extends DurableObject<Env> {
 			this.ctx.storage.sql.exec('UPDATE leads SET status = ?, reason = ?, attempts = attempts + 1 WHERE id = ?', status, reason.slice(0, 500), seen.id);
 			return { ...toLogRow(seen), status, reason, attempts: seen.attempts + 1 };
 		}
-		const { xml, lead } = readLight(email);
+		const read = readLight(email);
+		const { lead } = read;
+		const xml = read.xml ?? noAdfSample(email);
 		const row = this.insert({
 			hash,
 			address,

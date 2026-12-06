@@ -1,5 +1,10 @@
 # Rockstar AI Audit changelog
 
+## v1.30.1: A lead the new parser can't find ADF in goes to the old intake
+- A CARFAX lead to Jay Hodge Ford (12/05 9:01 PM CT) came through with no ADF the parser could find and was dropped. While AWS still runs, an email for a `cloudflare` dealer with no ADF found is now relayed to the old intake byte for byte (logged as relayed, "no ADF found by the new parser") instead of failing.
+- Every attachment except images, audio and video is now read for ADF, whatever its name or type, since providers label ADF files many ways.
+- An email with no ADF keeps a sample (attachments, text and HTML bodies) in the lead's detail, so the parser can be taught that format.
+
 ## v1.30: Ignore a former client's lead address
 - Watch list > unknown addresses gets an Ignore button (with a confirmation) and an "Ignored addresses" list with Stop ignoring. An ignored address's lead emails are answered 200 and dropped without logging or relaying, and its logged leads are removed. `POST /adf/dashboard/api/ignored {"address","ignored"}`; refused while a dealer owns the address. Page `adf-dashboard.html` v1.1.
 
