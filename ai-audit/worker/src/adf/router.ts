@@ -15,6 +15,7 @@ import { phoneKey } from '../coach/ghl';
 import type { Env } from '../types';
 import { findAdf } from './mail';
 import { parseAdf } from './parse';
+import { openerLine } from './opener';
 import { webhookPayload } from './payload';
 import { customerOf, leadAddressOf, skipReason } from './rules';
 import { providerName } from './sources';
@@ -420,7 +421,7 @@ export class AdfRouter extends DurableObject<Env> {
 		if (!lead) return 'still no lead found in this email';
 		const skipped = skipReason(body, row.subject);
 		if (skipped) return `this email is skipped: ${skipped}`;
-		const payload = webhookPayload(lead, row.sender);
+		const payload = webhookPayload(lead, row.sender, await openerLine(this.env, dealer.name, lead));
 		this.ctx.storage.sql.exec(
 			`UPDATE leads SET status = 'pending', reason = 'read again from the kept email, waiting to post', attempts = 0, next_at = ?,
 			 customer = ?, provider = ?, email = ?, phone = ?, lead = ?, payload = ?, location_id = ? WHERE id = ?`,
@@ -534,7 +535,7 @@ export class AdfRouter extends DurableObject<Env> {
 			reason: base.xml ? 'waiting to post' : 'read from a plain-text lead email, waiting to post',
 			lead,
 			provider: providerName(lead.provider, from),
-			payload: webhookPayload(lead, from),
+			payload: webhookPayload(lead, from, await openerLine(this.env, dealer.name, lead)),
 			next_at: Date.now()
 		});
 		this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);

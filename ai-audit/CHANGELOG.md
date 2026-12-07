@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.34: AI opener line for leads with no vehicle
+- Mat's rule (12/07): when a lead names no vehicle, the first text answers the customer's comments and moves the conversation forward; when the comments are blank too, it asks "What can I get you information on?". Every ADF post now carries `adf.leadInfo.opener`: empty when the lead names a vehicle (dealers keep their vehicle opener), "What can I get you information on?" when there are no comments, otherwise a short Claude-written reply to the comments that ends with one question (no invented prices, stock or approvals; falls back to "Thanks for reaching out. What can I get you information on?" on any error). Dealer intake workflows map it to a contact field and use it in their no-vehicle opener (`adf/opener.ts`).
+
 ## v1.33.3: No more "Got your request on the    ." when a lead has no vehicle
 - ADF leads with no vehicle (Overfuel calculator, contact-us forms) were posted to HighLevel with a single space in interest vehicle year, make, model and trim, the old AWS habit. HighLevel counts a space as "not empty", so openers took the "+ vehicle" branch and texted a blank car (McCloskey, Alyssa Hamilton 12/07). Those four fields now go out empty, so the dealers' existing no-vehicle branches fire. Other fields keep the single space.
 - New key `interestVehicle.modelOrVehicle`: the model, or the word "vehicle" when there is none, for drip emails like "Are you still interested in the ...?" (Coastal maps it to Lead Model).

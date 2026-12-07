@@ -24,7 +24,8 @@ const emptyVehicle: AdfVehicle = {
 	interest: '', status: '', year: '', make: '', model: '', trim: '', vin: '', stock: '', odometer: '', odometer_units: '', price: '', color: '', comments: ''
 };
 
-export function webhookPayload(lead: AdfLead, from: string): object {
+/** `opener` is the AI line for no-vehicle openers (see `openerLine`), empty when the lead names a vehicle. */
+export function webhookPayload(lead: AdfLead, from: string, opener = ''): object {
 	const v = lead.vehicle ?? emptyVehicle;
 	const t = lead.trade ?? emptyVehicle;
 	return {
@@ -48,7 +49,8 @@ export function webhookPayload(lead: AdfLead, from: string): object {
 				state: lead.state,
 				zip: lead.zip,
 				timeframe: lead.timeframe,
-				extraDetails: lead.extras.join('\n')
+				extraDetails: lead.extras.join('\n'),
+				opener
 			},
 			interestVehicle: {
 				make: vehicleWord(v.make),
