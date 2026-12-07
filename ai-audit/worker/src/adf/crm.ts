@@ -229,7 +229,12 @@ export class CrmSync extends DurableObject<Env> {
 		const transcript = transcriptLines(messages.slice(-TRANSCRIPT_MESSAGES), timeZone);
 		const when = adfDate(new Date(now), timeZone).slice(0, 16).replace('T', ' ');
 		let summary = state.summary;
-		if (writeSummary) {
+		if (writeSummary && !transcript.some(line => line.includes('] Customer ('))) {
+			if (!crmSend) {
+				await this.ctx.storage.put(STATE_KEY, { ...state, summarized_through: Math.max(last, now), failures: 0, crm_due: false, force: false });
+				return 'nothing_new';
+			}
+		} else if (writeSummary) {
 			summary = await summarize(this.env, dealer.name, lead, transcript);
 			await ghl.setCustomField(access, state.contact_id, SUMMARY_FIELD, summary);
 			await ghl.addNote(access, state.contact_id, `Rockstar AI conversation summary (${when})\n\n${summary}`);

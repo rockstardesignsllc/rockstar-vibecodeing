@@ -299,7 +299,7 @@ export const updateContact = (dealer: Dealer, contactId: string, fields: { first
 export const setCustomField = (dealer: Dealer, contactId: string, key: string, value: string): Promise<unknown> =>
 	request(dealer, 'PUT', `/contacts/${contactId}`, VERSION, { customFields: [{ key, field_value: value }] });
 
-const CONVERSATION_TYPES = new Set(['TYPE_SMS', 'TYPE_EMAIL', 'TYPE_WHATSAPP', 'TYPE_FACEBOOK', 'TYPE_INSTAGRAM']);
+const CONVERSATION_TYPES = new Set(['TYPE_SMS', 'TYPE_EMAIL', 'TYPE_WHATSAPP', 'TYPE_FACEBOOK', 'TYPE_INSTAGRAM', 'TYPE_LIVE_CHAT', 'TYPE_WEBCHAT', 'TYPE_GMB']);
 const MAX_CONTACT_CONVERSATIONS = 5;
 
 export interface ContactMessage {
@@ -330,7 +330,7 @@ export async function contactMessages(dealer: Dealer, contactId: string): Promis
 	return messages.sort((a, b) => a.at - b.at);
 }
 
-/** The customer-facing message types: texts, emails and social messages. Calls, notes and activity entries are left out. */
+/** The customer-facing message types: texts, emails, live chat and social messages. Calls, notes and activity entries are left out. */
 export const isConversationMessage = (m: ContactMessage): boolean => CONVERSATION_TYPES.has(m.type);
 
 /** How many texts, emails and social messages went out to a contact at or after a moment, failed sends included. */
