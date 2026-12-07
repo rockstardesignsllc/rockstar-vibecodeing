@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.33.1: dealeronboarding.rockstarcrm.app in the Worker config
+- The enrollment site's custom domain is now listed in `wrangler.jsonc`, so a deploy keeps it.
+
 ## v1.33: Our own dealer enrollment site, auto lead address, calendar and locked-down logins
 - New enrollment site served by this Worker at `dealeronboarding.rockstarcrm.app` (and at `/enroll` on the Worker's own address until that domain points here). Page `pages/enroll.html` v1.0, code `src/onboard/site.ts` and `enroll.ts`. It asks everything the old HighLevel Dealer Enrollment form asked, with real Street/City/State/ZIP fields, plus: Franchise or Independent; for Independent "Do you specialize in sub-prime financing?" Yes/No; weekly sales hours; Current CRM; the CRM's ADF/XML lead email (with help text); Inventory Provider company, contact name, phone and email; an optional logo.
 - On submit the lead address `<dealershipname>@leads.rockstarcrm.app` is made at once in the lead router (`AdfRouter.claimAddress`; city or a number is added if the name is taken). Leads to a dealer with no webhook yet are held as pending ("held until the dealer's HighLevel account is connected") and posted as soon as the webhook is saved. The dashboard accepts a dealer with neither location id nor webhook.
