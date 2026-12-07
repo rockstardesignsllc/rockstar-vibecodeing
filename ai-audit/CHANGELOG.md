@@ -1,5 +1,9 @@
 # Rockstar AI Audit changelog
 
+## v1.34.1: No AI summary without a customer message; live chat counts
+- The first real pings (Wildcat 12/07) summarized a staff notification contact whose only messages were internal emails with no readable text, so the AI Summary field got "no conversation on file". A summary is now written only when the conversation has at least one readable customer message; otherwise the quiet period is marked done and nothing is written (a CRM send still goes out when one is due).
+- Live chat (`TYPE_LIVE_CHAT`, `TYPE_WEBCHAT`) and Google Business messages now count as conversation, so chat-widget conversations get summaries and hold the 15 minute wait.
+
 ## v1.35.1: Opener line never names a day or time
 - The AI opener line for no-vehicle leads could suggest "this afternoon or tomorrow" in a text that goes out at night. Its two-choice question now offers choices like "new or used?" and never names a day or time.
 
