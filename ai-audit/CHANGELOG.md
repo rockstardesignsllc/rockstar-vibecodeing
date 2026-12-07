@@ -1,7 +1,12 @@
 # Rockstar AI Audit changelog
 
-## v1.34: AI opener line for leads with no vehicle
+## v1.35: AI opener line for leads with no vehicle
 - Mat's rule (12/07): when a lead names no vehicle, the first text answers the customer's comments and moves the conversation forward; when the comments are blank too, it asks "What can I get you information on?". Every ADF post now carries `adf.leadInfo.opener`: empty when the lead names a vehicle (dealers keep their vehicle opener), "What can I get you information on?" when there are no comments, otherwise a short Claude-written reply to the comments that ends with one question (no invented prices, stock or approvals; falls back to "Thanks for reaching out. What can I get you information on?" on any error). Dealer intake workflows map it to a contact field and use it in their no-vehicle opener (`adf/opener.ts`).
+
+## v1.34: Fresh AI summary after every quiet conversation, at every dealer
+- Mat 12/07: every time a conversation goes quiet for 15 minutes, a new AI summary should overwrite the contact's AI Summary field and be added as a note, at all dealers, again for every later conversation with the same contact. Before this, `CrmSync` only summarized when it sent a dealer's outside CRM, never wrote the field, and did nothing at Wildcat and Redemption.
+- The ping now takes `"event"`: `"message"` (sent on every customer reply) or `"complete"` (goodbye, handover, booked; the default, so the existing CRM push workflows keep working). Fifteen minutes after the last message of either side, a quiet period with new messages gets a fresh summary in `contact.ai_summary` plus a note "Rockstar AI conversation summary". After a complete ping, dealers with a CRM address also get the ADF, as before; a CRM send with nothing new to summarize reuses the last summary.
+- Pings are accepted for every dealer in the router; the answer for an unknown location is `not_set_up` (was `no_crm`). A failed retry no longer overwrites a summary already written.
 
 ## v1.33.3: No more "Got your request on the    ." when a lead has no vehicle
 - ADF leads with no vehicle (Overfuel calculator, contact-us forms) were posted to HighLevel with a single space in interest vehicle year, make, model and trim, the old AWS habit. HighLevel counts a space as "not empty", so openers took the "+ vehicle" branch and texted a blank car (McCloskey, Alyssa Hamilton 12/07). Those four fields now go out empty, so the dealers' existing no-vehicle branches fire. Other fields keep the single space.
