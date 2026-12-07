@@ -5,22 +5,24 @@
  */
 import { HighLevelError } from '../highlevel';
 import type { Env } from '../types';
-import { isSubmission, type Submission } from './signup';
+import type { UserAccess } from './access';
+import { isSubmission, type AccessRole, type Submission } from './signup';
 
 const API = 'https://services.leadconnectorhq.com';
 const VERSION = '2021-07-28';
+const CONVERSATIONS_VERSION = '2021-04-15';
 const SUBMISSION_PAGE = 100;
 const LOCATION_PAGE = 100;
 const MAX_LOCATION_PAGES = 20;
 
-type Method = 'GET' | 'POST';
+type Method = 'GET' | 'POST' | 'PUT';
 
-async function request(token: string, method: Method, path: string, body?: object): Promise<unknown> {
+export async function request(token: string, method: Method, path: string, body?: object, version = VERSION): Promise<unknown> {
 	const response = await fetch(API + path, {
 		method,
 		headers: {
 			authorization: `Bearer ${token}`,
-			version: VERSION,
+			version,
 			accept: 'application/json',
 			...(body ? { 'content-type': 'application/json' } : {})
 		},
@@ -41,7 +43,8 @@ const agency = (env: Env, method: Method, path: string, body?: object): Promise<
 	return request(env.GHL_AGENCY_TOKEN ?? '', method, path, body);
 };
 
-const own = (env: Env, method: Method, path: string, body?: object): Promise<unknown> => request(env.HIGHLEVEL_TOKEN ?? '', method, path, body);
+const own = (env: Env, method: Method, path: string, body?: object, version = VERSION): Promise<unknown> =>
+	request(env.HIGHLEVEL_TOKEN ?? '', method, path, body, version);
 
 /** Submissions of one form in the Rockstar Designs sub-account since a date, newest first as HighLevel returns them. */
 export async function formSubmissions(env: Env, formId: string, since: Date): Promise<Submission[]> {
@@ -127,7 +130,9 @@ export interface NewUser {
 	last: string;
 	email: string;
 	phone: string;
-	role: 'admin' | 'user';
+	role: AccessRole;
+	/** Goes on the Dealership Sales Calendar's round robin. */
+	receives_leads: boolean;
 }
 
 const PASSWORD_SETS = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
@@ -143,7 +148,7 @@ export function randomPassword(): string {
 	return chars.join('');
 }
 
-export async function createUser(env: Env, locationId: string, user: NewUser): Promise<string> {
+export async function createUser(env: Env, locationId: string, user: NewUser, access: UserAccess): Promise<string> {
 	const result = await agency(env, 'POST', '/users/', {
 		companyId: env.GHL_COMPANY_ID,
 		firstName: user.first,
@@ -153,10 +158,63 @@ export async function createUser(env: Env, locationId: string, user: NewUser): P
 		...(user.phone.startsWith('+') ? { phone: user.phone } : {}),
 		type: 'account',
 		role: user.role,
-		locationIds: [locationId]
+		locationIds: [locationId],
+		permissions: access.permissions,
+		scopes: access.scopes,
+		scopesAssignedToOnly: []
 	});
 	return isRecord(result) ? str(result.id) : '';
 }
+
+/** Sets the sub-account features (HighLevel location permissions) that stay on. */
+export const setLocationFeatures = (env: Env, locationId: string, features: string[]): Promise<unknown> =>
+	agency(env, 'PUT', `/locations/${locationId}/permissions`, { permissions: features });
+
+export interface CustomFieldValue {
+	id: string;
+	field_value: string;
+}
+
+export interface OwnContact {
+	first: string;
+	last: string;
+	email: string;
+	phone: string;
+	company: string;
+	address?: { street: string; city: string; state: string; postal_code: string; country: string };
+	website?: string;
+	source: string;
+	fields: CustomFieldValue[];
+	tags: string[];
+}
+
+/** Creates or updates a contact in Rockstar Designs (matched on email, then phone) and returns its id. */
+export async function upsertOwnContact(env: Env, contact: OwnContact): Promise<string> {
+	const a = contact.address;
+	const result = await own(env, 'POST', '/contacts/upsert', {
+		locationId: env.HIGHLEVEL_LOCATION_ID,
+		firstName: contact.first,
+		lastName: contact.last,
+		...(contact.email ? { email: contact.email } : {}),
+		...(contact.phone.startsWith('+') ? { phone: contact.phone } : {}),
+		companyName: contact.company,
+		...(a ? { address1: a.street, city: a.city, state: a.state, postalCode: a.postal_code, country: a.country || 'US' } : {}),
+		...(contact.website ? { website: contact.website } : {}),
+		source: contact.source,
+		tags: contact.tags,
+		customFields: contact.fields.filter(f => f.field_value !== '')
+	});
+	const id = isRecord(result) && isRecord(result.contact) ? str(result.contact.id) : '';
+	if (!id) throw new HighLevelError(502, 'HighLevel upsert returned no contact id');
+	return id;
+}
+
+export const setOwnFields = (env: Env, contactId: string, fields: CustomFieldValue[]): Promise<unknown> =>
+	own(env, 'PUT', `/contacts/${contactId}`, { customFields: fields });
+
+/** Emails a Rockstar Designs contact from Rockstar's own sending address, so the email is kept in the CRM conversation. */
+export const emailOwnContact = (env: Env, contactId: string, subject: string, html: string): Promise<unknown> =>
+	own(env, 'POST', '/conversations/messages', { type: 'Email', contactId, subject, html }, CONVERSATIONS_VERSION);
 
 export const tagContact = (env: Env, contactId: string, tags: string[]): Promise<unknown> => own(env, 'POST', `/contacts/${contactId}/tags`, { tags });
 

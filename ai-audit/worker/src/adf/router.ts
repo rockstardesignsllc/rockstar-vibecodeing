@@ -259,8 +259,44 @@ export class AdfRouter extends DurableObject<Env> {
 			this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', previous);
 		}
 		this.ctx.storage.sql.exec('INSERT OR REPLACE INTO dealers (address, location_id, config) VALUES (?, ?, ?)', dealer.address, dealer.location_id, JSON.stringify(dealer));
+		if (dealer.webhook) {
+			this.ctx.storage.sql.exec(
+				"UPDATE leads SET next_at = ?, reason = 'dealer connected, waiting to post' WHERE address = ? AND status = 'pending' AND next_at IS NULL",
+				Date.now(),
+				dealer.address
+			);
+		}
 		await this.schedule();
 		return dealer;
+	}
+
+	/**
+	 * Makes the lead address for a newly enrolled dealer, before its HighLevel sub-account exists. The first free one
+	 * of `<name>`, `<name><city>`, `<name>2`, `<name>3`… @leads.rockstarcrm.app is taken. Leads to it are read and held
+	 * until the dealer is connected (location id and webhook saved), then posted.
+	 */
+	async claimAddress(name: string, cityName: string, dealerName: string, crmEmail: string): Promise<AdfDealer> {
+		const candidates = [name, `${name}${cityName}`, ...Array.from({ length: 20 }, (_, i) => `${name}${i + 2}`)];
+		const ignored = new Set(this.ignored());
+		const free = candidates.map(c => `${c}@leads.rockstarcrm.app`).find(address => !this.dealerRow(address) && !ignored.has(address));
+		const address = free ?? `${name}${Date.now().toString(36)}@leads.rockstarcrm.app`;
+		const dealer: AdfDealer = {
+			address,
+			name: dealerName,
+			location_id: '',
+			webhook: '',
+			handler: 'cloudflare',
+			crm_email: crmEmail,
+			crm_vendor_code: '',
+			quiet_hours: 0,
+			paused: false
+		};
+		this.ctx.storage.sql.exec('INSERT INTO dealers (address, location_id, config) VALUES (?, ?, ?)', address, '', JSON.stringify(dealer));
+		return dealer;
+	}
+
+	async dealerAddress(address: string): Promise<AdfDealer | null> {
+		return this.dealerRow(address);
 	}
 
 	async setPaused(address: string, paused: boolean): Promise<AdfDealer | null> {
@@ -702,6 +738,11 @@ export class AdfRouter extends DurableObject<Env> {
 
 	/** Posts a pending lead to the dealer's webhook, then records the outcome and when to try again. */
 	private async deliver(row: LeadRow, dealer: AdfDealer): Promise<LeadRow> {
+		if (!dealer.webhook) {
+			const reason = "held until the dealer's HighLevel account is connected";
+			this.ctx.storage.sql.exec("UPDATE leads SET status = 'pending', reason = ?, next_at = NULL WHERE id = ?", reason, row.id);
+			return { ...row, status: 'pending', reason };
+		}
 		const attempts = row.attempts + 1;
 		let problem = '';
 		try {

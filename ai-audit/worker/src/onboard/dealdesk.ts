@@ -55,7 +55,7 @@ const isLogoType = (value: string): value is LogoType => (LOGO_TYPES as readonly
 /** "Jay Hodge Ford" becomes "jayhodgeford.rockstarcrm.app", the usual dealer subdomain. */
 export const defaultSubdomain = (dealership: string): string => `${dealership.toLowerCase().replace(/[^a-z0-9]+/g, '')}.rockstarcrm.app`;
 
-function parseLogo(value: unknown): Logo | 'bad' | undefined {
+export function parseLogo(value: unknown): Logo | 'bad' | undefined {
 	if (typeof value !== 'string' || !value) return undefined;
 	if (value.length > MAX_LOGO_BYTES) return 'bad';
 	const match = /^data:([a-z/+]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);

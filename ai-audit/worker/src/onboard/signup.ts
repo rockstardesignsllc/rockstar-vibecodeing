@@ -1,5 +1,6 @@
 /** Turns HighLevel form submissions into signups and staff members. */
 import type { DealDeskRequest } from './dealdesk';
+import type { WeekHours } from './hours';
 import type { ProductForms } from './products';
 
 export interface Person {
@@ -24,12 +25,55 @@ export interface Address {
 	country: string;
 }
 
+export type DealerType = 'franchise' | 'independent';
+export type AccessRole = 'admin' | 'user';
+
+export interface InventoryProvider {
+	company: string;
+	name: string;
+	phone: string;
+	email: string;
+}
+
+/** A staff member added on the enrollment site's staff page. */
+export interface EnrolledStaff extends Person {
+	title: string;
+	hours: WeekHours;
+	receives_leads: boolean;
+	role: AccessRole;
+	added_at: string;
+	/** Their contact in Rockstar Designs, once saved there. */
+	contact_id?: string;
+}
+
+/** What the sub-account setup step (calendar, reminders, staff contacts, lead routing) has done so far. */
+export interface LocationSetup {
+	calendar_id?: string;
+	/** User ids whose availability schedule is made. */
+	schedules: string[];
+	notifications: boolean;
+	staff_tagged: string[];
+	lead_routing: boolean;
+	done: string[];
+	errors: string[];
+	ran_at: string;
+}
+
+export interface WelcomeEmail {
+	subject: string;
+	/** Plain paragraphs as Mat edits them; turned into HTML when sent. */
+	text: string;
+	sent_at?: string;
+	sent_to?: string;
+}
+
 export type SignupStatus = 'pending' | 'creating' | 'created' | 'failed' | 'dismissed';
 
 export interface CreatedUser {
 	email: string;
 	name: string;
-	role: 'admin' | 'user';
+	role: AccessRole;
+	receives_leads?: boolean;
 	id?: string;
 	error?: string;
 }
@@ -67,6 +111,26 @@ export interface Signup {
 	deal_desk?: DealDeskRequest;
 	/** Secret in the public logo address, apart from the review token so the logo link grants nothing else. */
 	logo_token?: string;
+	/** `web` = the enrollment site (dealeronboarding.rockstarcrm.app); missing = the old HighLevel form. */
+	source?: 'web';
+	dealer_type?: DealerType;
+	/** Asked of independent dealers only. */
+	subprime?: boolean;
+	current_crm?: string;
+	inventory_provider?: InventoryProvider;
+	week_hours?: WeekHours;
+	/** The address made for this dealer's lead providers, e.g. jayhodgeford@leads.rockstarcrm.app. */
+	lead_address?: string;
+	/** Secret in the reusable staff page link. */
+	staff_key?: string;
+	staff_members?: EnrolledStaff[];
+	/** The logo sent with the enrollment, for the Deal Desk. */
+	logo_url?: string;
+	/** Sub-account features (HighLevel location permissions) Mat left on at approval. */
+	features?: string[];
+	features_error?: string;
+	welcome?: WelcomeEmail;
+	setup?: LocationSetup;
 }
 
 /** One submission as HighLevel's form submissions list returns it. */

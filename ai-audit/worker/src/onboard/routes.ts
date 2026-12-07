@@ -5,6 +5,10 @@
  *   POST /coach/admin/onboard/<id>/approve      {t, location, snapshot_id, users, allow_duplicate, deal_desk?}
  *   POST /coach/admin/onboard/<id>/deal-desk    {t, deal_desk}  orders the Deal Desk after the sub-account exists
  *   POST /coach/admin/onboard/<id>/dismiss      {t}
+ *   POST /coach/admin/onboard/<id>/lead-address {t, address}   renames the lead address before it is connected
+ *   POST /coach/admin/onboard/<id>/welcome      {t, subject, text}   saves the welcome email draft
+ *   POST /coach/admin/onboard/<id>/welcome-send {t, subject, text}   sends it to the person who enrolled
+ *   POST /coach/admin/onboard/<id>/connect      {t, location_token, webhook}   calendar, reminders, staff tags, lead routing
  *   GET  /coach/logo/<id>?t=                    the dealer logo, public so the Deal Desk build can use it
  *   GET  /coach/admin/onboard                   every signup and the last form check   (x-admin-key)
  *   POST /coach/admin/onboard/check             check the signup forms now             (x-admin-key)
@@ -14,15 +18,19 @@
 import REVIEW_PAGE from '../../../pages/onboard-review.html';
 import { sameText } from '../admin';
 import type { Env } from '../types';
+import { WEBHOOK } from '../adf/http';
+import { isFeature } from './access';
 import type { NewUser } from './agency';
 import { logoBytes, parseDealDesk } from './dealdesk';
 import { DESK_NAME, type ApproveInput, type DeskResult, type OnboardDesk } from './desk';
+import { isLeadAddress, LEAD_DOMAIN } from './enroll';
 
 const SIGNUP_ID = /^[A-Za-z0-9-]{10,60}$/;
 /** Room for a logo of up to about 1 MB as a data URI. */
 const MAX_BODY_BYTES = 1_500_000;
 const MAX_USERS = 40;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_WELCOME_CHARS = 8000;
 
 const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -70,7 +78,8 @@ export function parseApprove(body: Record<string, unknown>): Parsed {
 			last: text(u.last, 60),
 			email: text(u.email, 120).toLowerCase(),
 			phone: text(u.phone, 30),
-			role: u.role === 'admin' ? 'admin' : 'user'
+			role: u.role === 'admin' ? 'admin' : 'user',
+			receives_leads: u.receives_leads === true
 		};
 		if (!user.first || !EMAIL.test(user.email)) return { ok: false, error: `Each login needs a first name and a valid email (check ${user.email || user.first || 'a blank row'}).` };
 		if (users.some(x => x.email === user.email)) return { ok: false, error: `${user.email} is on the list twice.` };
@@ -82,9 +91,17 @@ export function parseApprove(body: Record<string, unknown>): Parsed {
 		if (!desk.ok) return { ok: false, error: desk.error };
 		dealDesk = desk.input;
 	}
+	const features = Array.isArray(body.features) ? [...new Set(body.features.map(f => text(f, 40)).filter(isFeature))] : undefined;
 	return {
 		ok: true,
-		input: { location, snapshot_id: text(body.snapshot_id, 60), users, allow_duplicate: body.allow_duplicate === true, ...(dealDesk ? { deal_desk: dealDesk } : {}) }
+		input: {
+			location,
+			snapshot_id: text(body.snapshot_id, 60),
+			users,
+			allow_duplicate: body.allow_duplicate === true,
+			...(dealDesk ? { deal_desk: dealDesk } : {}),
+			...(features ? { features } : {})
+		}
 	};
 }
 
@@ -126,6 +143,22 @@ export async function handleOnboardApi(request: Request, env: Env, parts: string
 		const dealDesk = parseDealDesk(body.deal_desk);
 		if (!dealDesk.ok) return json(400, { error: dealDesk.error });
 		return fromResult(await desk(env).orderDealDesk(id, token, dealDesk.input));
+	}
+	if (parts[1] === 'lead-address') {
+		const address = text(body.address, 120).toLowerCase();
+		if (!isLeadAddress(address)) return json(400, { error: `The lead address must look like name@${LEAD_DOMAIN}.` });
+		return fromResult(await desk(env).setLeadAddress(id, token, address));
+	}
+	if (parts[1] === 'welcome' || parts[1] === 'welcome-send') {
+		const subject = text(body.subject, 200);
+		const message = typeof body.text === 'string' ? body.text.replace(/\r\n/g, '\n').trim().slice(0, MAX_WELCOME_CHARS) : '';
+		if (!subject || !message) return json(400, { error: 'The welcome email needs a subject and a message.' });
+		return fromResult(parts[1] === 'welcome' ? await desk(env).saveWelcome(id, token, subject, message) : await desk(env).sendWelcome(id, token, subject, message));
+	}
+	if (parts[1] === 'connect') {
+		const webhook = text(body.webhook, 300);
+		if (webhook && !WEBHOOK.test(webhook)) return json(400, { error: 'The webhook must be a HighLevel inbound webhook URL (https://services.leadconnectorhq.com/hooks/…/webhook-trigger/…).' });
+		return fromResult(await desk(env).connectLocation(id, token, { location_token: text(body.location_token, 200), webhook }));
 	}
 	if (parts[1] !== 'approve') return json(404, { error: 'not found' });
 	const parsed = parseApprove(body);
