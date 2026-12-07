@@ -1,0 +1,438 @@
+<!-- Rockstar dealer enrollment v1.0 | Updated 2026-12-07 16:10 UTC -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dealer Enrollment | Rockstar</title>
+<style>
+	:root { --ink:#16181d; --muted:#5f6672; --line:#d9dde3; --bg:#f4f5f7; --red:#e02b2b; --black:#111214; --ok:#0e5c2c; --okbg:#e8f6ee; --bad:#8c1d15; --badbg:#fdecea; }
+	* { box-sizing:border-box; }
+	body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+	header { background:var(--black); color:#fff; border-bottom:4px solid var(--red); }
+	header > div, main { max-width:860px; margin:0 auto; padding:18px 16px; }
+	header span { display:block; font-size:12px; font-weight:700; letter-spacing:.24em; text-transform:uppercase; color:#ff6b6b; }
+	h1 { font-size:28px; line-height:1.2; margin:4px 0 0; }
+	header p { margin:6px 0 0; color:#c9cdd4; }
+	h2 { font-size:19px; margin:0 0 4px; padding-left:10px; border-left:4px solid var(--red); }
+	.sub { color:var(--muted); font-size:14px; margin:0 0 10px; }
+	.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-top:18px; }
+	label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+	label .req { color:var(--red); }
+	.help { color:var(--muted); font-size:13px; margin:4px 0 0; }
+	input[type=text], input[type=email], input[type=tel], input[type=url], input[type=time], input[type=file], select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+	input:focus, select:focus { outline:2px solid var(--red); outline-offset:1px; }
+	.row { display:flex; gap:12px; flex-wrap:wrap; }
+	.row > div { flex:1 1 180px; }
+	.choice { display:flex; gap:12px; flex-wrap:wrap; margin-top:6px; }
+	.choice label { flex:1 1 200px; margin:0; border:2px solid var(--line); border-radius:10px; padding:12px 14px; cursor:pointer; font-weight:700; display:flex; gap:10px; align-items:center; }
+	.choice label:has(input:checked) { border-color:var(--red); background:#fff5f5; }
+	.choice small { display:block; font-weight:400; color:var(--muted); }
+	.hours { width:100%; border-collapse:collapse; font-size:14px; margin-top:6px; }
+	.hours td { padding:5px 6px 5px 0; vertical-align:middle; }
+	.hours td:first-child { width:52px; font-weight:700; }
+	.hours input[type=time] { padding:6px 8px; }
+	.hours .closed { white-space:nowrap; font-weight:600; }
+	.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+	.chips label { margin:0; font-weight:600; border:1px solid var(--line); border-radius:999px; padding:6px 12px; display:flex; gap:6px; align-items:center; cursor:pointer; }
+	.chips label:has(input:checked) { border-color:var(--red); background:#fff5f5; }
+	button { font:inherit; font-weight:700; padding:13px 22px; border-radius:999px; border:0; background:var(--red); color:#fff; cursor:pointer; }
+	button.light { background:#fff; color:var(--ink); border:1px solid var(--line); padding:9px 16px; font-size:14px; }
+	button:disabled { opacity:.55; cursor:wait; }
+	.actions { margin-top:22px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+	#msg { position:sticky; bottom:12px; margin-top:16px; padding:12px 14px; border-radius:8px; display:none; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+	#msg.ok { display:block; background:var(--okbg); color:var(--ok); }
+	#msg.bad { display:block; background:var(--badbg); color:var(--bad); }
+	.leadbox { margin:14px 0; padding:16px; border:2px solid var(--red); border-radius:12px; background:#fff5f5; font-size:20px; font-weight:800; text-align:center; word-break:break-all; }
+	.staff { border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:14px; position:relative; }
+	.staff .remove { position:absolute; top:10px; right:10px; }
+	.staff h3 { margin:0; font-size:16px; }
+	.onlist { margin:6px 0 0; padding-left:20px; }
+	.hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+	.logo-preview { max-height:64px; max-width:220px; margin-top:8px; border:1px solid var(--line); border-radius:8px; padding:4px; background:#fff; }
+	[hidden] { display:none !important; }
+	@media (max-width:560px) { .hours td:first-child { width:40px; } }
+</style>
+</head>
+<body>
+<header><div><span>Rockstar</span><h1 id="title">Dealer Enrollment</h1><p id="lede">Tell us about your dealership. It takes about 5 minutes, and our team handles the setup from here.</p></div></header>
+<main>
+	<form id="dealer" novalidate hidden>
+		<div class="card">
+			<h2>Your dealership</h2>
+			<div class="row">
+				<div><label for="dealership">Dealership name <span class="req">*</span></label><input type="text" id="dealership" autocomplete="organization" required></div>
+				<div><label for="website">Website <span class="req">*</span></label><input type="url" id="website" placeholder="www.yourdealership.com" required></div>
+			</div>
+			<label>Are you a franchise or independent dealership? <span class="req">*</span></label>
+			<div class="choice">
+				<label><input type="radio" name="dealer_type" value="franchise"><span>Franchise<small>New-car franchise store (Ford, Toyota, Polaris…)</small></span></label>
+				<label><input type="radio" name="dealer_type" value="independent"><span>Independent<small>Used vehicles, no factory franchise</small></span></label>
+			</div>
+			<div id="subprime_box" hidden>
+				<label for="subprime">Do you specialize in sub-prime financing? <span class="req">*</span></label>
+				<select id="subprime"><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select>
+			</div>
+			<div class="row">
+				<div><label for="dealer_phone">Dealership phone <span class="req">*</span></label><input type="tel" id="dealer_phone" autocomplete="tel" required></div>
+				<div><label for="dealer_email">Dealership email <span class="req">*</span></label><input type="email" id="dealer_email" required></div>
+			</div>
+			<label for="inventory_page">Inventory page (link to your vehicles for sale)</label>
+			<input type="url" id="inventory_page" placeholder="www.yourdealership.com/inventory">
+			<label for="logo">Dealership logo</label>
+			<input type="file" id="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">
+			<img id="logo_preview" class="logo-preview" alt="" hidden>
+		</div>
+
+		<div class="card">
+			<h2>Location and hours</h2>
+			<label for="street">Street address <span class="req">*</span></label>
+			<input type="text" id="street" autocomplete="address-line1" required>
+			<div class="row">
+				<div><label for="city">City <span class="req">*</span></label><input type="text" id="city" autocomplete="address-level2" required></div>
+				<div><label for="state">State <span class="req">*</span></label><select id="state" autocomplete="address-level1" required></select></div>
+				<div><label for="zip">ZIP <span class="req">*</span></label><input type="text" id="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" required></div>
+			</div>
+			<label for="timezone">Time zone <span class="req">*</span></label>
+			<select id="timezone" required></select>
+			<label>Sales hours <span class="req">*</span></label>
+			<p class="help">These become your appointment calendar hours. Untick a day you're closed.</p>
+			<div id="dealer_hours"></div>
+			<button type="button" class="light" id="copy_mon">Copy Monday to Tue–Fri</button>
+		</div>
+
+		<div class="card">
+			<h2>Your contact info</h2>
+			<p class="sub">You'll get an administrator login. You'll add the rest of your team on the next page.</p>
+			<div class="row">
+				<div><label for="first">First name <span class="req">*</span></label><input type="text" id="first" autocomplete="given-name" required></div>
+				<div><label for="last">Last name <span class="req">*</span></label><input type="text" id="last" autocomplete="family-name" required></div>
+			</div>
+			<div class="row">
+				<div><label for="title_role">Your title</label><input type="text" id="title_role" placeholder="General Manager"></div>
+				<div><label for="email">Email <span class="req">*</span></label><input type="email" id="email" autocomplete="email" required></div>
+				<div><label for="phone">Mobile phone <span class="req">*</span></label><input type="tel" id="phone" autocomplete="tel" required></div>
+			</div>
+		</div>
+
+		<div class="card">
+			<h2>Leads and CRM</h2>
+			<div class="row">
+				<div><label for="current_crm">Current CRM</label><input type="text" id="current_crm" list="crms" placeholder="VinSolutions, DealerSocket, Elead…"><datalist id="crms"><option>VinSolutions</option><option>DealerSocket</option><option>Elead</option><option>DriveCentric</option><option>Tekion</option><option>CDK</option><option>Reynolds FOCUS</option><option>DealerCenter</option><option>Frazer</option><option>Wayne Reaves</option><option>Lightspeed</option><option>DX1</option><option>None</option></datalist></div>
+				<div><label for="crm_email">Your CRM's ADF/XML lead email</label><input type="email" id="crm_email" placeholder="leads@yourcrm.com"></div>
+			</div>
+			<p class="help">The CRM lead email is the email address your lead providers use to send leads into your CRM. Your CRM provider can tell you what it is.</p>
+			<label>Where do your leads come from?</label>
+			<div class="chips" id="providers"></div>
+			<label for="other_providers">Other lead providers</label>
+			<input type="text" id="other_providers" placeholder="Separate with commas">
+		</div>
+
+		<div class="card">
+			<h2>Inventory provider</h2>
+			<p class="sub">Who sends your vehicle inventory to your website (for example Dealer Inspire, Dealer.com, Overfuel, DealerCenter)?</p>
+			<div class="row">
+				<div><label for="inv_company">Inventory provider company <span class="req">*</span></label><input type="text" id="inv_company" required></div>
+				<div><label for="inv_name">Contact name</label><input type="text" id="inv_name"></div>
+			</div>
+			<div class="row">
+				<div><label for="inv_phone">Contact phone</label><input type="tel" id="inv_phone"></div>
+				<div><label for="inv_email">Contact email</label><input type="email" id="inv_email"></div>
+			</div>
+		</div>
+
+		<div class="card">
+			<h2>Business and billing</h2>
+			<p class="sub">Used for texting registration (A2P 10DLC) and invoices.</p>
+			<div class="row">
+				<div><label for="legal_name">Legal business name</label><input type="text" id="legal_name"></div>
+				<div><label for="registration_type">Business registration type</label><select id="registration_type"><option value="">Choose…</option><option>Sole Proprietor</option><option>LLC</option><option>Corporation</option><option>Non-Profit</option><option>Co-operative</option></select></div>
+				<div><label for="ein">EIN / Tax ID</label><input type="text" id="ein"></div>
+			</div>
+			<div class="row">
+				<div><label for="bill_name">Billing contact name</label><input type="text" id="bill_name"></div>
+				<div><label for="bill_phone">Billing contact phone</label><input type="tel" id="bill_phone"></div>
+				<div><label for="bill_email">Billing contact email</label><input type="email" id="bill_email"></div>
+			</div>
+			<div class="hp" aria-hidden="true"><label for="company_fax">Company fax</label><input type="text" id="company_fax" tabindex="-1" autocomplete="off"></div>
+		</div>
+
+		<div class="actions"><button type="submit" id="send">Submit and add my team</button></div>
+	</form>
+
+	<section id="staffstep" hidden>
+		<div class="card" id="leadcard" hidden>
+			<h2>You're enrolled!</h2>
+			<p>Here is your Rockstar lead address. Send it to <b>all</b> of your lead providers so the AI can handle your leads. We'll also email it to you.</p>
+			<div class="leadbox" id="leadaddr"></div>
+		</div>
+		<div class="card">
+			<h2>Add your team</h2>
+			<p class="sub">Add everyone who needs a login. People who receive leads go on the sales appointment calendar during their working hours. You can come back to this page any time with your staff link to add more.</p>
+			<div id="onlist"></div>
+			<form id="staffform" novalidate>
+				<div id="staffrows"></div>
+				<div class="actions">
+					<button type="button" class="light" id="addrow">+ Add another person</button>
+					<button type="submit" id="savestaff">Save my team</button>
+				</div>
+			</form>
+		</div>
+		<div class="card" id="linkcard" hidden>
+			<h2>Your staff link</h2>
+			<p class="sub">Bookmark this or share it with a manager to add people later.</p>
+			<p><a id="stafflink" href="#"></a></p>
+		</div>
+	</section>
+	<div id="msg"></div>
+</main>
+<script>
+(() => {
+	const $ = id => document.getElementById(id);
+	const msg = $('msg');
+	const say = (text, ok) => { msg.textContent = text; msg.className = ok ? 'ok' : 'bad'; if (!ok) msg.scrollIntoView({ block: 'nearest' }); };
+	const clear = () => { msg.className = ''; msg.textContent = ''; };
+	const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+	const base = location.pathname.startsWith('/enroll') ? '/enroll' : '';
+	const DAYS = [['monday', 'Mon'], ['tuesday', 'Tue'], ['wednesday', 'Wed'], ['thursday', 'Thu'], ['friday', 'Fri'], ['saturday', 'Sat'], ['sunday', 'Sun']];
+	const DEFAULT_HOURS = { monday: ['09:00', '19:00'], tuesday: ['09:00', '19:00'], wednesday: ['09:00', '19:00'], thursday: ['09:00', '19:00'], friday: ['09:00', '19:00'], saturday: ['09:00', '18:00'] };
+	const STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+	const ZONES = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+	const PROVIDERS = ['AutoTrader', 'Cars.com', 'CarGurus', 'CARFAX', 'Facebook Marketplace', 'KBB', 'Edmunds', 'TrueCar', 'Website forms', 'OEM / Manufacturer', 'Capital One', 'CarsForSale', 'Dealer Specialties'];
+	const MAX_LOGO_SIDE = 800;
+	const MAX_LOGO_CHARS = 1100000;
+	let logoData = '';
+	let dealerHours = null;
+	let rowCount = 0;
+
+	function hoursTable(prefix, preset) {
+		return `<table class="hours"><tbody>${DAYS.map(([d, label]) => {
+			const h = preset[d];
+			return `<tr data-day="${d}"><td>${label}</td>
+				<td><input type="time" class="${prefix}_open" value="${h ? h[0] : ''}" ${h ? '' : 'disabled'} aria-label="${label} open"></td>
+				<td><input type="time" class="${prefix}_close" value="${h ? h[1] : ''}" ${h ? '' : 'disabled'} aria-label="${label} close"></td>
+				<td class="closed"><label style="margin:0;font-weight:600"><input type="checkbox" class="${prefix}_on" ${h ? 'checked' : ''}> Open</label></td></tr>`;
+		}).join('')}</tbody></table>`;
+	}
+	function wireHours(root, prefix) {
+		root.querySelectorAll(`.${prefix}_on`).forEach(box => {
+			box.onchange = () => {
+				const tr = box.closest('tr');
+				tr.querySelectorAll('input[type=time]').forEach(t => { t.disabled = !box.checked; if (box.checked && !t.value) t.value = t.classList.contains(`${prefix}_open`) ? '09:00' : '18:00'; });
+			};
+		});
+	}
+	function readHours(root, prefix) {
+		const out = {};
+		root.querySelectorAll('tr[data-day]').forEach(tr => {
+			if (!tr.querySelector(`.${prefix}_on`).checked) return;
+			out[tr.dataset.day] = { open: tr.querySelector(`.${prefix}_open`).value, close: tr.querySelector(`.${prefix}_close`).value };
+		});
+		return out;
+	}
+	const asPreset = hours => Object.fromEntries(Object.entries(hours || {}).map(([d, h]) => [d, [h.open, h.close]]));
+
+	async function post(path, body) {
+		const res = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+		const out = await res.json().catch(() => ({ error: `Something went wrong (HTTP ${res.status}). Please try again.` }));
+		if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
+		return out;
+	}
+
+	function shrinkLogo(file) {
+		return new Promise((resolve, reject) => {
+			const url = URL.createObjectURL(file);
+			const img = new Image();
+			img.onload = () => {
+				const w = img.naturalWidth || MAX_LOGO_SIDE, h = img.naturalHeight || MAX_LOGO_SIDE;
+				const scale = Math.min(1, MAX_LOGO_SIDE / Math.max(w, h));
+				const canvas = document.createElement('canvas');
+				canvas.width = Math.max(1, Math.round(w * scale));
+				canvas.height = Math.max(1, Math.round(h * scale));
+				canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+				URL.revokeObjectURL(url);
+				let out = canvas.toDataURL('image/png');
+				if (out.length > MAX_LOGO_CHARS) out = canvas.toDataURL('image/webp', 0.9);
+				if (out.length > MAX_LOGO_CHARS || !/^data:image\/(png|webp)/.test(out)) out = canvas.toDataURL('image/jpeg', 0.85);
+				if (out.length > MAX_LOGO_CHARS) reject(new Error('That logo is too large. Try a smaller file.'));
+				else resolve(out);
+			};
+			img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as an image.')); };
+			img.src = url;
+		});
+	}
+
+	function showDealerForm() {
+		$('dealer').hidden = false;
+		$('state').innerHTML = '<option value="">Choose…</option>' + STATES.map(s => `<option>${s}</option>`).join('');
+		const guess = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		$('timezone').innerHTML = '<option value="">Choose…</option>' + ZONES.map(([z, l]) => `<option value="${z}" ${z === guess ? 'selected' : ''}>${l} (${z})</option>`).join('');
+		$('providers').innerHTML = PROVIDERS.map(p => `<label><input type="checkbox" value="${esc(p)}"> ${esc(p)}</label>`).join('');
+		$('dealer_hours').innerHTML = hoursTable('dh', DEFAULT_HOURS);
+		wireHours($('dealer_hours'), 'dh');
+		$('copy_mon').onclick = () => {
+			const rows = [...$('dealer_hours').querySelectorAll('tr[data-day]')];
+			const mon = rows[0];
+			rows.slice(1, 5).forEach(tr => {
+				const on = mon.querySelector('.dh_on').checked;
+				tr.querySelector('.dh_on').checked = on;
+				tr.querySelectorAll('input[type=time]').forEach((t, i) => { t.disabled = !on; t.value = mon.querySelectorAll('input[type=time]')[i].value; });
+			});
+		};
+		document.querySelectorAll('input[name=dealer_type]').forEach(r => r.onchange = () => { $('subprime_box').hidden = r.value !== 'independent' || !r.checked; });
+		$('logo').onchange = async e => {
+			const file = e.target.files[0];
+			if (!file) return;
+			try {
+				logoData = await shrinkLogo(file);
+				$('logo_preview').src = logoData;
+				$('logo_preview').hidden = false;
+			} catch (err) {
+				logoData = '';
+				e.target.value = '';
+				say(err.message, false);
+			}
+		};
+		$('dealer').onsubmit = submitDealer;
+	}
+
+	async function submitDealer(e) {
+		e.preventDefault();
+		clear();
+		const v = id => $(id).value.trim();
+		const type = document.querySelector('input[name=dealer_type]:checked');
+		const providers = [...$('providers').querySelectorAll('input:checked')].map(b => b.value).concat(v('other_providers').split(',').map(s => s.trim()).filter(Boolean));
+		dealerHours = readHours($('dealer_hours'), 'dh');
+		const body = {
+			dealership: v('dealership'), website: v('website'), dealer_type: type ? type.value : '', subprime: v('subprime'),
+			dealer_phone: v('dealer_phone'), dealer_email: v('dealer_email'), inventory_page: v('inventory_page'),
+			address: { street: v('street'), city: v('city'), state: v('state'), postal_code: v('zip') },
+			timezone: v('timezone'), hours: dealerHours,
+			main: { first: v('first'), last: v('last'), title: v('title_role'), email: v('email'), phone: v('phone') },
+			current_crm: v('current_crm'), crm_email: v('crm_email'), lead_providers: providers,
+			inventory_provider: { company: v('inv_company'), name: v('inv_name'), phone: v('inv_phone'), email: v('inv_email') },
+			legal_name: v('legal_name'), registration_type: v('registration_type'), ein: v('ein'),
+			billing: { name: v('bill_name'), phone: v('bill_phone'), email: v('bill_email') },
+			company_fax: v('company_fax'),
+			logo: logoData || undefined
+		};
+		const btn = $('send');
+		btn.disabled = true;
+		say('Sending…', true);
+		try {
+			const out = await post('/api/dealer', body);
+			if (!out.id) return say('Thanks! We have your enrollment.', true);
+			const link = `${location.origin}${base}/staff/${out.id}?k=${encodeURIComponent(out.staff_key)}`;
+			history.replaceState(null, '', link);
+			clear();
+			$('dealer').hidden = true;
+			$('leadaddr').textContent = out.lead_address;
+			$('leadcard').hidden = false;
+			await showStaff(out.id, out.staff_key, out.dealership, []);
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		} catch (err) {
+			say(err.message, false);
+		} finally {
+			btn.disabled = false;
+		}
+	}
+
+	function staffRow(n) {
+		const preset = dealerHours ? asPreset(dealerHours) : DEFAULT_HOURS;
+		return `<div class="staff" data-n="${n}">
+			<h3>Team member</h3>
+			<button type="button" class="light remove">Remove</button>
+			<div class="row">
+				<div><label>First name <span class="req">*</span></label><input type="text" class="s_first"></div>
+				<div><label>Last name <span class="req">*</span></label><input type="text" class="s_last"></div>
+				<div><label>Title</label><input type="text" class="s_title" placeholder="Sales Consultant"></div>
+			</div>
+			<div class="row">
+				<div><label>Email <span class="req">*</span></label><input type="email" class="s_email"></div>
+				<div><label>Mobile phone <span class="req">*</span></label><input type="tel" class="s_phone"></div>
+			</div>
+			<div class="row">
+				<div><label>Should this person receive leads? <span class="req">*</span></label><select class="s_leads"><option value="yes">Yes, put them on the appointment calendar</option><option value="no">No</option></select></div>
+				<div><label>Access level <span class="req">*</span></label><select class="s_role"><option value="user">User</option><option value="admin">Administrator</option></select></div>
+			</div>
+			<label>Working hours</label>
+			<div class="s_hours">${hoursTable('sh' + n, preset)}</div>
+		</div>`;
+	}
+	function addRow() {
+		rowCount += 1;
+		const wrap = document.createElement('div');
+		wrap.innerHTML = staffRow(rowCount);
+		const el = wrap.firstElementChild;
+		$('staffrows').appendChild(el);
+		wireHours(el, 'sh' + rowCount);
+		el.querySelector('.remove').onclick = () => { el.remove(); if (!$('staffrows').children.length) addRow(); };
+	}
+	function renderOnList(staff) {
+		$('onlist').innerHTML = staff.length
+			? `<p style="margin:0"><b>Already on your list:</b></p><ul class="onlist">${staff.map(m => `<li>${esc(m.first)} ${esc(m.last)}${m.title ? `, ${esc(m.title)}` : ''} (${m.role === 'admin' ? 'Administrator' : 'User'}${m.receives_leads ? ', receives leads' : ''})</li>`).join('')}</ul>`
+			: '';
+	}
+
+	async function showStaff(id, key, dealership, staff) {
+		$('staffstep').hidden = false;
+		$('title').textContent = dealership;
+		$('lede').textContent = 'Add your team so everyone gets their login.';
+		document.title = `${dealership} | Add your team`;
+		const link = `${location.origin}${base}/staff/${id}?k=${encodeURIComponent(key)}`;
+		$('stafflink').href = link;
+		$('stafflink').textContent = link;
+		$('linkcard').hidden = false;
+		renderOnList(staff);
+		$('staffrows').innerHTML = '';
+		addRow();
+		$('addrow').onclick = addRow;
+		$('staffform').onsubmit = async e => {
+			e.preventDefault();
+			clear();
+			const rows = [...$('staffrows').querySelectorAll('.staff')];
+			const list = rows.map(el => ({
+				first: el.querySelector('.s_first').value.trim(), last: el.querySelector('.s_last').value.trim(), title: el.querySelector('.s_title').value.trim(),
+				email: el.querySelector('.s_email').value.trim(), phone: el.querySelector('.s_phone').value.trim(),
+				receives_leads: el.querySelector('.s_leads').value === 'yes', role: el.querySelector('.s_role').value,
+				hours: readHours(el.querySelector('.s_hours'), 'sh' + el.dataset.n)
+			})).filter(m => m.first || m.last || m.email);
+			if (!list.length) return say('Add at least one team member.', false);
+			const btn = $('savestaff');
+			btn.disabled = true;
+			try {
+				const out = await post(`/api/staff/${encodeURIComponent(id)}`, { k: key, staff: list });
+				renderOnList(out.staff);
+				$('staffrows').innerHTML = '';
+				addRow();
+				say(`Saved! ${list.length} team member${list.length === 1 ? '' : 's'} added. Add more any time, or you're all done.`, true);
+			} catch (err) {
+				say(err.message, false);
+			} finally {
+				btn.disabled = false;
+			}
+		};
+	}
+
+	async function start() {
+		const m = location.pathname.match(/\/staff\/([^/]+)$/);
+		if (!m) return showDealerForm();
+		const id = decodeURIComponent(m[1]);
+		const key = new URLSearchParams(location.search).get('k') || '';
+		try {
+			const res = await fetch(`${base}/api/staff/${encodeURIComponent(id)}?k=${encodeURIComponent(key)}`);
+			const out = await res.json();
+			if (!res.ok) throw new Error(out.error || 'This staff link was not found.');
+			await showStaff(id, key, out.dealership, out.staff);
+		} catch (err) {
+			$('title').textContent = 'Link not found';
+			$('lede').textContent = '';
+			say(err.message, false);
+		}
+	}
+	start();
+})();
+</script>
+</body>
+</html>

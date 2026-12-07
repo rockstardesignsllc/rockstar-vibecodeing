@@ -1,4 +1,4 @@
-<!-- Rockstar new client review v1.1 | Updated 2026-12-01 17:20 UTC -->
+<!-- Rockstar new client review v1.2 | Updated 2026-12-07 16:30 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -43,6 +43,13 @@
 	.logo-box img { max-height:72px; max-width:240px; border:1px solid var(--line); border-radius:8px; padding:6px; background:#fff; }
 	.swatch { display:inline-block; width:18px; height:18px; border-radius:4px; border:1px solid var(--line); vertical-align:middle; }
 	#desk_fields[hidden], #grid_fields[hidden], img[hidden] { display:none; }
+	.feats { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:4px 14px; margin-top:8px; }
+	.feats label { margin:0; font-weight:500; display:flex; gap:8px; align-items:center; }
+	.leadbox { font-size:18px; font-weight:800; }
+	textarea.tall { min-height:320px; font-size:14px; }
+	.ok { color:var(--ok); font-weight:700; }
+	.bad { color:var(--bad); font-weight:700; }
+	ul.steps { margin:8px 0 0; padding-left:20px; font-size:14px; }
 	@media (max-width:640px) { .users th:nth-child(4), .users td:nth-child(4) { display:none; } }
 </style>
 </head>
@@ -77,6 +84,7 @@
 			<td><input type="text" class="u_email" value="${esc(u.email)}"></td>
 			<td>${esc(u.title)}</td>
 			<td><select class="u_role"><option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
+			<td><input type="checkbox" class="u_leads" ${u.leads ? 'checked' : ''} title="Receives leads: on the Dealership Sales Calendar"></td>
 		</tr>`;
 	}
 
@@ -85,6 +93,8 @@
 		const g = d.grid || {};
 		const opt = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
 		const alerts = (d.alert_emails || users.map(u => u.email)).filter(Boolean).join(', ');
+		const logoUrl = d.logo_url || s.logo_url || '';
+		const calcType = d.calculator_type || (s.subprime ? 'subprime' : 'standard');
 		const ordered = d.saved_at ? `<p class="muted" style="margin:0 0 8px">Saved ${esc(d.saved_at.replace('T', ' ').slice(0, 16))} UTC. Change anything and save again.</p>` : '';
 		const created = s.status === 'created';
 		return `<div class="card"><h2>Deal Desk</h2>
@@ -92,10 +102,11 @@
 			<label class="check"><input type="checkbox" id="d_on" ${created && !d.saved_at ? '' : 'checked'}> Build a Deal Desk (payment calculator) for this dealer</label>
 			<div id="desk_fields">
 				<label for="d_logo">Dealer logo</label>
-				<div class="logo-box"><input type="file" id="d_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">${d.logo_url ? `<img id="d_preview" src="${esc(d.logo_url)}" alt="Current logo">` : '<img id="d_preview" alt="" hidden>'}</div>
-				<p class="muted" style="margin:4px 0 0">Used on the pages and the social sharing images. ${d.logo_url ? 'Pick a file only to replace it.' : ''}</p>
+				<div class="logo-box"><input type="file" id="d_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">${logoUrl ? `<img id="d_preview" src="${esc(logoUrl)}" alt="Current logo">` : '<img id="d_preview" alt="" hidden>'}</div>
+				<p class="muted" style="margin:4px 0 0">Used on the pages and the social sharing images. ${logoUrl ? 'Pick a file only to replace it.' : ''}</p>
+				${s.subprime && !d.saved_at ? '<div class="note">This dealer said they <b>specialize in sub-prime financing</b>, so the Sub-Prime Deal Desk is picked. Change it if needed.</div>' : ''}
 				<div class="row">
-					<div><label for="d_type">Calculator</label><select id="d_type">${opt('standard', 'Standard (lease and credit slider)', d.calculator_type || 'standard')}${data.product_vertical === 'powersports' ? '' : opt('subprime', 'Subprime (no lease, payments subject to lender approval)', d.calculator_type)}</select></div>
+					<div><label for="d_type">Calculator</label><select id="d_type">${opt('standard', 'Standard (lease and credit slider)', calcType)}${data.product_vertical === 'powersports' ? '' : opt('subprime', 'Subprime (no lease, payments subject to lender approval)', calcType)}</select></div>
 					<div><label for="d_layout">Default layout</label><select id="d_layout">${opt('adjustable', 'Adjustable (customer slides payment, down, term)', d.layout || 'adjustable')}${opt('grid', 'Multi-Payment grid (9 payments)', d.layout)}</select></div>
 				</div>
 				<div id="grid_fields" ${d.layout === 'grid' ? '' : 'hidden'}>
@@ -183,7 +194,7 @@
 	function deskAnswers() {
 		if (!document.getElementById('d_on').checked) return null;
 		const d = data.signup.deal_desk || {};
-		if (!logoData && !d.logo_url) throw new Error('Add the dealer logo for the Deal Desk, or untick "Build a Deal Desk".');
+		if (!logoData && !d.logo_url && !data.signup.logo_url) throw new Error('Add the dealer logo for the Deal Desk, or untick "Build a Deal Desk".');
 		const layout = document.getElementById('d_layout').value;
 		return {
 			calculator_type: document.getElementById('d_type').value,
@@ -218,14 +229,115 @@
 		}
 	}
 
+	const newStaffOnly = () => data.signup.status === 'created';
+
+	function leadCard(s) {
+		if (!s.lead_address) return '';
+		const locked = s.setup && s.setup.lead_routing;
+		return `<div class="card"><h2>Lead address</h2>
+			<p class="muted" style="margin:0">Made when they enrolled. Leads sent here are held${locked ? '' : ' until you Connect the sub-account below, then delivered'}.</p>
+			${locked ? `<p class="leadbox">${esc(s.lead_address)}</p><p class="ok">Connected: leads go to this sub-account.</p>`
+				: `<div class="row"><div><label for="lead_address">Address</label><input type="text" id="lead_address" value="${esc(s.lead_address)}"></div></div>
+				<button class="light" id="lead_save">Save address</button>`}
+		</div>`;
+	}
+
+	function featureCard(s, done) {
+		const on = new Set(data.default_features);
+		const boxes = data.features.map(f => `<label><input type="checkbox" class="feat" value="${esc(f.key)}" ${on.has(f.key) ? 'checked' : ''} ${done ? 'disabled' : ''}> ${esc(f.label)}</label>`).join('');
+		return `<div class="card"><h2>Sub-account features</h2>
+			<p class="muted" style="margin:0">Switched by the API when you approve. Untick anything this dealer should not have.</p>
+			<div class="feats">${boxes}</div>
+			${s.features_error ? `<div class="note">HighLevel did not take the feature settings: ${esc(s.features_error)}</div>` : ''}
+			<p class="muted" style="margin:14px 0 4px"><b>Not in HighLevel's API, so set by hand after approval</b> (or ask Claude to do it in your browser):</p>
+			<ul class="steps">${data.manual_features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+			<p class="muted" style="margin:10px 0 0">AI Agents, AI Studio, Voice AI and Conversation AI are hidden from every login by their access settings.</p>
+		</div>`;
+	}
+
+	function welcomeCard(s) {
+		if (s.source !== 'web') return '';
+		const w = data.welcome;
+		const sent = w.sent_at ? `<p class="ok">Sent ${esc(w.sent_at.replace('T', ' ').slice(0, 16))} UTC to ${esc(w.sent_to)}. You can edit and send it again.</p>` : '<p class="muted" style="margin:0">Not sent yet. Edit anything, then press Send.</p>';
+		return `<div class="card"><h2>Welcome email to ${esc(s.main.first)} (${esc(s.main.email)})</h2>
+			${sent}
+			<label for="w_subject">Subject</label><input type="text" id="w_subject" value="${esc(w.subject)}">
+			<label for="w_text">Message (a blank line starts a new paragraph; the line with only the lead address shows as a big box)</label>
+			<textarea id="w_text" class="tall">${esc(w.text)}</textarea>
+			<button class="light" id="w_save">Save draft</button><button id="w_send">Send welcome email</button>
+		</div>`;
+	}
+
+	function connectCard(s) {
+		if (!s.location_id || s.source !== 'web') return '';
+		const st = s.setup;
+		const results = st ? `<p class="muted" style="margin:10px 0 0">Last run ${esc(st.ran_at.replace('T', ' ').slice(0, 16))} UTC</p>
+			<ul class="steps">${st.done.map(d => `<li class="ok">✓ ${esc(d)}</li>`).join('')}${st.errors.map(e => `<li class="bad">✗ ${esc(e)}</li>`).join('')}</ul>` : '';
+		return `<div class="card"><h2>Connect the sub-account</h2>
+			<p class="muted" style="margin:0">Builds the <b>Dealership Sales Calendar</b> (dealer hours, store address, round robin of the Leads people, sticky contact off), each rep's working hours, the reminders (email 24h + 2h, text 2h + 1h to customer, guests and rep), tags staff contacts <b>staff, stop bot, ai off</b>, and points the lead address at this sub-account. Safe to run again.</p>
+			<ol class="steps">
+				<li>In the new sub-account: Settings > Private Integrations > Create new integration "Rockstar setup" with scopes <b>calendars.write, calendars.readonly, calendars/events.write, contacts.write, contacts.readonly, locations.readonly</b>. Paste the token below.${data.location_connected ? ' (A token is saved; leave blank to reuse it.)' : ''}</li>
+				<li>Automation > Workflows > "ADF/XML Leads (intake)" > the Inbound Webhook trigger: copy its URL below.</li>
+			</ol>
+			<div class="row"><div><label for="c_token">Sub-account Private Integration token</label><input type="text" id="c_token" autocomplete="off" placeholder="${data.location_connected ? 'saved' : 'pit-…'}"></div></div>
+			<div class="row"><div><label for="c_webhook">ADF/XML Leads (intake) webhook URL</label><input type="text" id="c_webhook" placeholder="https://services.leadconnectorhq.com/hooks/…/webhook-trigger/…"></div></div>
+			<button id="c_run">Connect and build</button>
+			${results}
+		</div>`;
+	}
+
+	function wireExtras(s) {
+		const leadSave = document.getElementById('lead_save');
+		if (leadSave) leadSave.onclick = async () => {
+			try {
+				data.signup = await post('/lead-address', { address: val2('lead_address').toLowerCase() });
+				say('Lead address saved. The welcome email draft was refreshed with it.', true);
+				await load();
+			} catch (e) { say(e.message, false); }
+		};
+		const wSave = document.getElementById('w_save');
+		if (wSave) wSave.onclick = async () => {
+			try {
+				data.signup = await post('/welcome', { subject: val2('w_subject'), text: document.getElementById('w_text').value });
+				say('Draft saved.', true);
+			} catch (e) { say(e.message, false); }
+		};
+		const wSend = document.getElementById('w_send');
+		if (wSend) wSend.onclick = async () => {
+			if (!confirm(`Send the welcome email to ${data.signup.main.email}?`)) return;
+			wSend.disabled = true;
+			try {
+				await post('/welcome-send', { subject: val2('w_subject'), text: document.getElementById('w_text').value });
+				say('Welcome email sent.', true);
+				await load();
+			} catch (e) { say(e.message, false); wSend.disabled = false; }
+		};
+		const run = document.getElementById('c_run');
+		if (run) run.onclick = async () => {
+			run.disabled = true;
+			say('Building the calendar, reminders and staff tags…', true);
+			try {
+				data.signup = await post('/connect', { location_token: val2('c_token'), webhook: val2('c_webhook') });
+				const errors = (data.signup.setup && data.signup.setup.errors.length) || 0;
+				say(errors ? `Finished with ${errors} problem(s). See the list in the Connect card.` : 'All set: calendar, reminders, staff tags and lead routing are done.', !errors);
+				await load();
+			} catch (e) { say(e.message, false); run.disabled = false; }
+		};
+	}
+
 	function render() {
 		const s = data.signup;
 		document.title = `${s.dealership} | New Client Review`;
 		document.getElementById('title').textContent = s.dealership;
 		const done = s.status === 'created';
-		const users = [{ first: s.main.first, last: s.main.last, email: s.main.email, phone: s.main.phone, title: 'Signed up (main contact)', role: 'admin', on: true }]
-			.concat(data.staff.filter(m => m.email !== s.main.email).map(m => ({ first: m.first, last: m.last, email: m.email, phone: m.phone, title: m.title, role: adminTitle.test(m.title) ? 'admin' : 'user', on: true })));
+		const web = s.source === 'web';
+		const made = new Set((s.users || []).filter(u => u.id).map(u => u.email));
+		const users = web
+			? data.staff.map(m => ({ first: m.first, last: m.last, email: m.email, phone: m.phone, title: m.title + (m.email === s.main.email ? ' (enrolled)' : ''), role: m.role || 'user', leads: Boolean(m.receives_leads), on: true }))
+			: [{ first: s.main.first, last: s.main.last, email: s.main.email, phone: s.main.phone, title: 'Signed up (main contact)', role: 'admin', leads: false, on: true }]
+				.concat(data.staff.filter(m => m.email !== s.main.email).map(m => ({ first: m.first, last: m.last, email: m.email, phone: m.phone, title: m.title, role: adminTitle.test(m.title) ? 'admin' : 'user', leads: !adminTitle.test(m.title), on: true })));
 		data.users = users;
+		const newStaff = done && users.some(u => !made.has(u.email));
 		const snaps = data.snapshots.map(sn => `<option value="${esc(sn.id)}" ${sn.id === data.default_snapshot ? 'selected' : ''}>${esc(sn.name)}${sn.type ? ` (${esc(sn.type)})` : ''}</option>`).join('');
 		const dupes = data.duplicates.length
 			? `<div class="note"><b>Heads up:</b> a sub-account with this name already exists (${data.duplicates.map(d => esc(d.name) + ' ' + esc(d.id)).join(', ')}).<label class="check"><input type="checkbox" id="f_dupe"> Create it anyway (second store)</label></div>`
@@ -249,17 +361,29 @@
 				<div class="row">${field('timezone', 'Time zone', s.timezone)}<div><label for="f_snapshot">Snapshot</label><select id="f_snapshot"><option value="">Pick one…</option>${snaps}</select></div></div>
 			</div>
 			<div class="card"><h2>Logins to create</h2>
-				<p class="muted" style="margin:0">Everyone ticked gets a login. Staff come from the Staff Enrollment form (matched by dealership name). Reload the page if someone is still filling it in.</p>
-				<table class="users"><thead><tr><th></th><th>Name</th><th>Email</th><th>Title</th><th>Role</th></tr></thead><tbody>${users.map(userRow).join('')}</tbody></table>
+				<p class="muted" style="margin:0">Everyone ticked gets a login. ${web ? 'Staff come from the staff page the dealer filled in (their staff link).' : 'Staff come from the Staff Enrollment form (matched by dealership name).'} Reload the page if someone is still filling it in.</p>
+				<table class="users"><thead><tr><th></th><th>Name</th><th>Email</th><th>Title</th><th>Role</th><th>Leads</th></tr></thead><tbody>${users.map(userRow).join('')}</tbody></table>
+				<p class="muted" style="margin:10px 0 0"><b>User:</b> ${esc(data.access_summary.user)}<br><b>Admin:</b> ${esc(data.access_summary.admin)}<br><b>Leads</b> ticked = on the Dealership Sales Calendar round robin during their working hours.</p>
+				${done ? '<p class="muted">Already-made logins are skipped. Tick new staff and press "Create logins for new staff".</p>' : ''}
 			</div>
+			${leadCard(s)}
+			${featureCard(s, done)}
+			${welcomeCard(s)}
+			${connectCard(s)}
 			${deskCard(s, users)}
 			<div class="card"><h2>From the signup form</h2><table>
+				${info('Type', s.dealer_type === 'franchise' ? 'Franchise' : s.dealer_type === 'independent' ? 'Independent' : '')}
+				${info('Sub-prime specialist', s.dealer_type === 'independent' ? (s.subprime ? 'Yes' : 'No') : '')}
+				${info('Current CRM', s.current_crm)}
+				${info('Inventory provider', s.inventory_provider ? [s.inventory_provider.company, s.inventory_provider.name, s.inventory_provider.phone, s.inventory_provider.email].filter(Boolean).join(', ') : '')}
+				${info('Staff link', data.staff_link)}
 				${info('Legal name', s.legal_name)}${info('Registration', s.registration_type)}${info('EIN', s.ein)}${info('Hours', s.hours)}${info('Inventory page', s.inventory_page)}
 				${info('CRM ADF/XML email', s.crm_email)}${info('Lead providers', s.lead_providers.join(', '))}${info('Billing contact', [s.billing.name, s.billing.phone, s.billing.email].filter(Boolean).join(', '))}
 			</table></div>
-			<button id="approve" ${data.agency_ready && !done ? '' : 'disabled'}>${s.location_id && !done ? 'Finish creating' : done ? 'Already created' : 'Approve and create sub-account'}</button>
+			<button id="approve" ${data.agency_ready && (!done || newStaff) ? '' : 'disabled'}>${newStaff ? 'Create logins for new staff' : s.location_id && !done ? 'Finish creating' : done ? 'Already created' : 'Approve and create sub-account'}</button>
 			${done ? '' : '<button class="light" id="dismiss">Not a real client, dismiss</button>'}`;
 		document.getElementById('approve').onclick = approve;
+		wireExtras(s);
 		const dismiss = document.getElementById('dismiss');
 		if (dismiss) dismiss.onclick = dismissIt;
 		wireDesk();
@@ -283,7 +407,8 @@
 				last: tr.querySelector('.u_last').value.trim(),
 				email: tr.querySelector('.u_email').value.trim().toLowerCase(),
 				phone: data.users[Number(tr.dataset.i)].phone || '',
-				role: tr.querySelector('.u_role').value
+				role: tr.querySelector('.u_role').value,
+				receives_leads: tr.querySelector('.u_leads').checked
 			}));
 		let deal_desk;
 		try {
@@ -296,10 +421,13 @@
 			location: { name: val('name'), phone: val('phone'), email: val('email'), website: val('website'), address: val('address'), city: val('city'), state: val('state'), postal_code: val('postal_code'), country: val('country'), timezone: val('timezone') },
 			snapshot_id: val('snapshot'),
 			users,
+			features: [...document.querySelectorAll('.feat:checked')].map(b => b.value),
 			allow_duplicate: Boolean(document.getElementById('f_dupe')?.checked)
 		};
-		if (!body.snapshot_id) return say('Pick a snapshot first.', false);
-		if (!confirm(`Create the sub-account "${body.location.name}" with ${users.length} login(s)${deal_desk ? ' and order its Deal Desk' : ''}?`)) return;
+		if (!body.snapshot_id && !data.signup.location_id) return say('Pick a snapshot first.', false);
+		if (newStaffOnly()) {
+			if (!confirm(`Create logins for the new staff you ticked?`)) return;
+		} else if (!confirm(`Create the sub-account "${body.location.name}" with ${users.length} login(s)${deal_desk ? ' and order its Deal Desk' : ''}?`)) return;
 		const btn = document.getElementById('approve');
 		btn.disabled = true;
 		say('Creating the sub-account and logins. This takes up to a minute…', true);

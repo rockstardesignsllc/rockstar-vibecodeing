@@ -18,6 +18,9 @@
  * New client onboarding (signup form -> Mat approves -> sub-account created) is under /coach/setup/onboard and
  * /coach/admin/onboard, see onboard/routes.ts. The cron trigger checks the signup forms every 10 minutes.
  *
+ * The dealer enrollment site (dealeronboarding.rockstarcrm.app, or /enroll here) is onboard/site.ts: dealers enroll and
+ * add their staff there, the lead address is made at once, and the enrollment lands on Mat's review page.
+ *
  * The hidden Rex demo pages post their form to POST /coach-demo/leads, see coachdemo.ts.
  *
  * ADF lead emails (providers -> <dealer>@leads.rockstarcrm.app -> the dealer's HighLevel) and the 15 minute ADF
@@ -45,6 +48,7 @@ import { DemoSession, type DemoResult } from './demo/session';
 import { sameText } from './admin';
 import { OnboardDesk } from './onboard/desk';
 import { desk } from './onboard/routes';
+import { ENROLL_HOST, ENROLL_TEST_PREFIX, handleEnroll } from './onboard/site';
 import { AuditSession, MAX_MESSAGE_CHARS, type SessionResult } from './session';
 import type { Env } from './types';
 
@@ -155,6 +159,8 @@ export default {
 		const url = new URL(request.url);
 		const origin = allowedOrigin(env, request.headers.get('origin'));
 		const parts = url.pathname.split('/').filter(Boolean);
+		if (url.hostname === ENROLL_HOST) return handleEnroll(request, env, parts, url);
+		if (parts[0] === ENROLL_TEST_PREFIX) return handleEnroll(request, env, parts.slice(1), url);
 
 		if (request.method === 'OPTIONS') {
 			if (!origin) return json(403, { error: 'origin not allowed' }, null);

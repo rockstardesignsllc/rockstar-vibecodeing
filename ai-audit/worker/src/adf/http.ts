@@ -6,7 +6,7 @@ import type { AdfDealer } from './types';
 export const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
 export const CONTACT_ID = /^[A-Za-z0-9]{10,40}$/;
 const LEAD_ADDRESS = /^[a-z0-9._%+-]+@leads\.rockstarcrm\.app$/;
-const WEBHOOK = /^https:\/\/services\.leadconnectorhq\.com\/hooks\/[A-Za-z0-9]+\/webhook-trigger\/[A-Za-z0-9-]+$/;
+export const WEBHOOK = /^https:\/\/services\.leadconnectorhq\.com\/hooks\/[A-Za-z0-9]+\/webhook-trigger\/[A-Za-z0-9-]+$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 
 export const json = (status: number, body: object): Response =>
@@ -22,11 +22,13 @@ export function readDealer(body: Record<string, unknown>): AdfDealer | string[] 
 	const handler = field(body, 'handler');
 	const crmEmail = field(body, 'crm_email');
 	const quiet = typeof body.quiet_hours === 'number' ? body.quiet_hours : 0;
+	/** A newly enrolled dealer has neither yet; its leads are held until both are saved. */
+	const notConnected = !field(body, 'location_id') && !field(body, 'webhook');
 	const problems = [
 		LEAD_ADDRESS.test(address) ? '' : 'address must be <name>@leads.rockstarcrm.app',
 		field(body, 'name') ? '' : 'name is required',
-		LOCATION_ID.test(field(body, 'location_id')) ? '' : 'location_id must be the HighLevel sub-account id',
-		WEBHOOK.test(field(body, 'webhook')) ? '' : 'webhook must be a HighLevel inbound webhook URL',
+		notConnected || LOCATION_ID.test(field(body, 'location_id')) ? '' : 'location_id must be the HighLevel sub-account id',
+		notConnected || WEBHOOK.test(field(body, 'webhook')) ? '' : 'webhook must be a HighLevel inbound webhook URL',
 		handler === 'cloudflare' || handler === 'aws' ? '' : 'handler must be "cloudflare" or "aws"',
 		!crmEmail || EMAIL.test(crmEmail) ? '' : 'crm_email does not look like an email address',
 		Number.isInteger(quiet) && quiet >= 0 && quiet <= 24 * 14 ? '' : 'quiet_hours must be a whole number from 0 to 336',

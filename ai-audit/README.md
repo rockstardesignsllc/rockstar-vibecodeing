@@ -246,6 +246,15 @@ Deal Desk: the review page's Deal Desk card takes the logo and the calculator an
 
 Address: add HighLevel's built-in Street Address, City, State and Postal Code fields to the Dealer Enrollment form and the review page fills them in by itself. Without them, the one free-text address box is split as well as it can be.
 
+### Enrollment site (v1.33)
+Dealers enroll at `https://dealeronboarding.rockstarcrm.app` (served by this Worker; also at `https://callcoach.rockstarai.app/enroll` for testing). After Approve on the review page:
+1. In the new sub-account create a Private Integration "Rockstar setup" with scopes `calendars.write`, `calendars.readonly`, `calendars/events.write`, `contacts.write`, `contacts.readonly`, `locations.readonly`.
+2. Copy the Inbound Webhook URL of its "ADF/XML Leads (intake)" workflow.
+3. Paste both in the review page's Connect card and press Connect and build.
+4. Set the switches the API has no call for (AI Studio, WordPress, WhatsApp, commerce off; Ask AI on) in the sub-account's features.
+
+Domain: `dealeronboarding.rockstarcrm.app` must be a Custom Domain of this Worker (Workers > rockstar-ai-audit > Settings > Domains & Routes > Add > Custom domain). Remove any old DNS record for that name first, or Cloudflare refuses it.
+
 Adding Powersports: add an entry to `worker/src/onboard/products.ts` with its dealer form, staff form and field ids. The first time, pick the Powersports snapshot on the review page; it is remembered.
 
 ## ADF lead router (`/adf`)
