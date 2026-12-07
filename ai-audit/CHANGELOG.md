@@ -1,5 +1,11 @@
 # Rockstar AI Audit changelog
 
+## v1.33: Dealer CRM address from HighLevel, sent 15 minutes after a conversation completes
+- The CRM sender (`CrmSync`) now takes the dealer's CRM address from the sub-account's "ADF/XML Dealer CRM Email Outbound" custom value, so a dealer can change it in HighLevel. When that value is blank or the token can't read custom values, it uses the dealer row's `crm_email`, and the CRM send log says so.
+- Dealer rows set 12/07: Coastal leads@972cars.email, Jay Hodge Ford sales@jayhodgefordofmorrilton.forddirectcrmpro.com, McCloskey McCloskeyMotors@promaxonline.net. Redemption and Wildcat have no outside CRM.
+- The ping (`POST /adf/crm/<location>/ping`) is now sent by the dealer's workflows when a conversation is complete (goodbye, handover to a salesperson, appointment booked). The ADF goes 15 minutes later, held back while new messages arrive; a later completion with new messages sends an update with a higher sequence. Pings are accepted for any dealer; a dealer with no CRM address sends nothing.
+- `GET /adf/admin/crm` (x-admin-key) lists each dealer's HighLevel token status and the CRM address a send would use, with where it came from.
+
 ## v1.33.1: dealeronboarding.rockstarcrm.app in the Worker config
 - The enrollment site's custom domain is now listed in `wrangler.jsonc`, so a deploy keeps it.
 
