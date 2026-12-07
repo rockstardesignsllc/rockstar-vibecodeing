@@ -1,15 +1,18 @@
 /**
- * Sends a dealer's own CRM (ProMax at McCloskey) an ADF lead for a customer once the conversation has been quiet for
- * 15 minutes, and an update every time the customer re-engages and the conversation goes quiet again.
+ * Keeps every customer's AI summary current and sends the dealer's own CRM (ProMax at McCloskey) an ADF lead once a
+ * conversation is complete.
  *
- * One CrmSync Durable Object per HighLevel contact. The dealer's workflows ping it when a conversation is complete (the
- * customer said goodbye, the chat was handed to a salesperson, or an appointment was booked); each ping pushes the
- * alarm 15 minutes out. The CRM address is the sub-account's "ADF/XML Dealer CRM Email Outbound" custom value, so the
- * dealer can change it in HighLevel, or the dealer row's `crm_email` when that value can't be read. When the alarm fires it reads the real conversation
- * from HighLevel, so messages that never pinged (the AI's own replies, a salesperson's texts) still hold the send back
- * until 15 minutes after the last message of either side. The ADF carries the original lead (vehicle, trade, source)
- * when this router received it, the contact as HighLevel has it now, a fresh AI summary of the whole conversation and
- * the latest messages. Later sends reuse the same `id` with a higher `sequence`, which ADF CRMs read as an update.
+ * One CrmSync Durable Object per HighLevel contact, pinged by the dealer's workflows. A "message" ping comes on every
+ * customer reply; a "complete" ping comes when the conversation is done (the customer said goodbye, the chat was handed
+ * to a salesperson, or an appointment was booked). Each ping pushes the alarm 15 minutes out. When the alarm fires it
+ * reads the real conversation from HighLevel, so messages that never pinged (the AI's own replies, a salesperson's
+ * texts) still hold it back until 15 minutes after the last message of either side. Then, at every dealer, a fresh AI
+ * summary of the whole conversation overwrites the contact's AI Summary field and is added as a note, once for each
+ * quiet period that has new messages. After a complete ping, the dealer's CRM also gets the ADF, when the dealer has a
+ * CRM address: the sub-account's "ADF/XML Dealer CRM Email Outbound" custom value, so the dealer can change it in
+ * HighLevel, or the dealer row's `crm_email` when that value can't be read. The ADF carries the original lead (vehicle,
+ * trade, source) when this router received it, the contact as HighLevel has it now, the summary and the latest
+ * messages. Later sends reuse the same `id` with a higher `sequence`, which ADF CRMs read as an update.
  */
 import { DurableObject } from 'cloudflare:workers';
 import { anthropicClient } from '../anthropic';
@@ -21,7 +24,7 @@ import { routerStub } from './stubs';
 import type { AdfDealer, AdfLead } from './types';
 
 const MINUTE_MS = 60 * 1000;
-/** Quiet time after the last message before the CRM gets the lead. */
+/** Quiet time after the last message before the summary is written and the CRM gets the lead. */
 export const QUIET_MS = 15 * MINUTE_MS;
 const RETRY_MS = 10 * MINUTE_MS;
 const MAX_FAILURES = 3;
@@ -30,6 +33,8 @@ const RECENT_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 600;
 const MAX_COMMENTS_CHARS = 4000;
 const STATE_KEY = 'state';
+/** The contact custom field every dealer sub-account keeps the AI summary in (`{{contact.ai_summary}}`). */
+const SUMMARY_FIELD = 'ai_summary';
 /** The custom value every dealer sub-account carries for its CRM's ADF address, compared without case or punctuation. */
 const CRM_CUSTOM_VALUE = 'adfxmldealercrmemailoutbound';
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[A-Za-z]{2,}$/;
@@ -58,19 +63,40 @@ export async function crmAddress(access: Access | null, dealer: AdfDealer): Prom
 	}
 }
 
+/** What a workflow ping says happened: a message in the conversation, or the conversation being complete. */
+export type CrmPingEvent = 'message' | 'complete';
+
 interface CrmState {
 	location_id: string;
 	contact_id: string;
 	/** How many times the CRM has been sent this customer. The next send uses sequence + 1. */
 	sequence: number;
-	/** The time of the newest message the last send covered. A send only goes out when there is something newer. */
+	/** The time of the newest message the last CRM send covered. A send only goes out when there is something newer. */
 	sent_through: number;
+	/** The time of the newest message the last summary covered. A summary is only written when there is something newer. */
+	summarized_through: number;
+	/** The last summary written, reused by a CRM send when nothing new was said since. */
+	summary: string;
+	/** A complete ping arrived, so the next quiet alarm also sends the dealer's CRM the ADF. */
+	crm_due: boolean;
 	failures: number;
-	/** Set by an admin "send now": skips the quiet wait and the nothing-new check once. */
+	/** Set by an admin "send now": skips the quiet wait and the nothing-new checks once, and sends the CRM. */
 	force: boolean;
 }
 
-export type CrmSendOutcome = 'sent' | 'waiting' | 'nothing_new' | 'no_crm' | 'not_set_up';
+export type CrmSendOutcome = 'summarized' | 'sent' | 'waiting' | 'nothing_new' | 'not_set_up';
+
+const fresh = (locationId: string, contactId: string): CrmState => ({
+	location_id: locationId,
+	contact_id: contactId,
+	sequence: 0,
+	sent_through: 0,
+	summarized_through: 0,
+	summary: '',
+	crm_due: false,
+	failures: 0,
+	force: false
+});
 
 const SUMMARY_SYSTEM = `You write the lead summary a car dealership's sales manager reads in their CRM before calling a customer.
 You get the customer's original internet lead and their conversation with the dealership (AI assistant and staff).
@@ -122,16 +148,19 @@ async function summarize(env: Env, dealerName: string, lead: AdfLead | null, tra
 }
 
 export class CrmSync extends DurableObject<Env> {
+	/** Reads the stored state, filling in fields that states saved before summaries existed don't have. */
 	private async state(): Promise<CrmState | undefined> {
-		return this.ctx.storage.get<CrmState>(STATE_KEY);
+		const stored = await this.ctx.storage.get<Partial<CrmState> & Pick<CrmState, 'location_id' | 'contact_id'>>(STATE_KEY);
+		return stored ? { ...fresh(stored.location_id, stored.contact_id), ...stored } : undefined;
 	}
 
-	/** Starts or restarts the 15 minute wait. `force` sends at the next alarm whatever the conversation looks like. */
-	async ping(locationId: string, contactId: string, force = false): Promise<{ send_after: string }> {
-		const current = await this.state();
-		const next: CrmState = current
-			? { ...current, failures: 0, force: current.force || force }
-			: { location_id: locationId, contact_id: contactId, sequence: 0, sent_through: 0, failures: 0, force };
+	/**
+	 * Starts or restarts the 15 minute wait. A complete ping also sends the CRM when the wait ends. `force` does both at
+	 * the next alarm whatever the conversation looks like.
+	 */
+	async ping(locationId: string, contactId: string, event: CrmPingEvent, force = false): Promise<{ send_after: string }> {
+		const current = (await this.state()) ?? fresh(locationId, contactId);
+		const next: CrmState = { ...current, failures: 0, crm_due: current.crm_due || event === 'complete' || force, force: current.force || force };
 		await this.ctx.storage.put(STATE_KEY, next);
 		const at = Date.now() + (force ? 0 : QUIET_MS);
 		await this.ctx.storage.setAlarm(at);
@@ -148,12 +177,13 @@ export class CrmSync extends DurableObject<Env> {
 			const failures = state.failures + 1;
 			const reason = error instanceof Error ? error.message : String(error);
 			console.error('adf crm send failed', state.location_id, state.contact_id, failures, reason);
+			const latest = (await this.state()) ?? state;
 			if (failures < MAX_FAILURES) {
-				await this.ctx.storage.put(STATE_KEY, { ...state, failures });
+				await this.ctx.storage.put(STATE_KEY, { ...latest, failures });
 				await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
 				return;
 			}
-			await this.ctx.storage.put(STATE_KEY, { ...state, failures: 0, force: false });
+			await this.ctx.storage.put(STATE_KEY, { ...latest, failures: 0, force: false, crm_due: false });
 			await routerStub(this.env).recordCrmSend({
 				location_id: state.location_id,
 				contact_id: state.contact_id,
@@ -165,18 +195,16 @@ export class CrmSync extends DurableObject<Env> {
 			});
 			await notifyMat(
 				this.env,
-				'ADF leads: a CRM update did not send',
-				`<div style="font-family:Arial,sans-serif;font-size:15px;color:#111"><p>The ADF update for HighLevel contact ${state.contact_id} (sub-account ${state.location_id}) could not be sent to the dealer's CRM after ${failures} tries.</p><p>Last error: ${reason.replace(/</g, '&lt;')}</p></div>`
+				'ADF leads: an AI summary or CRM update did not go through',
+				`<div style="font-family:Arial,sans-serif;font-size:15px;color:#111"><p>The AI summary${state.crm_due ? ' and the ADF update for the dealer\'s CRM' : ''} for HighLevel contact ${state.contact_id} (sub-account ${state.location_id}) could not be written after ${failures} tries.</p><p>Last error: ${reason.replace(/</g, '&lt;')}</p></div>`
 			);
 		}
 	}
 
 	private async send(state: CrmState): Promise<CrmSendOutcome> {
 		const dealer: AdfDealer | null = await routerStub(this.env).dealerAt(state.location_id);
-		if (!dealer) return 'no_crm';
+		if (!dealer) return 'not_set_up';
 		const access = await this.env.DEALER_COACH.get(this.env.DEALER_COACH.idFromName(state.location_id)).leadWatchAccess();
-		const crm = await crmAddress(access, dealer);
-		if (!crm.email) return 'no_crm';
 		if (!access) throw new Error('this dealership has no Call Coach setup, so there is no HighLevel token to read the conversation with');
 
 		const messages = (await ghl.contactMessages(access, state.contact_id)).filter(ghl.isConversationMessage);
@@ -186,14 +214,32 @@ export class CrmSync extends DurableObject<Env> {
 			await this.ctx.storage.setAlarm(last + QUIET_MS);
 			return 'waiting';
 		}
-		if (!state.force && state.sequence > 0 && last <= state.sent_through) return 'nothing_new';
+		const crm = state.crm_due ? await crmAddress(access, dealer) : null;
+		const crmSend = Boolean(crm?.email) && (state.force || state.sequence === 0 || last > state.sent_through);
+		const writeSummary = state.force || last > state.summarized_through || (crmSend && !state.summary);
+		if (!writeSummary && !crmSend) {
+			await this.ctx.storage.put(STATE_KEY, { ...state, crm_due: false, force: false });
+			return 'nothing_new';
+		}
 
 		const [contact, place] = await Promise.all([ghl.contact(access, state.contact_id), ghl.location(access)]);
 		const timeZone = place.timezone || 'America/Denver';
 		const stored = await routerStub(this.env).leadFor(state.location_id, contact.email, contact.phone);
 		const lead = stored?.lead ?? null;
 		const transcript = transcriptLines(messages.slice(-TRANSCRIPT_MESSAGES), timeZone);
-		const summary = await summarize(this.env, dealer.name, lead, transcript);
+		const when = adfDate(new Date(now), timeZone).slice(0, 16).replace('T', ' ');
+		let summary = state.summary;
+		if (writeSummary) {
+			summary = await summarize(this.env, dealer.name, lead, transcript);
+			await ghl.setCustomField(access, state.contact_id, SUMMARY_FIELD, summary);
+			await ghl.addNote(access, state.contact_id, `Rockstar AI conversation summary (${when})\n\n${summary}`);
+			await this.ctx.storage.put(STATE_KEY, { ...state, summary, summarized_through: Math.max(last, now), failures: 0 });
+		}
+		if (!crm || !crmSend) {
+			await this.ctx.storage.put(STATE_KEY, { ...state, summary, summarized_through: Math.max(last, now), failures: 0, crm_due: false, force: false });
+			return 'summarized';
+		}
+
 		const sequence = state.sequence + 1;
 		const comments = clip(
 			[
@@ -231,7 +277,16 @@ export class CrmSync extends DurableObject<Env> {
 			subject: sequence > 1 ? `ADF lead update ${sequence}: ${name}` : `ADF lead: ${name}`,
 			text: buildAdf(crmLead, timeZone)
 		});
-		await this.ctx.storage.put(STATE_KEY, { ...state, sequence, sent_through: Math.max(last, now), failures: 0, force: false });
+		await this.ctx.storage.put(STATE_KEY, {
+			...state,
+			sequence,
+			sent_through: Math.max(last, now),
+			summary,
+			summarized_through: writeSummary ? Math.max(last, now) : state.summarized_through,
+			failures: 0,
+			crm_due: false,
+			force: false
+		});
 		await routerStub(this.env).recordCrmSend({
 			location_id: state.location_id,
 			contact_id: state.contact_id,
@@ -241,11 +296,7 @@ export class CrmSync extends DurableObject<Env> {
 			status: 'sent',
 			detail: `to ${crm.email}${crm.source === 'custom_value' ? '' : ` (dealer row: ${crm.note})`}`
 		});
-		await ghl.addNote(
-			access,
-			state.contact_id,
-			`Rockstar AI sent this customer to ${dealer.name}'s CRM (${crm.email}) as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'} on ${adfDate(new Date(now), timeZone).slice(0, 16).replace('T', ' ')}.\n\n${summary}`
-		);
+		await ghl.addNote(access, state.contact_id, `Rockstar AI sent this customer to ${dealer.name}'s CRM (${crm.email}) as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'} on ${when}.${writeSummary ? '' : `\n\n${summary}`}`);
 		return 'sent';
 	}
 }

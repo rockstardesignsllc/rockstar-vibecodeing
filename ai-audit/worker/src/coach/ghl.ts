@@ -295,6 +295,10 @@ export const phoneKey = (phone: string): string => {
 export const updateContact = (dealer: Dealer, contactId: string, fields: { firstName?: string; lastName?: string; email?: string; companyName?: string }): Promise<unknown> =>
 	request(dealer, 'PUT', `/contacts/${contactId}`, VERSION, fields);
 
+/** Writes one contact custom field by its unique key (the part after `contact.`, like `ai_summary`). */
+export const setCustomField = (dealer: Dealer, contactId: string, key: string, value: string): Promise<unknown> =>
+	request(dealer, 'PUT', `/contacts/${contactId}`, VERSION, { customFields: [{ key, field_value: value }] });
+
 const CONVERSATION_TYPES = new Set(['TYPE_SMS', 'TYPE_EMAIL', 'TYPE_WHATSAPP', 'TYPE_FACEBOOK', 'TYPE_INSTAGRAM']);
 const MAX_CONTACT_CONVERSATIONS = 5;
 
