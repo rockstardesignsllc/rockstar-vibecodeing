@@ -17,6 +17,9 @@ const legacy = (value: string): string => value || ' ';
  */
 const vehicleWord = (value: string): string => value.trim();
 
+/** Model, or the word "vehicle" when the lead names none, for templates like "Are you still interested in the {{model}}?". */
+const modelOrVehicle = (value: string): string => value.trim() || 'vehicle';
+
 const emptyVehicle: AdfVehicle = {
 	interest: '', status: '', year: '', make: '', model: '', trim: '', vin: '', stock: '', odometer: '', odometer_units: '', price: '', color: '', comments: ''
 };
@@ -50,6 +53,7 @@ export function webhookPayload(lead: AdfLead, from: string): object {
 			interestVehicle: {
 				make: vehicleWord(v.make),
 				model: vehicleWord(v.model),
+				modelOrVehicle: modelOrVehicle(v.model),
 				year: vehicleWord(v.year),
 				odometer: legacy(v.odometer),
 				trim: vehicleWord(v.trim),
