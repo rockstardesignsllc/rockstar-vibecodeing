@@ -1,8 +1,8 @@
 /**
  * The JSON posted to a dealer's HighLevel intake webhook.
  *
- * The `adf.leadInfo`, `adf.contact`, `adf.interestVehicle` and `adf.sellVehicle` keys, and their single-space blanks,
- * match what the AWS parser sent, so every dealer's existing intake workflow (source branches, field mapping, "is
+ * The `adf.leadInfo`, `adf.contact`, `adf.interestVehicle` and `adf.sellVehicle` keys, and their single-space blanks
+ * (except interest vehicle year/make/model/trim, sent empty), match what the AWS parser sent, so every dealer's existing intake workflow (source branches, field mapping, "is
  * empty" checks) keeps working unchanged when its address moves here. Everything new sits in extra keys.
  */
 import { legacySource } from './sources';
@@ -10,6 +10,12 @@ import type { AdfLead, AdfVehicle } from './types';
 
 /** The AWS parser sent a single space for every missing value; workflows were built around that. */
 const legacy = (value: string): string => value || ' ';
+
+/**
+ * Interest vehicle year, make and model go out truly empty when the lead has none. A single space here made HighLevel's
+ * "Lead Make is not empty" checks pass, so openers read "Got your request on the    ." (Overfuel calculator leads etc.).
+ */
+const vehicleWord = (value: string): string => value.trim();
 
 const emptyVehicle: AdfVehicle = {
 	interest: '', status: '', year: '', make: '', model: '', trim: '', vin: '', stock: '', odometer: '', odometer_units: '', price: '', color: '', comments: ''
@@ -42,11 +48,11 @@ export function webhookPayload(lead: AdfLead, from: string): object {
 				extraDetails: lead.extras.join('\n')
 			},
 			interestVehicle: {
-				make: legacy(v.make),
-				model: legacy(v.model),
-				year: legacy(v.year),
+				make: vehicleWord(v.make),
+				model: vehicleWord(v.model),
+				year: vehicleWord(v.year),
 				odometer: legacy(v.odometer),
-				trim: legacy(v.trim),
+				trim: vehicleWord(v.trim),
 				price: legacy(v.price),
 				vin: legacy(v.vin),
 				stock: legacy(v.stock),

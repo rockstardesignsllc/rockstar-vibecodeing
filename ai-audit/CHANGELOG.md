@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.33.3: No more "Got your request on the    ." when a lead has no vehicle
+- ADF leads with no vehicle (Overfuel calculator, contact-us forms) were posted to HighLevel with a single space in interest vehicle year, make, model and trim, the old AWS habit. HighLevel counts a space as "not empty", so openers took the "+ vehicle" branch and texted a blank car (McCloskey, Alyssa Hamilton 12/07). Those four fields now go out empty, so the dealers' existing no-vehicle branches fire. Other fields keep the single space.
+
 ## v1.33.2: Staff added right after enrolling are no longer lost
 - The background save of a new enrollment to Rockstar Designs wrote back the copy it read before calling HighLevel, which wiped staff the dealer added on the staff page in the meantime (seen on the live test). Background steps now re-read the signup and change only their own field (`OnboardDesk.update`).
 
