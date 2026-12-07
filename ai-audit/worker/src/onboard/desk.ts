@@ -217,21 +217,32 @@ export class OnboardDesk extends DurableObject<Env> {
 	}
 
 	/** Saves the enrollment to Rockstar Designs and emails Mat. Failures are logged and noted on the review page. */
+	/**
+	 * Re-reads the signup and saves one change to it. Background steps wait on HighLevel between reads, and the staff
+	 * page can save in the meantime, so a step never writes back a copy it read before such a wait.
+	 */
+	private async update(id: string, change: (current: Signup) => Signup): Promise<Signup | undefined> {
+		const current = await this.signup(id);
+		if (!current) return undefined;
+		const next = change(current);
+		await this.save(next);
+		return next;
+	}
+
 	private async afterEnroll(id: string): Promise<void> {
-		let signup = await this.signup(id);
+		const signup = await this.signup(id);
 		if (!signup) return;
 		const product = PRODUCTS[signup.product];
 		try {
 			const contactId = await saveDealerContact(this.env, signup);
-			signup = { ...signup, contact_id: contactId };
-			await this.save(signup);
+			await this.update(id, current => ({ ...current, contact_id: contactId }));
 			await ghl.noteContact(this.env, contactId, enrollmentNote(signup));
 		} catch (error) {
 			console.error('onboard: saving the enrollment to Rockstar Designs failed', error);
-			signup = { ...signup, last_error: `Saving to Rockstar Designs failed: ${message(error)}` };
-			await this.save(signup);
+			await this.update(id, current => ({ ...current, last_error: `Saving to Rockstar Designs failed: ${message(error)}` }));
 		}
-		if (product) await this.notify(signup, product);
+		const latest = await this.signup(id);
+		if (product && latest) await this.notify(latest, product);
 	}
 
 	private async staffSignup(id: string, key: string): Promise<DeskResult<Signup>> {
@@ -273,19 +284,23 @@ export class OnboardDesk extends DurableObject<Env> {
 	}
 
 	private async afterStaff(id: string, emails: string[]): Promise<void> {
-		let signup = await this.signup(id);
-		if (!signup) return;
-		const members = [...(signup.staff_members ?? [])];
-		for (const [i, member] of members.entries()) {
+		const before = await this.signup(id);
+		if (!before) return;
+		const saved = new Map<string, string>();
+		for (const member of before.staff_members ?? []) {
 			if (!emails.includes(member.email)) continue;
 			try {
-				members[i] = { ...member, contact_id: await saveStaffContact(this.env, signup, member) };
+				saved.set(member.email, await saveStaffContact(this.env, before, member));
 			} catch (error) {
 				console.error('onboard: saving a staff contact to Rockstar Designs failed', error);
 			}
 		}
-		signup = { ...signup, staff_members: members };
-		await this.save(signup);
+		const signup = await this.update(id, current => ({
+			...current,
+			staff_members: (current.staff_members ?? []).map(m => (saved.has(m.email) ? { ...m, contact_id: saved.get(m.email) } : m))
+		}));
+		if (!signup) return;
+		const members = signup.staff_members ?? [];
 		if (signup.status === 'created' || signup.location_id) {
 			try {
 				const email = staffAddedEmail(signup, members.filter(m => emails.includes(m.email)), reviewUrl(this.env, signup));
@@ -444,9 +459,7 @@ export class OnboardDesk extends DurableObject<Env> {
 				if (signup.contact_id) await ghl.setOwnFields(this.env, signup.contact_id, [{ id: RD_FIELDS.lead_webhook, field_value: webhook }]);
 			});
 		}
-		signup = { ...signup, setup };
-		await this.save(signup);
-		return signup;
+		return (await this.update(signup.id, current => ({ ...current, setup }))) ?? { ...signup, setup };
 	}
 
 	/**
@@ -513,7 +526,7 @@ export class OnboardDesk extends DurableObject<Env> {
 		try {
 			const email = reviewEmail(signup, product.label, reviewUrl(this.env, signup));
 			await notifyMat(this.env, email.subject, email.html);
-			await this.save({ ...signup, notified: true });
+			await this.update(signup.id, current => ({ ...current, notified: true }));
 		} catch (error) {
 			console.error('onboard: review email failed', error);
 		}

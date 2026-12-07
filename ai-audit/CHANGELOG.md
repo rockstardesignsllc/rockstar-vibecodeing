@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.33.2: Staff added right after enrolling are no longer lost
+- The background save of a new enrollment to Rockstar Designs wrote back the copy it read before calling HighLevel, which wiped staff the dealer added on the staff page in the meantime (seen on the live test). Background steps now re-read the signup and change only their own field (`OnboardDesk.update`).
+
 ## v1.33: Dealer CRM address from HighLevel, sent 15 minutes after a conversation completes
 - The CRM sender (`CrmSync`) now takes the dealer's CRM address from the sub-account's "ADF/XML Dealer CRM Email Outbound" custom value, so a dealer can change it in HighLevel. When that value is blank or the token can't read custom values, it uses the dealer row's `crm_email`, and the CRM send log says so.
 - Dealer rows set 12/07: Coastal leads@972cars.email, Jay Hodge Ford sales@jayhodgefordofmorrilton.forddirectcrmpro.com, McCloskey McCloskeyMotors@promaxonline.net. Redemption and Wildcat have no outside CRM.
