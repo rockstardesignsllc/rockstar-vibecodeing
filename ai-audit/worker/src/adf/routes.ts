@@ -1,11 +1,12 @@
 /**
  * ADF lead routes.
  *   POST /adf/inbound/<ADF_INBOUND_KEY>          SendGrid Inbound Parse posts every lead email here
- *   POST /adf/crm/<location>/ping                {"contact_id"}  (x-adf-key: ADF_KEY) from the dealer's workflows
+ *   POST /adf/crm/<location>/ping                {"contact_id"}  (x-adf-key: ADF_KEY) from the dealer's workflows when a conversation is complete
  *   GET  /adf/admin/dealers                      every dealer address        (x-admin-key: ADMIN_KEY)
  *   PUT  /adf/admin/dealers                      adds or updates one dealer  (x-admin-key)
  *   GET  /adf/admin/log?address=&limit=          the newest lead emails      (x-admin-key)
  *   POST /adf/admin/crm/<location>/<contact>     sends that customer to the dealer's CRM now (x-admin-key)
+ *   GET  /adf/admin/crm                          per dealer: HighLevel token present, and the CRM address a send would use (x-admin-key)
  *   GET  /adf/admin/dashboard                    the lead dashboard's private link          (x-admin-key)
  *   POST /adf/admin/dashboard/rotate             a new private link; the old one stops working (x-admin-key)
  *   GET  /adf/dashboard?key=<dashboard key>      the lead dashboard page, see dashboard.ts for its API
@@ -17,6 +18,7 @@
  */
 import { readJsonBody } from '../leadwatch/routes';
 import type { Env } from '../types';
+import { crmAddress } from './crm';
 import { handleDashboard } from './dashboard';
 import { CONTACT_ID, LOCATION_ID, field, json, keyMatches, saveDealerFromBody } from './http';
 import { addresses, findAdf, fromMime, fromSendGrid } from './mail';
@@ -119,6 +121,15 @@ async function handleAdmin(request: Request, env: Env, parts: string[], url: URL
 		const key = await router.dashboardKey(rotate);
 		return json(200, { url: `${url.origin}/adf/dashboard?key=${encodeURIComponent(key)}` });
 	}
+	if (parts.length === 1 && parts[0] === 'crm' && request.method === 'GET') {
+		const rows = await Promise.all(
+			(await router.dealers()).map(async dealer => {
+				const access = await env.DEALER_COACH.get(env.DEALER_COACH.idFromName(dealer.location_id)).leadWatchAccess();
+				return { address: dealer.address, location_id: dealer.location_id, token: Boolean(access), crm: await crmAddress(access, dealer) };
+			})
+		);
+		return json(200, { dealers: rows });
+	}
 	const [section, locationId = '', contactId = ''] = parts;
 	if (parts.length === 3 && section === 'crm' && request.method === 'POST' && LOCATION_ID.test(locationId) && CONTACT_ID.test(contactId)) {
 		return json(200, await crmStub(env, locationId, contactId).ping(locationId, contactId, true));
@@ -132,7 +143,7 @@ async function handlePing(request: Request, env: Env, locationId: string): Promi
 	const body = await readJsonBody(request);
 	const contactId = body ? field(body, 'contact_id') : '';
 	if (!CONTACT_ID.test(contactId)) return json(400, { error: 'send {"contact_id": "..."}' });
-	if (!(await routerStub(env).dealerAt(locationId))?.crm_email) return json(200, { status: 'no_crm' });
+	if (!(await routerStub(env).dealerAt(locationId))) return json(200, { status: 'no_crm' });
 	return json(200, { status: 'scheduled', ...(await crmStub(env, locationId, contactId).ping(locationId, contactId)) });
 }
 
