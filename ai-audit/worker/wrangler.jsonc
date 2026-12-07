@@ -6,7 +6,11 @@
 	"observability": { "enabled": true },
 	// Call Coach's branded address. workers_dev stays on so links already sent on the workers.dev address keep working.
 	"workers_dev": true,
-	"routes": [{ "pattern": "callcoach.rockstarai.app", "custom_domain": true }],
+	// The dealer enrollment site (src/onboard/site.ts) has its own address.
+	"routes": [
+		{ "pattern": "callcoach.rockstarai.app", "custom_domain": true },
+		{ "pattern": "dealeronboarding.rockstarcrm.app", "custom_domain": true }
+	],
 	"durable_objects": {
 		"bindings": [
 			{ "name": "AUDIT_SESSIONS", "class_name": "AuditSession" },
