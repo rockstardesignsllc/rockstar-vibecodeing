@@ -368,6 +368,13 @@ export const sendEmail = (dealer: Dealer, contactId: string, subject: string, ht
 		...(cc.length ? { emailCc: cc } : {})
 	});
 
+/** The sub-account's custom values, by name. Needs the token's locations/customValues.readonly scope. */
+export async function customValues(dealer: Dealer): Promise<Array<{ name: string; value: string }>> {
+	const result = await request(dealer, 'GET', `/locations/${dealer.location_id}/customValues`, VERSION);
+	const list = isRecord(result) && Array.isArray(result.customValues) ? result.customValues : [];
+	return list.filter(isRecord).map(v => ({ name: str(v.name), value: str(v.value) }));
+}
+
 /** Confirms the token works for this sub-account and returns the sub-account's name and timezone. */
 export async function location(dealer: Dealer): Promise<{ name: string; timezone: string }> {
 	const result = await request(dealer, 'GET', `/locations/${dealer.location_id}`, VERSION);

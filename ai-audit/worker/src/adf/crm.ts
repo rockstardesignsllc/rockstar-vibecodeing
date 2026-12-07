@@ -2,8 +2,10 @@
  * Sends a dealer's own CRM (ProMax at McCloskey) an ADF lead for a customer once the conversation has been quiet for
  * 15 minutes, and an update every time the customer re-engages and the conversation goes quiet again.
  *
- * One CrmSync Durable Object per HighLevel contact. The dealer's workflows ping it on a new lead and whenever the
- * customer replies; each ping pushes the alarm 15 minutes out. When the alarm fires it reads the real conversation
+ * One CrmSync Durable Object per HighLevel contact. The dealer's workflows ping it when a conversation is complete (the
+ * customer said goodbye, the chat was handed to a salesperson, or an appointment was booked); each ping pushes the
+ * alarm 15 minutes out. The CRM address is the sub-account's "ADF/XML Dealer CRM Email Outbound" custom value, so the
+ * dealer can change it in HighLevel, or the dealer row's `crm_email` when that value can't be read. When the alarm fires it reads the real conversation
  * from HighLevel, so messages that never pinged (the AI's own replies, a salesperson's texts) still hold the send back
  * until 15 minutes after the last message of either side. The ADF carries the original lead (vehicle, trade, source)
  * when this router received it, the contact as HighLevel has it now, a fresh AI summary of the whole conversation and
@@ -28,6 +30,33 @@ const RECENT_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 600;
 const MAX_COMMENTS_CHARS = 4000;
 const STATE_KEY = 'state';
+/** The custom value every dealer sub-account carries for its CRM's ADF address, compared without case or punctuation. */
+const CRM_CUSTOM_VALUE = 'adfxmldealercrmemailoutbound';
+const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[A-Za-z]{2,}$/;
+
+type Access = { token: string; location_id: string };
+
+export interface CrmAddress {
+	email: string;
+	/** Where the address came from: the HighLevel custom value, or the dealer row because the value was blank or unreadable. */
+	source: 'custom_value' | 'dealer_row' | 'none';
+	/** Why the custom value was not used, when it wasn't. */
+	note: string;
+}
+
+/** The address the dealer's CRM takes ADF at: the sub-account's custom value first, then the dealer row. */
+export async function crmAddress(access: Access | null, dealer: AdfDealer): Promise<CrmAddress> {
+	const fallback = (note: string): CrmAddress => (dealer.crm_email ? { email: dealer.crm_email, source: 'dealer_row', note } : { email: '', source: 'none', note });
+	if (!access) return fallback('no HighLevel token for this sub-account (Call Coach setup)');
+	try {
+		const values = await ghl.customValues(access);
+		const value = values.find(v => v.name.toLowerCase().replace(/[^a-z]/g, '') === CRM_CUSTOM_VALUE)?.value ?? '';
+		if (EMAIL.test(value)) return { email: value, source: 'custom_value', note: '' };
+		return fallback(value ? `custom value is not an email address: ${value.slice(0, 80)}` : 'custom value is blank or missing');
+	} catch (error) {
+		return fallback(`custom value could not be read: ${error instanceof Error ? error.message.slice(0, 160) : String(error)}`);
+	}
+}
 
 interface CrmState {
 	location_id: string;
@@ -144,8 +173,10 @@ export class CrmSync extends DurableObject<Env> {
 
 	private async send(state: CrmState): Promise<CrmSendOutcome> {
 		const dealer: AdfDealer | null = await routerStub(this.env).dealerAt(state.location_id);
-		if (!dealer || !dealer.crm_email) return 'no_crm';
+		if (!dealer) return 'no_crm';
 		const access = await this.env.DEALER_COACH.get(this.env.DEALER_COACH.idFromName(state.location_id)).leadWatchAccess();
+		const crm = await crmAddress(access, dealer);
+		if (!crm.email) return 'no_crm';
 		if (!access) throw new Error('this dealership has no Call Coach setup, so there is no HighLevel token to read the conversation with');
 
 		const messages = (await ghl.contactMessages(access, state.contact_id)).filter(ghl.isConversationMessage);
@@ -195,7 +226,7 @@ export class CrmSync extends DurableObject<Env> {
 		};
 		const name = `${crmLead.first_name} ${crmLead.last_name}`.trim() || 'Customer';
 		await this.env.ADF_EMAIL.send({
-			to: dealer.crm_email,
+			to: crm.email,
 			from: { email: dealer.address, name: `${dealer.name} Leads` },
 			subject: sequence > 1 ? `ADF lead update ${sequence}: ${name}` : `ADF lead: ${name}`,
 			text: buildAdf(crmLead, timeZone)
@@ -208,12 +239,12 @@ export class CrmSync extends DurableObject<Env> {
 			customer: name,
 			sequence,
 			status: 'sent',
-			detail: `to ${dealer.crm_email}`
+			detail: `to ${crm.email}${crm.source === 'custom_value' ? '' : ` (dealer row: ${crm.note})`}`
 		});
 		await ghl.addNote(
 			access,
 			state.contact_id,
-			`Rockstar AI sent this customer to ${dealer.name}'s CRM (${dealer.crm_email}) as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'} on ${adfDate(new Date(now), timeZone).slice(0, 16).replace('T', ' ')}.\n\n${summary}`
+			`Rockstar AI sent this customer to ${dealer.name}'s CRM (${crm.email}) as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'} on ${adfDate(new Date(now), timeZone).slice(0, 16).replace('T', ' ')}.\n\n${summary}`
 		);
 		return 'sent';
 	}
