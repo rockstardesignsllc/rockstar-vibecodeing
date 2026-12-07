@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.35.1: Opener line never names a day or time
+- The AI opener line for no-vehicle leads could suggest "this afternoon or tomorrow" in a text that goes out at night. Its two-choice question now offers choices like "new or used?" and never names a day or time.
+
 ## v1.35: AI opener line for leads with no vehicle
 - Mat's rule (12/07): when a lead names no vehicle, the first text answers the customer's comments and moves the conversation forward; when the comments are blank too, it asks "What can I get you information on?". Every ADF post now carries `adf.leadInfo.opener`: empty when the lead names a vehicle (dealers keep their vehicle opener), "What can I get you information on?" when there are no comments, otherwise a short Claude-written reply to the comments that ends with one question (no invented prices, stock or approvals; falls back to "Thanks for reaching out. What can I get you information on?" on any error). Dealer intake workflows map it to a contact field and use it in their no-vehicle opener (`adf/opener.ts`).
 

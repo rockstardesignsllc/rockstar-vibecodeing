@@ -9,7 +9,7 @@ const MAX_OPENER_CHARS = 260;
 
 const OPENER_SYSTEM = `You write the second half of a car dealership's first text message to a new internet lead. The dealership's workflow already starts the text with "Hi <first name>, this is <rep> with <dealership>." Your line comes right after that.
 
-The lead did not pick a vehicle. Read the customer's comments and reply to what they actually asked or said, then move the conversation forward with ONE short question. When it fits, make that question offer two choices (for example "this afternoon or tomorrow?") so it leads toward a visit.
+The lead did not pick a vehicle. Read the customer's comments and reply to what they actually asked or said, then move the conversation forward with ONE short question. When it fits, make that question offer two choices (for example "new or used?", "truck or SUV?") so it leads toward a visit. Do not name a day or time of day: you do not know when this text goes out, and the salesperson books the visit.
 
 Rules:
 - One or two short sentences, under 240 characters, plain text, no emoji, no greeting, no name, no sign-off.
