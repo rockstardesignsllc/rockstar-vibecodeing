@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.9 — 2026-12-07
+- Homepage: hand drawn arrows lead the eye from the hero down to the Devoted section. A red looping arrow under the hero buttons with a typewriter note "here's what drives us" (links to `#devoted`, draws itself in on load, static with reduced motion) and a small gold squiggle under the visit card. Desktop only. Hero and Devoted sections now clip only sideways so the arrows can cross between them, and the Devoted section sits a little higher.
+
 ## v2.8 — 2026-12-07
 - Homepage: new Acts 2:42 "Devoted" section right after the hero, the verse that drives Church. A torn paper board with DEVOTED and Acts 2:42 in ransom letters and the four pillars (the apostles' teaching, fellowship, breaking of bread, prayer) as cream, red, gold and blue torn strips, beside a short intro and four taped pillar cards. Stacks to one column on phones.
 - `styles.css`: new `--blue` (#3c5a8c, from the Devoted apparel art) with `cut-strip--blue`, and a typewriter `cut-strip--white`.
