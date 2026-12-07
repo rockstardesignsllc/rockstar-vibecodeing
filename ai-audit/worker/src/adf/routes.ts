@@ -1,7 +1,9 @@
 /**
  * ADF lead routes.
  *   POST /adf/inbound/<ADF_INBOUND_KEY>          SendGrid Inbound Parse posts every lead email here
- *   POST /adf/crm/<location>/ping                {"contact_id"}  (x-adf-key: ADF_KEY) from the dealer's workflows when a conversation is complete
+ *   POST /adf/crm/<location>/ping                {"contact_id", "event"}  (x-adf-key: ADF_KEY) from the dealer's workflows: event
+ *                                                "message" on every customer reply (AI summary 15 quiet minutes later), "complete"
+ *                                                (the default) when a conversation is complete (summary and the dealer's CRM)
  *   GET  /adf/admin/dealers                      every dealer address        (x-admin-key: ADMIN_KEY)
  *   PUT  /adf/admin/dealers                      adds or updates one dealer  (x-admin-key)
  *   GET  /adf/admin/log?address=&limit=          the newest lead emails      (x-admin-key)
@@ -132,7 +134,7 @@ async function handleAdmin(request: Request, env: Env, parts: string[], url: URL
 	}
 	const [section, locationId = '', contactId = ''] = parts;
 	if (parts.length === 3 && section === 'crm' && request.method === 'POST' && LOCATION_ID.test(locationId) && CONTACT_ID.test(contactId)) {
-		return json(200, await crmStub(env, locationId, contactId).ping(locationId, contactId, true));
+		return json(200, await crmStub(env, locationId, contactId).ping(locationId, contactId, 'complete', true));
 	}
 	return json(404, { error: 'not found' });
 }
@@ -142,9 +144,11 @@ async function handlePing(request: Request, env: Env, locationId: string): Promi
 	if (!keyMatches(request.headers.get('x-adf-key'), env.ADF_KEY)) return json(401, { error: 'key required' });
 	const body = await readJsonBody(request);
 	const contactId = body ? field(body, 'contact_id') : '';
-	if (!CONTACT_ID.test(contactId)) return json(400, { error: 'send {"contact_id": "..."}' });
-	if (!(await routerStub(env).dealerAt(locationId))) return json(200, { status: 'no_crm' });
-	return json(200, { status: 'scheduled', ...(await crmStub(env, locationId, contactId).ping(locationId, contactId)) });
+	if (!CONTACT_ID.test(contactId)) return json(400, { error: 'send {"contact_id": "...", "event": "message" | "complete"}' });
+	const event = body ? field(body, 'event') || 'complete' : 'complete';
+	if (event !== 'message' && event !== 'complete') return json(400, { error: 'event must be "message" or "complete"' });
+	if (!(await routerStub(env).dealerAt(locationId))) return json(200, { status: 'not_set_up' });
+	return json(200, { status: 'scheduled', event, ...(await crmStub(env, locationId, contactId).ping(locationId, contactId, event)) });
 }
 
 export async function handleAdf(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
