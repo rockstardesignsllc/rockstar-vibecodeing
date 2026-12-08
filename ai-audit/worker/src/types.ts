@@ -54,6 +54,8 @@ export interface Env {
 	ADF_KEY?: string;
 	/** The old AWS intake's Inbound Parse URL. Lead emails for addresses this Worker does not handle yet are relayed there unchanged. */
 	ADF_AWS_RELAY_URL?: string;
+	/** Signing secret of the Stripe webhook that posts to /billing/stripe. The route refuses every post while it is unset. */
+	STRIPE_WEBHOOK_SECRET?: string;
 }
 
 export type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
