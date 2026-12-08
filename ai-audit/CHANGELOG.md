@@ -1,5 +1,9 @@
 # Rockstar AI Audit changelog
 
+## v1.37: McCloskey reads Overfuel's published CSV feeds
+- Overfuel published one CSV per McCloskey site at fixed links (BigJoeAuto.com and Big Joe Truck Town), refreshed around midnight and noon UTC, in-stock units only. New platform `csv` with `csv_urls`: the 1 AM run fetches every link, reads each with `feed.ts`, and joins them (a VIN listed twice is kept once). McCloskey moves from the nightly browser run to the Worker's own schedule, so no FTP is needed for it.
+- `feed.ts` also matches a "Vehicle Page URL" column. Overfuel's file has no body style or color, so body type comes from the model name.
+
 ## v1.36.1: Any dealer can send an inventory feed file
 - McCloskey (Overfuel) will also send inventory by FTP. Every dealer now has a feed upload URL, so a vendor's file can be checked while the dealer is still crawled; switch the dealer to `crawl_trigger: 'feed'` once the nightly file runs, or the next crawl replaces the file's list. Status page v1.2 shows "Copy feed upload URL" for every dealer and hides "Crawl now" only for feed dealers.
 

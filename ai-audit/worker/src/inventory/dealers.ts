@@ -41,11 +41,15 @@ export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 		slug: 'mccloskey',
 		name: 'McCloskey Motors',
 		location_id: 'XHhqB7GSFISKbtGKnou9',
-		platform: 'overfuel',
+		platform: 'csv',
 		origin: 'https://bigjoeauto.com',
 		list_path: '/used-cars-colorado-springs',
 		inventory_url: 'https://bigjoeauto.com/used-cars-colorado-springs',
-		crawl_trigger: 'browser'
+		csv_urls: [
+			'https://static.overfuel.com/syndication/overfuel/mccloskey-big-joe-auto.csv',
+			'https://static.overfuel.com/syndication/overfuel/mccloskey-truck-town-licensed-as-mccloskey-motors-inc-.csv'
+		],
+		crawl_trigger: 'schedule'
 	},
 	{
 		slug: 'coastal',

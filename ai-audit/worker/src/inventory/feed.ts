@@ -59,7 +59,7 @@ const COLUMNS = {
 	color: ['exteriorcolor', 'extcolor', 'colorexterior', 'color', 'exteriorcolorgeneric'],
 	drivetrain: ['drivetrain', 'drivetype', 'drive', 'drivetraindesc'],
 	body: ['bodystyle', 'body', 'bodytype', 'vehiclebody', 'segment'],
-	url: ['vdpurl', 'vdp', 'url', 'detailurl', 'vehicleurl', 'link', 'listingurl', 'websiteurl']
+	url: ['vdpurl', 'vehiclepageurl', 'vdp', 'url', 'detailurl', 'vehicleurl', 'link', 'listingurl', 'websiteurl']
 } as const satisfies Record<string, readonly string[]>;
 
 type Field = keyof typeof COLUMNS;
