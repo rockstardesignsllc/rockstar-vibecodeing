@@ -12,6 +12,7 @@
  * Each demo lives in its own DemoSession Durable Object.
  *
  * Call Coach (call scoring and coaching for dealerships) lives under /coach, see coach/routes.ts.
+ * Failed wallet charges from Stripe (HighLevel drops them) are tagged on the client's contact under /billing/stripe, see billing/stripe.ts.
  * The new-lead safety net (re-starts the AI opener when a new lead got no text) lives under /leadwatch, see leadwatch/routes.ts.
  * The live lead source widget for dealership dashboards lives under /leads, see leads/routes.ts.
  *
@@ -38,6 +39,7 @@ import { DealerCoach } from './coach/dealer';
 import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
 import { handleLeadWatch } from './leadwatch/routes';
+import { handleStripe } from './billing/stripe';
 import { handleLeads } from './leads/routes';
 import { InventoryFetcher } from './inventory/fetcher';
 import { InventoryDesk } from './inventory/store';
@@ -178,6 +180,7 @@ export default {
 		if (parts[0] === 'demo') return handleDemo(request, env, parts.slice(1), origin);
 		if (parts[0] === 'coach') return handleCoach(request, env, parts.slice(1), url);
 		if (parts[0] === 'leadwatch') return handleLeadWatch(request, env, parts.slice(1));
+		if (parts[0] === 'billing') return handleStripe(request, env, parts.slice(1));
 		if (parts[0] === 'adf') return handleAdf(request, env, parts.slice(1), url);
 		if (parts[0] === 'leads') return handleLeads(request, env, ctx, parts.slice(1), url);
 		if (parts[0] === 'inventory') return handleInventory(request, env, parts.slice(1), url);
