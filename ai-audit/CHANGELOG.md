@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.37.3: CRM leads name the original lead source in the comments
+- ProMax showed our McCloskey test lead as Leadsource Internet / Adsource Rockstar. The dealer's CRM already gets the original lead straight from the provider, so the ADF update keeps Rockstar AI as its provider. The customer comments now open with "Original lead source: <provider>" (the provider the lead came in from, else the HighLevel contact source), so the source shows in the CRM notes. The provider name still reads "Rockstar AI (<source>)".
+
 ## v1.34.2: LocalShift leads show as Facebook Marketplace
 - LocalShift (sender support@localshift.io) posts dealer inventory to Facebook Marketplace and emails each Marketplace chat as ADF. Its provider name is now "Facebook Marketplace" (dashboard, lead log, CRM ADF) at every dealer. `adf.leadInfo.source` stays the sender domain `localshift.io`, which the dealers' intake workflows match on.
 

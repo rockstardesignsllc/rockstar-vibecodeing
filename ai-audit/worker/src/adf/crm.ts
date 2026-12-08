@@ -246,8 +246,10 @@ export class CrmSync extends DurableObject<Env> {
 		}
 
 		const sequence = state.sequence + 1;
+		const leadSource = lead?.provider || contact.source;
 		const comments = clip(
 			[
+				`Original lead source: ${leadSource || 'unknown'}`,
 				`AI Summary: ${summary}`,
 				lead?.comments ? `Original lead comments: ${lead.comments}` : '',
 				transcript.length ? `Latest messages:\n${transcript.slice(-RECENT_MESSAGES).join('\n')}` : ''
@@ -270,7 +272,7 @@ export class CrmSync extends DurableObject<Env> {
 			zip: contact.zip || lead?.zip || '',
 			vehicle: lead?.vehicle ?? null,
 			trade: lead?.trade ?? null,
-			lead_source: lead?.provider || contact.source,
+			lead_source: leadSource,
 			dealer_name: dealer.name,
 			vendor_code: dealer.crm_vendor_code,
 			comments
