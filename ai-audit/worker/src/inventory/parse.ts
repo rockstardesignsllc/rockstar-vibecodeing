@@ -54,7 +54,11 @@ export function splitTitle(title: string): { year: number; make: string; model: 
 	return { year, make, model, rest: words.join(' ') };
 }
 
-const TRUCK_MODELS = /\b(f-?150|f-?250|f-?350|f-?450|super duty|silverado|sierra|ram (1500|2500|3500)|1500|2500|3500|tacoma|tundra|colorado|canyon|frontier|titan|ranger|ridgeline|gladiator|maverick|santa cruz|cybertruck|lightning)\b/i;
+const TRUCK_MODELS = /\b(f-?150|f-?250|f-?350|f-?450|f-?550|super duty|silverado|sierra|ram (1500|2500|3500|4500|5500)|1500|2500|3500|4500|5500|tacoma|tundra|colorado|canyon|frontier|titan|ranger|ridgeline|gladiator|maverick|santa cruz|cybertruck|lightning|escalade ext|avalanche|sport trac)(sd|hd)?\b/i;
+/** SUV and crossover model names, for feeds that list no body style. */
+const SUV_MODELS = /\b(wrangler|grand cherokee|cherokee|compass|renegade|wagoneer|grand wagoneer|durango|journey|bronco|escape|edge|explorer|expedition|flex|ecosport|mach-e|tahoe|suburban|yukon|escalade|traverse|equinox|blazer|trailblazer|trax|tracker|acadia|terrain|envoy|enclave|encore|envision|xt4|xt5|xt6|lyriq|corsair|nautilus|aviator|navigator|mkc|mkx|4runner|rav4|highlander|sequoia|land cruiser|venza|bz4x|c-hr|pilot|passport|cr-v|hr-v|pathfinder|rogue|murano|armada|kicks|ariya|juke|xterra|outback|forester|crosstrek|ascent|tucson|santa fe|palisade|kona|venue|ioniq 5|sorento|telluride|sportage|seltos|soul|niro|ev9|cx-3|cx-30|cx-5|cx-50|cx-70|cx-9|cx-90|outlander|eclipse cross|atlas|tiguan|taos|id\.4|touareg|x1|x2|x3|x4|x5|x6|x7|ix|q3|q5|q7|q8|e-tron|rx|nx|gx|lx|ux|tx|rdx|mdx|qx50|qx55|qx60|qx80|xc40|xc60|xc90|range rover|defender|discovery|evoque|velar|macan|cayenne|gla|glb|glc|gle|gls|g-class|model x|model y|stelvio|levante|grecale)\b/i;
+const SEDAN_MODELS = /\b(camry|corolla|avalon|accord|civic|insight|altima|sentra|maxima|versa|leaf|malibu|impala|cruze|sonic|spark|bolt|fusion|taurus|fiesta|focus|charger|300|sonata|elantra|accent|optima|k5|forte|rio|stinger|jetta|passat|arteon|golf|beetle|mazda3|mazda6|legacy|impreza|wrx|gs|es|is|ls|tlx|ilx|cts|ats|ct4|ct5|xts|regal|lacrosse|a3|a4|a6|a8|3 series|5 series|c-class|e-class|s-class|model 3|model s|g70|g80|g90|q50|q60|mkz|continental)\b/i;
+const COUPE_MODELS = /\b(mustang|camaro|challenger|corvette|brz|gr86|86|miata|mx-5)\b/i;
 const VAN_MODELS = /\b(transit|e-series|sienna|odyssey|pacifica|grand caravan|caravan|carnival|sedona|express|savana|promaster|sprinter|metris|quest|town (&|and) country|voyager|nv200|nv cargo)\b/i;
 
 /** A body type from free text (a URL slug, a body label, or the model name as a last resort). */
@@ -70,6 +74,9 @@ export function bodyFrom(text: string): BodyType | '' {
 	if (/\bsedan\b/.test(t)) return 'Sedan';
 	if (TRUCK_MODELS.test(t)) return 'Truck';
 	if (VAN_MODELS.test(t)) return 'Van';
+	if (SUV_MODELS.test(t)) return 'SUV';
+	if (COUPE_MODELS.test(t)) return 'Coupe';
+	if (SEDAN_MODELS.test(t)) return 'Sedan';
 	const exact = BODY_TYPES.find(b => b.toLowerCase() === t.trim());
 	return exact ?? '';
 }

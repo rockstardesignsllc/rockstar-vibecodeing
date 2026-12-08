@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.37.2: Body type from the model name when a feed has none
+- Overfuel's McCloskey CSV has no body style, so 100 of 170 vehicles had no body type and "SUVs under $30k" missed every Wrangler and Grand Cherokee. `bodyFrom` now falls back to SUV, coupe and sedan model lists, and the truck list matches Super Duty "F-250SD" and Ram/F-series 4500/5500 HD.
+
 ## v1.37.1: McCloskey's CSV feeds are read by the nightly browser run
 - static.overfuel.com answers the scheduled crawler (InventoryDesk) with 403, like the dealer sites, but gives the Worker 200 while it answers a browser request (probe 12/08: 170 vehicles). McCloskey goes back to `crawl_trigger: 'browser'`, still reading the CSV links instead of the website pages.
 
