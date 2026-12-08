@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.34.2: LocalShift leads show as Facebook Marketplace
+- LocalShift (sender support@localshift.io) posts dealer inventory to Facebook Marketplace and emails each Marketplace chat as ADF. Its provider name is now "Facebook Marketplace" (dashboard, lead log, CRM ADF) at every dealer. `adf.leadInfo.source` stays the sender domain `localshift.io`, which the dealers' intake workflows match on.
+
 ## v1.37.2: Body type from the model name when a feed has none
 - Overfuel's McCloskey CSV has no body style, so 100 of 170 vehicles had no body type and "SUVs under $30k" missed every Wrangler and Grand Cherokee. `bodyFrom` now falls back to SUV, coupe and sedan model lists, and the truck list matches Super Duty "F-250SD" and Ram/F-series 4500/5500 HD.
 

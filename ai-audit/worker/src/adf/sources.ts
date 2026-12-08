@@ -17,7 +17,7 @@ const PROVIDERS: Array<[string, string]> = [
 	['taxrefundservices', 'Tax Max'],
 	['capitalone', 'CapOne'],
 	['facebook', 'Facebook'],
-	['localshift', 'LocalShift'],
+	['localshift', 'Facebook Marketplace'],
 	['carsforsale', 'CarsForSale'],
 	['craigslist', 'Craigslist'],
 	['offerup', 'OfferUp'],
