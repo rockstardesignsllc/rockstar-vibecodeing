@@ -57,7 +57,7 @@ async function authorizedDealer(env: Env, slug: string, token: string, purpose: 
 
 async function links(env: Env, dealer: InventoryDealer): Promise<{ mcp_url: string; search_url: string; feed_url: string | null }> {
 	const token = (await dealerToken(env, dealer.slug)) ?? '';
-	const feedToken = dealer.crawl_trigger === 'feed' ? await dealerToken(env, dealer.slug, 'inventory-feed') : null;
+	const feedToken = await dealerToken(env, dealer.slug, 'inventory-feed');
 	return {
 		mcp_url: `${env.COACH_BASE_URL}/inventory/mcp/${dealer.slug}/${token}`,
 		search_url: `${env.COACH_BASE_URL}/inventory/search/${dealer.slug}/${token}`,
@@ -68,9 +68,12 @@ async function links(env: Env, dealer: InventoryDealer): Promise<{ mcp_url: stri
 /** The largest feed file accepted, in bytes. A few thousand vehicles in CSV is well under 1 MB. */
 const MAX_FEED_BYTES = 20 * 1024 * 1024;
 
-/** Applies an uploaded feed file as the dealer's whole inventory and reports what was read. */
+/**
+ * Applies an uploaded feed file as the dealer's whole inventory and reports what was read. Any dealer can send one,
+ * so a vendor feed can be checked while the dealer is still crawled; switch it to crawl_trigger "feed" once it runs
+ * nightly, or the next crawl replaces the file's list.
+ */
 async function receiveFeed(request: Request, env: Env, dealer: InventoryDealer): Promise<Response> {
-	if (dealer.crawl_trigger !== 'feed') return json(409, { error: `${dealer.slug} is crawled from its website, not fed by file` });
 	const declared = Number(request.headers.get('content-length') ?? '0');
 	if (declared > MAX_FEED_BYTES) return json(413, { error: 'feed file too large' });
 	const text = await request.text();
