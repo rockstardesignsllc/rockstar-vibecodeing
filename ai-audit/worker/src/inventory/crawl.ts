@@ -2,6 +2,7 @@
  * Reads one dealer's whole inventory from its own website. Pages are fetched one at a time with a plain bot name,
  * so a nightly run is a handful of requests per dealer.
  */
+import { readFeed } from './feed';
 import { dealerCarSearchIds, readDealerCarSearch, readDealerInspire, readOverfuel, type PageRead } from './parse';
 import type { BodyType, CrawlResult, InventoryDealer, Vehicle } from './types';
 
@@ -101,6 +102,15 @@ async function crawlOverfuel(dealer: InventoryDealer, get: PageGet): Promise<Cra
 	return allPages(get, base, page => `${base}/page/${page}`, read);
 }
 
+/** Reads every CSV link the dealer's vendor publishes and joins them; a vehicle listed twice is kept once. */
+async function crawlCsv(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
+	const urls = dealer.csv_urls ?? [];
+	if (!urls.length) throw new Error(`${dealer.slug} has platform "csv" but no csv_urls`);
+	const byId = new Map<string, Vehicle>();
+	for (const url of urls) for (const v of readFeed(await fetchPage(get, url), dealer).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
+	return { vehicles: [...byId.values()], site_total: null, pages: urls.length };
+}
+
 /** Every vehicle on the dealer's site right now, plus the total the site itself reports. */
 export async function crawlDealer(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
 	switch (dealer.platform) {
@@ -110,6 +120,8 @@ export async function crawlDealer(dealer: InventoryDealer, get: PageGet): Promis
 			return crawlDealerInspire(dealer, get);
 		case 'overfuel':
 			return crawlOverfuel(dealer, get);
+		case 'csv':
+			return crawlCsv(dealer, get);
 	}
 }
 
@@ -147,6 +159,8 @@ function vehiclesOnPage(dealer: InventoryDealer, html: string): number {
 			return readDealerInspire(html, dealer.origin).vehicles.length;
 		case 'overfuel':
 			return readOverfuel(html, dealer.origin).vehicles.length;
+		case 'csv':
+			return readFeed(html, dealer).vehicles.length;
 	}
 }
 
@@ -163,7 +177,7 @@ async function egressLocation(get: PageGet): Promise<string> {
 
 /** Fetches a few of the dealer's own pages with each honest client name and reports what the site answered, and from where. */
 export async function probeDealer(dealer: InventoryDealer, get: PageGet): Promise<ProbeReport> {
-	const listUrl = new URL(dealer.list_path, dealer.origin).toString();
+	const listUrl = dealer.csv_urls?.[0] ?? new URL(dealer.list_path, dealer.origin).toString();
 	const urls = [listUrl, new URL('/inventory.md', dealer.origin).toString()];
 	const rows: ProbeRow[] = [];
 	for (const url of urls) {

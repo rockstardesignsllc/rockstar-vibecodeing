@@ -1,5 +1,8 @@
-/** The website platforms the nightly crawler can read. */
-export type Platform = 'dealercarsearch' | 'dealerinspire' | 'overfuel';
+/**
+ * Where the nightly crawler reads a dealer's inventory: one of the website platforms, or "csv" for CSV files the
+ * dealer's vendor publishes at fixed links (`csv_urls`).
+ */
+export type Platform = 'dealercarsearch' | 'dealerinspire' | 'overfuel' | 'csv';
 
 export interface InventoryDealer {
 	/** Short public name used in the tool URLs, for example "redemption". */
@@ -14,6 +17,8 @@ export interface InventoryDealer {
 	list_path: string;
 	/** Where the AI agent sends shoppers to browse everything. */
 	inventory_url: string;
+	/** For platform "csv": the vendor's CSV links, one per site, read with feed.ts and joined into one list. */
+	csv_urls?: readonly string[];
 	/**
 	 * Who starts the dealer's crawl. "schedule": the Worker's own 1 AM run. "browser": the admin's browser calls
 	 * POST /inventory/admin/browser-run nightly, because the site refuses the scheduled crawler and accepts the Worker
