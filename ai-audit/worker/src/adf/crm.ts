@@ -18,6 +18,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { anthropicClient } from '../anthropic';
 import { notifyMat } from '../coachdemo';
 import * as ghl from '../coach/ghl';
+import { HighLevelError } from '../highlevel';
 import type { Env } from '../types';
 import { adfDate, buildAdf, type CrmLead } from './build';
 import { routerStub } from './stubs';
@@ -84,7 +85,11 @@ interface CrmState {
 	force: boolean;
 }
 
-export type CrmSendOutcome = 'summarized' | 'sent' | 'waiting' | 'nothing_new' | 'not_set_up';
+export type CrmSendOutcome = 'summarized' | 'sent' | 'waiting' | 'nothing_new' | 'not_set_up' | 'contact_gone';
+
+/** HighLevel's answer for a contact that was deleted or merged away after a ping was queued. */
+const contactGone = (error: unknown): boolean =>
+	error instanceof HighLevelError && (error.status === 404 || (error.status === 400 && /CONTACT_NOT_FOUND/.test(error.message)));
 
 const fresh = (locationId: string, contactId: string): CrmState => ({
 	location_id: locationId,
@@ -207,7 +212,15 @@ export class CrmSync extends DurableObject<Env> {
 		const access = await this.env.DEALER_COACH.get(this.env.DEALER_COACH.idFromName(state.location_id)).leadWatchAccess();
 		if (!access) throw new Error('this dealership has no Call Coach setup, so there is no HighLevel token to read the conversation with');
 
-		const messages = (await ghl.contactMessages(access, state.contact_id)).filter(ghl.isConversationMessage);
+		let all: Awaited<ReturnType<typeof ghl.contactMessages>>;
+		try {
+			all = await ghl.contactMessages(access, state.contact_id);
+		} catch (error) {
+			if (!contactGone(error)) throw error;
+			await this.ctx.storage.deleteAll();
+			return 'contact_gone';
+		}
+		const messages = all.filter(ghl.isConversationMessage);
 		const last = messages.at(-1)?.at ?? 0;
 		const now = Date.now();
 		if (!state.force && last && now - last < QUIET_MS) {
