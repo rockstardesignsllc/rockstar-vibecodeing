@@ -8,8 +8,9 @@
  *   POST /inventory/admin/browser-run                crawls every crawl_trigger "browser" dealer in this request (x-admin-key)
  *   GET  /inventory/admin/vehicles/<dealer>          the stored vehicles (x-admin-key)
  *   POST /inventory/admin/probe/<dealer>             what the dealer's site answers the Worker, per client name (x-admin-key)
+ *   POST /inventory/feed/<dealer>/<feed token>       a crawl_trigger "feed" dealer's inventory file (CSV body), from the FTP inbox
  *
- * A dealer's token is derived from ADMIN_KEY, so there is no extra secret to set up and the links show on the status
+ * A dealer's tokens are derived from ADMIN_KEY, so there is no extra secret to set up and the links show on the status
  * page. Dealers are listed in dealers.ts; the crawl itself is in store.ts and crawl.ts.
  */
 import { sameText } from '../admin';
@@ -17,6 +18,7 @@ import type { Env } from '../types';
 import SETUP_PAGE from '../../../pages/inventory-setup.html';
 import { BROWSER_RUN_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
 import { crawlDealer, directGet, probeDealer } from './crawl';
+import { readFeed } from './feed';
 import { handleMcp } from './mcp';
 import type { InventoryDesk } from './store';
 import { runTool } from './tools';
@@ -33,26 +35,52 @@ const json = (status: number, body: object): Response =>
 export const inventoryDesk = (env: Env): DurableObjectStub<InventoryDesk> =>
 	env.INVENTORY_DESK.get(env.INVENTORY_DESK.idFromName('us'), { locationHint: 'enam' });
 
-/** The access token in a dealer's tool URLs: the first 32 hex characters of HMAC-SHA256(ADMIN_KEY, "inventory:<slug>"). */
-export async function dealerToken(env: Env, slug: string): Promise<string | null> {
+/**
+ * A dealer's access token: the first 32 hex characters of HMAC-SHA256(ADMIN_KEY, "<purpose>:<slug>"). Purpose
+ * "inventory" guards the tool URLs and "inventory-feed" the feed upload URL, so the agent's URL can't overwrite stock.
+ */
+export async function dealerToken(env: Env, slug: string, purpose: 'inventory' | 'inventory-feed' = 'inventory'): Promise<string | null> {
 	if (!env.ADMIN_KEY) return null;
 	const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.ADMIN_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-	const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`inventory:${slug}`));
+	const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${purpose}:${slug}`));
 	return [...new Uint8Array(mac)]
 		.slice(0, 16)
 		.map(b => b.toString(16).padStart(2, '0'))
 		.join('');
 }
 
-async function authorizedDealer(env: Env, slug: string, token: string): Promise<InventoryDealer | null> {
+async function authorizedDealer(env: Env, slug: string, token: string, purpose: 'inventory' | 'inventory-feed' = 'inventory'): Promise<InventoryDealer | null> {
 	const dealer = inventoryDealer(slug);
-	const expected = dealer ? await dealerToken(env, dealer.slug) : null;
+	const expected = dealer ? await dealerToken(env, dealer.slug, purpose) : null;
 	return dealer && expected && token && sameText(token, expected) ? dealer : null;
 }
 
-async function links(env: Env, dealer: InventoryDealer): Promise<{ mcp_url: string; search_url: string }> {
+async function links(env: Env, dealer: InventoryDealer): Promise<{ mcp_url: string; search_url: string; feed_url: string | null }> {
 	const token = (await dealerToken(env, dealer.slug)) ?? '';
-	return { mcp_url: `${env.COACH_BASE_URL}/inventory/mcp/${dealer.slug}/${token}`, search_url: `${env.COACH_BASE_URL}/inventory/search/${dealer.slug}/${token}` };
+	const feedToken = dealer.crawl_trigger === 'feed' ? await dealerToken(env, dealer.slug, 'inventory-feed') : null;
+	return {
+		mcp_url: `${env.COACH_BASE_URL}/inventory/mcp/${dealer.slug}/${token}`,
+		search_url: `${env.COACH_BASE_URL}/inventory/search/${dealer.slug}/${token}`,
+		feed_url: feedToken ? `${env.COACH_BASE_URL}/inventory/feed/${dealer.slug}/${feedToken}` : null
+	};
+}
+
+/** The largest feed file accepted, in bytes. A few thousand vehicles in CSV is well under 1 MB. */
+const MAX_FEED_BYTES = 20 * 1024 * 1024;
+
+/** Applies an uploaded feed file as the dealer's whole inventory and reports what was read. */
+async function receiveFeed(request: Request, env: Env, dealer: InventoryDealer): Promise<Response> {
+	if (dealer.crawl_trigger !== 'feed') return json(409, { error: `${dealer.slug} is crawled from its website, not fed by file` });
+	const declared = Number(request.headers.get('content-length') ?? '0');
+	if (declared > MAX_FEED_BYTES) return json(413, { error: 'feed file too large' });
+	const text = await request.text();
+	if (text.length > MAX_FEED_BYTES) return json(413, { error: 'feed file too large' });
+	const at = Date.now();
+	const read = readFeed(text, dealer);
+	const { columns, missing, skipped, ...result } = read;
+	const outcome: CrawlOutcome = read.vehicles.length ? { ok: true, result } : { ok: false, error: `feed file had no readable vehicles (columns: ${columns.join(', ').slice(0, 300)})` };
+	const summary = await inventoryDesk(env).applyCrawl(dealer, at, outcome, true);
+	return json(200, { ...summary, columns, missing, skipped });
 }
 
 /**
@@ -91,6 +119,7 @@ async function handleAdmin(request: Request, env: Env, parts: string[]): Promise
 	}
 	const dealer = inventoryDealer(parts[1] ?? '');
 	if (!dealer) return json(404, { error: `unknown dealer; known: ${INVENTORY_DEALERS.map(d => d.slug).join(', ')}` });
+	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST' && dealer.crawl_trigger === 'feed') return json(409, { error: `${dealer.name} is fed by file upload, not crawled` });
 	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') return json(200, dealer.crawl_trigger === 'browser' ? await crawlInWorker(desk, dealer, true) : await desk.crawl(dealer));
 	if (parts.length === 2 && parts[0] === 'vehicles' && request.method === 'GET') return json(200, await desk.vehicles(dealer.slug));
 	if (parts.length === 2 && parts[0] === 'probe' && request.method === 'POST') return json(200, { worker: await probeDealer(dealer, directGet), crawler: await desk.probe(dealer) });
@@ -119,6 +148,12 @@ export async function handleInventory(request: Request, env: Env, parts: string[
 		return new Response(SETUP_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 	}
 	if (parts[0] === 'admin') return handleAdmin(request, env, parts.slice(1));
+	if (parts[0] === 'feed' && parts.length === 3) {
+		const dealer = await authorizedDealer(env, parts[1] ?? '', parts[2] ?? '', 'inventory-feed');
+		if (!dealer) return json(404, { error: 'not found' });
+		if (request.method !== 'POST' && request.method !== 'PUT') return json(405, { error: 'method not allowed' });
+		return receiveFeed(request, env, dealer);
+	}
 	if ((parts[0] === 'mcp' || parts[0] === 'search') && parts.length === 3) {
 		const dealer = await authorizedDealer(env, parts[1] ?? '', parts[2] ?? '');
 		if (!dealer) return json(404, { error: 'not found' });

@@ -35,7 +35,7 @@ export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 		origin: 'https://www.jayhodgefordofmorrilton.com',
 		list_path: '/llm/inventory/',
 		inventory_url: 'https://www.jayhodgefordofmorrilton.com/used-vehicles/',
-		crawl_trigger: 'browser'
+		crawl_trigger: 'feed'
 	},
 	{
 		slug: 'mccloskey',
@@ -60,6 +60,9 @@ export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 ];
 
 export const inventoryDealer = (slug: string): InventoryDealer | null => INVENTORY_DEALERS.find(d => d.slug === slug) ?? null;
+
+/** Dealers whose inventory system uploads a feed file instead of being crawled. */
+export const FEED_DEALERS: readonly InventoryDealer[] = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'feed');
 
 /** Dealers whose crawl the admin's browser starts each night. */
 export const BROWSER_RUN_DEALERS: readonly InventoryDealer[] = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'browser');

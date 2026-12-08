@@ -12,7 +12,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { notifyMat } from '../coachdemo';
 import type { Env } from '../types';
 import { crawlDealer, directGet, probeDealer, type PageGet, type ProbeReport } from './crawl';
-import { INVENTORY_DEALERS, inventoryDealer } from './dealers';
+import { FEED_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
 
 /** Dealers the Worker's own schedule crawls; the rest are crawled by the admin's nightly browser run. */
 const SCHEDULED_DEALERS = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'schedule');
@@ -90,7 +90,22 @@ export class InventoryDesk extends DurableObject<Env> {
 			queued.push(d.slug);
 		}
 		if (queued.length && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now);
+		await this.checkFeeds(now);
 		return queued;
+	}
+
+	/**
+	 * Records a failure for every feed dealer whose last good file is older than STALE_MS, at most once per
+	 * RETRY_GAP_MS, so a stopped export alerts like a failed crawl. Dealers that never sent a file are left alone.
+	 */
+	private async checkFeeds(now: number): Promise<void> {
+		for (const d of FEED_DEALERS) {
+			const good = this.lastGood(d.slug);
+			const last = this.lastCrawl(d.slug);
+			if (!good || !last || now - good.at <= STALE_MS || now - last.at <= RETRY_GAP_MS) continue;
+			const hours = Math.round((now - good.at) / HOUR_MS);
+			await this.applyCrawl(d, now, { ok: false, error: `no inventory feed file received for ${hours} hours; kept the last list` });
+		}
 	}
 
 	async alarm(): Promise<void> {

@@ -1,4 +1,4 @@
-<!-- Rockstar inventory search setup v1.0 | Updated 2026-12-05 22:30 UTC -->
+<!-- Rockstar inventory search setup v1.1 | Updated 2026-12-08 14:40 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -106,8 +106,9 @@
 			var l = cell(tr);
 			l.appendChild(button('Copy MCP URL', function () { copy(d.mcp_url, this); }));
 			l.appendChild(button('Copy search URL', function () { copy(d.search_url, this); }));
+			if (d.feed_url) l.appendChild(button('Copy feed upload URL', function () { copy(d.feed_url, this); }));
 			var a = cell(tr);
-			a.appendChild(button('Crawl now', function () {
+			if (!d.feed_url) a.appendChild(button('Crawl now', function () {
 				var b = this; b.disabled = true; b.textContent = 'Crawling…';
 				api('POST', '/inventory/admin/crawl/' + d.slug).then(function (r) {
 					say(r.status === 'ok' ? 'ok' : 'bad', d.name + ': ' + r.status + ', ' + r.count + ' vehicles, +' + r.added + ' / -' + r.removed + (r.note ? ' (' + r.note + ')' : ''));
