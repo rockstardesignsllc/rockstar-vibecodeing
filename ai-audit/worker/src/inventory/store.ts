@@ -36,6 +36,7 @@ export interface DealerStatus {
 	name: string;
 	location_id: string;
 	platform: string;
+	crawl_trigger: InventoryDealer['crawl_trigger'];
 	inventory_url: string;
 	vehicles: number;
 	no_price: number;
@@ -272,6 +273,7 @@ export class InventoryDesk extends DurableObject<Env> {
 				name: d.name,
 				location_id: d.location_id,
 				platform: d.platform,
+				crawl_trigger: d.crawl_trigger,
 				inventory_url: d.inventory_url,
 				vehicles: counts.n,
 				no_price: counts.no_price,

@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.36.1: Any dealer can send an inventory feed file
+- McCloskey (Overfuel) will also send inventory by FTP. Every dealer now has a feed upload URL, so a vendor's file can be checked while the dealer is still crawled; switch the dealer to `crawl_trigger: 'feed'` once the nightly file runs, or the next crawl replaces the file's list. Status page v1.2 shows "Copy feed upload URL" for every dealer and hides "Crawl now" only for feed dealers.
+
 ## v1.36: Inventory feed files (vAuto) for dealers whose sites block the crawler
 - Jay Hodge Ford's DealerInspire site gives the crawler 0 vehicles, and Rick also runs vAuto, which exports inventory by FTP. New `crawl_trigger: 'feed'`: the dealer's inventory system uploads a CSV to the Rockstar FTP inbox (DigitalOcean droplet, `inventory-ftp/setup.sh`), which posts each new file to `POST /inventory/feed/<dealer>/<feed token>`. The file replaces the dealer's list through the same `applyCrawl` checks (kept_previous on a short or empty file).
 - `inventory/feed.ts` reads CSV, tab or pipe files and finds each field by known header names (VIN, Stock #, New/Used, Year, Make, Model, Series/Trim, Body, Odometer, Internet Price/Price, MSRP for new units without a price, Exterior Color, Drivetrain, VDP URL); the upload answer lists the file's columns and the fields it could not find.
