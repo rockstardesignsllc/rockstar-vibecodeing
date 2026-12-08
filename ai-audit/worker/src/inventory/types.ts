@@ -17,9 +17,10 @@ export interface InventoryDealer {
 	/**
 	 * Who starts the dealer's crawl. "schedule": the Worker's own 1 AM run. "browser": the admin's browser calls
 	 * POST /inventory/admin/browser-run nightly, because the site refuses the scheduled crawler and accepts the Worker
-	 * only while it answers a browser's request.
+	 * only while it answers a browser's request. "feed": nobody crawls; the dealer's inventory system uploads a CSV file
+	 * to the Rockstar FTP inbox, which posts it to POST /inventory/feed/<dealer>/<token> (feed.ts).
 	 */
-	crawl_trigger: 'schedule' | 'browser';
+	crawl_trigger: 'schedule' | 'browser' | 'feed';
 }
 
 export type Condition = 'new' | 'used' | 'certified';

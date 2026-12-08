@@ -1,5 +1,12 @@
 # Rockstar AI Audit changelog
 
+## v1.36: Inventory feed files (vAuto) for dealers whose sites block the crawler
+- Jay Hodge Ford's DealerInspire site gives the crawler 0 vehicles, and Rick also runs vAuto, which exports inventory by FTP. New `crawl_trigger: 'feed'`: the dealer's inventory system uploads a CSV to the Rockstar FTP inbox (DigitalOcean droplet, `inventory-ftp/setup.sh`), which posts each new file to `POST /inventory/feed/<dealer>/<feed token>`. The file replaces the dealer's list through the same `applyCrawl` checks (kept_previous on a short or empty file).
+- `inventory/feed.ts` reads CSV, tab or pipe files and finds each field by known header names (VIN, Stock #, New/Used, Year, Make, Model, Series/Trim, Body, Odometer, Internet Price/Price, MSRP for new units without a price, Exterior Color, Drivetrain, VDP URL); the upload answer lists the file's columns and the fields it could not find.
+- Feed tokens are HMAC(ADMIN_KEY, "inventory-feed:<slug>"), separate from the agent's MCP token, so an agent URL can't overwrite inventory. Status page v1.1 shows "Copy feed upload URL" for feed dealers and hides "Crawl now" for them.
+- A feed dealer with no good file for 36 hours gets a failed entry and an email to Mat, repeated every 6 hours (dealers that never sent a file are skipped).
+- Jay Hodge Ford moves from the nightly browser run to `feed`.
+
 ## v1.34.1: No AI summary without a customer message; live chat counts
 - The first real pings (Wildcat 12/07) summarized a staff notification contact whose only messages were internal emails with no readable text, so the AI Summary field got "no conversation on file". A summary is now written only when the conversation has at least one readable customer message; otherwise the quiet period is marked done and nothing is written (a CRM send still goes out when one is due).
 - Live chat (`TYPE_LIVE_CHAT`, `TYPE_WEBCHAT`) and Google Business messages now count as conversation, so chat-widget conversations get summaries and hold the 15 minute wait.
