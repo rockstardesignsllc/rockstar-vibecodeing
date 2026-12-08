@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.37.4: A deleted contact ends its CRM sync quietly
+- Redemption contact uwgWBiZ1iGfEGO5kXAbL was gone by the time its 15 minute wait ended, so every try failed with HighLevel 400 CONVERSATIONS_CONTACT_NOT_FOUND and Mat got a failure email. When HighLevel answers 404 or CONTACT_NOT_FOUND for the contact, the CrmSync object now clears its state and logs `contact_gone` with no retry or email. A later ping for the same id starts fresh.
+
 ## v1.37.3: CRM leads name the original lead source in the comments
 - ProMax showed our McCloskey test lead as Leadsource Internet / Adsource Rockstar. The dealer's CRM already gets the original lead straight from the provider, so the ADF update keeps Rockstar AI as its provider. The customer comments now open with "Original lead source: <provider>" (the provider the lead came in from, else the HighLevel contact source), so the source shows in the CRM notes. The provider name still reads "Rockstar AI (<source>)".
 
