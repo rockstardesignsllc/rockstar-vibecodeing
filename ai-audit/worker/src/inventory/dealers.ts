@@ -49,7 +49,7 @@ export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 			'https://static.overfuel.com/syndication/overfuel/mccloskey-big-joe-auto.csv',
 			'https://static.overfuel.com/syndication/overfuel/mccloskey-truck-town-licensed-as-mccloskey-motors-inc-.csv'
 		],
-		crawl_trigger: 'schedule'
+		crawl_trigger: 'browser'
 	},
 	{
 		slug: 'coastal',

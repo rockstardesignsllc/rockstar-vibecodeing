@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.37.1: McCloskey's CSV feeds are read by the nightly browser run
+- static.overfuel.com answers the scheduled crawler (InventoryDesk) with 403, like the dealer sites, but gives the Worker 200 while it answers a browser request (probe 12/08: 170 vehicles). McCloskey goes back to `crawl_trigger: 'browser'`, still reading the CSV links instead of the website pages.
+
 ## v1.37: McCloskey reads Overfuel's published CSV feeds
 - Overfuel published one CSV per McCloskey site at fixed links (BigJoeAuto.com and Big Joe Truck Town), refreshed around midnight and noon UTC, in-stock units only. New platform `csv` with `csv_urls`: the 1 AM run fetches every link, reads each with `feed.ts`, and joins them (a VIN listed twice is kept once). McCloskey moves from the nightly browser run to the Worker's own schedule, so no FTP is needed for it.
 - `feed.ts` also matches a "Vehicle Page URL" column. Overfuel's file has no body style or color, so body type comes from the model name.
