@@ -371,12 +371,14 @@ export async function contactForEmail(dealer: Dealer, email: string, first: stri
 	throw new HighLevelError(502, 'HighLevel returned no contact id for an email recipient');
 }
 
-export const sendEmail = (dealer: Dealer, contactId: string, subject: string, html: string, cc: string[]): Promise<unknown> =>
+/** Emails a contact through HighLevel. `from` is the sender address (a user of the sub-account); empty uses the location's default. */
+export const sendEmail = (dealer: Dealer, contactId: string, subject: string, html: string, cc: string[], from = ''): Promise<unknown> =>
 	request(dealer, 'POST', '/conversations/messages', CONVERSATIONS_VERSION, {
 		type: 'Email',
 		contactId,
 		subject,
 		html,
+		...(from ? { emailFrom: from } : {}),
 		...(cc.length ? { emailCc: cc } : {})
 	});
 
