@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.38.2: First-touch email comes from the assigned rep
+- The first-touch email is sent from the contact's assigned user's email address (HighLevel `emailFrom`), matching the rep who signs it. A contact with no assigned user, or a user with no email, still sends from the sub-account's default address.
+
 ## v1.38.1: First-touch text drops its own opt-out line
 - HighLevel already appends "Reply STOP to unsubscribe." to a contact's first text, so the first-touch text (`contact.first_touch_sms`) no longer ends with "Reply STOP to opt out." and customers get one opt-out line, not two.
 

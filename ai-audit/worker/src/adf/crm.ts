@@ -386,7 +386,7 @@ export class CrmSync extends DurableObject<Env> {
 		if (phone) await ghl.setCustomField(access, contactId, SMS_FIELD, message.sms);
 
 		const email = contact.email && !contact.email_blocked ? contact.email : '';
-		if (email) await ghl.sendEmail(access, contactId, message.subject, message.html, []);
+		if (email) await ghl.sendEmail(access, contactId, message.subject, message.html, [], rep?.email ?? '');
 		const sentAt = Date.now();
 		await this.ctx.storage.put(STATE_KEY, { ...state, first_touch_at: sentAt });
 		const when = localTime(sentAt, timeZone);
