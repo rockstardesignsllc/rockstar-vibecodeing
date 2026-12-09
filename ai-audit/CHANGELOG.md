@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.38.1: First-touch text drops its own opt-out line
+- HighLevel already appends "Reply STOP to unsubscribe." to a contact's first text, so the first-touch text (`contact.first_touch_sms`) no longer ends with "Reply STOP to opt out." and customers get one opt-out line, not two.
+
 ## v1.38: First-touch email + text for new leads, with a "first response sent" ADF to the dealer's CRM
 - New `POST /adf/crm/<location>/first-touch` (`x-adf-key`, body `{"contact_id"}`), called by a dealer's intake workflow once a new lead's contact exists. Once per contact it emails the customer through HighLevel (vehicle from the lead, two real open times from the dealer's sales calendar, and a "Pick a time to visit" booking button), then emails the dealer's CRM an ADF update whose comments open with "FIRST RESPONSE SENT TO CUSTOMER" and carry the email's full text and send time, and adds a note to the contact. The matching text is written to `contact.first_touch_sms` for the workflow to send in its texting hours; a text written after 9 PM words its times from the next morning.
 - Leads with no vehicle get the AI opener line (v1.34) in place of times. No calendar read (missing `calendars.readonly` scope or an error) falls back to "later this afternoon or tomorrow morning" style choices.
