@@ -11,7 +11,7 @@
 import { sameText } from '../admin';
 import type { DealerCoach } from '../coach/dealer';
 import * as ghl from '../coach/ghl';
-import { HighLevelError } from '../highlevel';
+import { HighLevelError, isContactGone } from '../highlevel';
 import type { Env } from '../types';
 
 const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
@@ -30,7 +30,7 @@ const DEFAULT_LOOKBACK_MINUTES = 30;
 const MIN_LOOKBACK_MINUTES = 5;
 const MAX_LOOKBACK_MINUTES = 16 * 60;
 
-export type LeadWatchOutcome = 'opener_sent' | 'no_phone' | 'refired';
+export type LeadWatchOutcome = 'opener_sent' | 'no_phone' | 'refired' | 'contact_gone';
 
 const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -90,6 +90,10 @@ export async function handleLeadWatch(request: Request, env: Env, parts: string[
 		console.log(JSON.stringify({ leadwatch: outcome, location: locationId, contact: contactId }));
 		return json(200, { outcome });
 	} catch (error) {
+		if (isContactGone(error)) {
+			console.log(JSON.stringify({ leadwatch: 'contact_gone', location: locationId, contact: contactId }));
+			return json(200, { outcome: 'contact_gone' });
+		}
 		const status = error instanceof HighLevelError ? error.status : 500;
 		const message = error instanceof Error ? error.message : String(error);
 		console.error(JSON.stringify({ leadwatch: 'error', location: locationId, contact: contactId, status, message }));
