@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.37.5: Deleted contacts are skipped on every path, at every dealer
+- v1.37.4 only caught a deleted contact when the conversation was read. The CrmSync alarm now drops the sync quietly whenever any HighLevel call for the contact (messages, contact record, AI Summary field, note) answers 404 or CONTACT_NOT_FOUND, so a contact deleted mid-run never emails Mat. The lead safety net (`/leadwatch`) answers 200 `contact_gone` instead of 502 for a deleted contact. The check is one shared `isContactGone` in `highlevel.ts`.
+
 ## v1.37.4: A deleted contact ends its CRM sync quietly
 - Redemption contact uwgWBiZ1iGfEGO5kXAbL was gone by the time its 15 minute wait ended, so every try failed with HighLevel 400 CONVERSATIONS_CONTACT_NOT_FOUND and Mat got a failure email. When HighLevel answers 404 or CONTACT_NOT_FOUND for the contact, the CrmSync object now clears its state and logs `contact_gone` with no retry or email. A later ping for the same id starts fresh.
 

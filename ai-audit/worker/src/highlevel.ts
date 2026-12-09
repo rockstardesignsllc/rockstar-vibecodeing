@@ -27,6 +27,11 @@ export class HighLevelError extends Error {
 	}
 }
 
+/** True when HighLevel says the contact no longer exists (deleted or merged), so work for it can be dropped quietly. */
+export function isContactGone(error: unknown): boolean {
+	return error instanceof HighLevelError && (error.status === 404 || (error.status === 400 && /CONTACT_NOT_FOUND/.test(error.message)));
+}
+
 export const highLevelReady = (env: Env): boolean => Boolean(env.HIGHLEVEL_TOKEN && env.HIGHLEVEL_LOCATION_ID);
 
 export async function call(env: Env, path: string, body: object): Promise<unknown> {
