@@ -112,7 +112,7 @@ export function firstTouch(input: FirstTouchInput): FirstTouchMessage {
 	const signer = input.rep_name.trim() || `The ${input.dealer_name} sales team`;
 
 	const ask = vehicle ? `We got your request on the ${vehicle}. Would ${textTimes} work to come take a look at it?` : input.opener_line;
-	const sms = `${hi}, thanks for reaching out to ${input.dealer_name}! ${ask} Reply STOP to opt out.`;
+	const sms = `${hi}, thanks for reaching out to ${input.dealer_name}! ${ask}`;
 
 	const paragraphs = vehicle
 		? [
