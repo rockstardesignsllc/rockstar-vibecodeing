@@ -17,6 +17,10 @@ export interface AdfDealer {
 	quiet_hours: number;
 	/** A paused address takes no leads: they are logged as skipped and neither parsed here nor relayed to AWS. */
 	paused: boolean;
+	/** The HighLevel calendar the first-touch email and text offer two open times from. Empty = no first touch. */
+	first_touch_calendar_id: string;
+	/** The public booking link the first-touch email carries, e.g. https://link.rockstarcrm.app/widget/booking/<id>. */
+	booking_url: string;
 }
 
 export interface AdfVehicle {

@@ -8,6 +8,8 @@ export const CONTACT_ID = /^[A-Za-z0-9]{10,40}$/;
 const LEAD_ADDRESS = /^[a-z0-9._%+-]+@leads\.rockstarcrm\.app$/;
 export const WEBHOOK = /^https:\/\/services\.leadconnectorhq\.com\/hooks\/[A-Za-z0-9]+\/webhook-trigger\/[A-Za-z0-9-]+$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+const CALENDAR_ID = /^[A-Za-z0-9]{10,40}$/;
+const BOOKING_URL = /^https:\/\/[A-Za-z0-9.-]+\/\S+$/;
 
 export const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -32,7 +34,9 @@ export function readDealer(body: Record<string, unknown>): AdfDealer | string[] 
 		handler === 'cloudflare' || handler === 'aws' ? '' : 'handler must be "cloudflare" or "aws"',
 		!crmEmail || EMAIL.test(crmEmail) ? '' : 'crm_email does not look like an email address',
 		Number.isInteger(quiet) && quiet >= 0 && quiet <= 24 * 14 ? '' : 'quiet_hours must be a whole number from 0 to 336',
-		body.paused === undefined || typeof body.paused === 'boolean' ? '' : 'paused must be true or false'
+		body.paused === undefined || typeof body.paused === 'boolean' ? '' : 'paused must be true or false',
+		!field(body, 'first_touch_calendar_id') || CALENDAR_ID.test(field(body, 'first_touch_calendar_id')) ? '' : 'first_touch_calendar_id must be a HighLevel calendar id',
+		!field(body, 'booking_url') || BOOKING_URL.test(field(body, 'booking_url')) ? '' : 'booking_url must be an https link'
 	].filter(Boolean);
 	if (problems.length) return problems;
 	return {
@@ -44,22 +48,25 @@ export function readDealer(body: Record<string, unknown>): AdfDealer | string[] 
 		crm_email: crmEmail,
 		crm_vendor_code: field(body, 'crm_vendor_code'),
 		quiet_hours: quiet,
-		paused: body.paused === true
+		paused: body.paused === true,
+		first_touch_calendar_id: field(body, 'first_touch_calendar_id'),
+		booking_url: field(body, 'booking_url')
 	};
 }
 
 /**
  * Adds or updates a dealer from a JSON body. `original_address` names the dealer being edited when its address changes.
- * A body without `paused` keeps the dealer's current paused state.
+ * A body without `paused`, `first_touch_calendar_id` or `booking_url` keeps the dealer's current value, so the
+ * dashboard's dealer form, which has none of them, never clears them.
  */
 export async function saveDealerFromBody(router: DurableObjectStub<AdfRouter>, body: Record<string, unknown>): Promise<Response> {
 	const dealer = readDealer(body);
 	if (Array.isArray(dealer)) return json(400, { error: dealer.join('; ') });
 	const previous = field(body, 'original_address').toLowerCase();
-	if (body.paused === undefined) {
-		const existing = (await router.dealers()).find(d => d.address === (previous || dealer.address));
-		dealer.paused = existing?.paused ?? false;
-	}
+	const existing = (await router.dealers()).find(d => d.address === (previous || dealer.address));
+	if (body.paused === undefined) dealer.paused = existing?.paused ?? false;
+	if (body.first_touch_calendar_id === undefined) dealer.first_touch_calendar_id = existing?.first_touch_calendar_id ?? '';
+	if (body.booking_url === undefined) dealer.booking_url = existing?.booking_url ?? '';
 	const saved = await router.saveDealer(dealer, previous);
 	return typeof saved === 'string' ? json(409, { error: saved }) : json(200, { dealer: saved });
 }

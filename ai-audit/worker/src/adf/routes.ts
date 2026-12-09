@@ -4,6 +4,10 @@
  *   POST /adf/crm/<location>/ping                {"contact_id", "event"}  (x-adf-key: ADF_KEY) from the dealer's workflows: event
  *                                                "message" on every customer reply (AI summary 15 quiet minutes later), "complete"
  *                                                (the default) when a conversation is complete (summary and the dealer's CRM)
+ *   POST /adf/crm/<location>/first-touch         {"contact_id"}  (x-adf-key) from the dealer's intake workflow once a new lead's contact
+ *                                                exists: emails the customer the first touch, sends the CRM a "first response
+ *                                                sent" ADF update, and writes the text to contact.first_touch_sms for the
+ *                                                workflow to send. Once per contact; needs the dealer row's first-touch settings.
  *   GET  /adf/admin/dealers                      every dealer address        (x-admin-key: ADMIN_KEY)
  *   PUT  /adf/admin/dealers                      adds or updates one dealer  (x-admin-key)
  *   GET  /adf/admin/log?address=&limit=          the newest lead emails      (x-admin-key)
@@ -18,6 +22,8 @@
  * When the relay fails the post is answered 502, and SendGrid retries it later. Relayed emails are logged as well, so
  * the lead dashboard shows every dealer. A paused dealer's emails are logged as skipped and go nowhere.
  */
+import { notifyMat } from '../coachdemo';
+import { isContactGone } from '../highlevel';
 import { readJsonBody } from '../leadwatch/routes';
 import type { Env } from '../types';
 import { crmAddress } from './crm';
@@ -151,6 +157,29 @@ async function handlePing(request: Request, env: Env, locationId: string): Promi
 	return json(200, { status: 'scheduled', event, ...(await crmStub(env, locationId, contactId).ping(locationId, contactId, event)) });
 }
 
+async function handleFirstTouch(request: Request, env: Env, locationId: string): Promise<Response> {
+	if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
+	if (!keyMatches(request.headers.get('x-adf-key'), env.ADF_KEY)) return json(401, { error: 'key required' });
+	const body = await readJsonBody(request);
+	const contactId = body ? field(body, 'contact_id') : '';
+	if (!CONTACT_ID.test(contactId)) return json(400, { error: 'send {"contact_id": "..."}' });
+	const dealer = await routerStub(env).dealerAt(locationId);
+	if (!dealer?.first_touch_calendar_id) return json(200, { status: 'not_set_up' });
+	try {
+		return json(200, await crmStub(env, locationId, contactId).firstTouch(locationId, contactId));
+	} catch (error) {
+		if (isContactGone(error)) return json(200, { status: 'contact_gone' });
+		const reason = error instanceof Error ? error.message : String(error);
+		console.error('adf first touch failed', locationId, contactId, reason);
+		await notifyMat(
+			env,
+			`First-touch email failed at ${dealer.name}`,
+			`<div style="font-family:Arial,sans-serif;font-size:15px;color:#111"><p>The first-touch email for HighLevel contact ${contactId} at ${dealer.name} did not go out.</p><p>Error: ${reason.replace(/</g, '&lt;')}</p></div>`
+		);
+		return json(502, { error: 'first touch failed' });
+	}
+}
+
 export async function handleAdf(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
 	if (parts[0] === 'inbound' && parts.length === 2) {
 		if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
@@ -158,6 +187,7 @@ export async function handleAdf(request: Request, env: Env, parts: string[], url
 		return handleInbound(request, env);
 	}
 	if (parts[0] === 'crm' && parts.length === 3 && parts[2] === 'ping' && LOCATION_ID.test(parts[1] ?? '')) return handlePing(request, env, parts[1] ?? '');
+	if (parts[0] === 'crm' && parts.length === 3 && parts[2] === 'first-touch' && LOCATION_ID.test(parts[1] ?? '')) return handleFirstTouch(request, env, parts[1] ?? '');
 	if (parts[0] === 'admin') return handleAdmin(request, env, parts.slice(1), url);
 	if (parts[0] === 'dashboard') return handleDashboard(request, env, parts.slice(1), url);
 	return json(404, { error: 'not found' });

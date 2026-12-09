@@ -21,6 +21,8 @@ import * as ghl from '../coach/ghl';
 import { isContactGone } from '../highlevel';
 import type { Env } from '../types';
 import { adfDate, buildAdf, type CrmLead } from './build';
+import { firstTouch, SLOT_WINDOW_MS, vehicleName } from './firsttouch';
+import { BLANK_OPENER, openerLine } from './opener';
 import { routerStub } from './stubs';
 import type { AdfDealer, AdfLead } from './types';
 
@@ -36,6 +38,8 @@ const MAX_COMMENTS_CHARS = 4000;
 const STATE_KEY = 'state';
 /** The contact custom field every dealer sub-account keeps the AI summary in (`{{contact.ai_summary}}`). */
 const SUMMARY_FIELD = 'ai_summary';
+/** The contact custom field the first-touch text is written to, for the dealer's workflow to send (`{{contact.first_touch_sms}}`). */
+const SMS_FIELD = 'first_touch_sms';
 /** The custom value every dealer sub-account carries for its CRM's ADF address, compared without case or punctuation. */
 const CRM_CUSTOM_VALUE = 'adfxmldealercrmemailoutbound';
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[A-Za-z]{2,}$/;
@@ -83,7 +87,14 @@ interface CrmState {
 	failures: number;
 	/** Set by an admin "send now": skips the quiet wait and the nothing-new checks once, and sends the CRM. */
 	force: boolean;
+	/** When the first-touch email went out (epoch ms), 0 before. A contact gets one first touch. */
+	first_touch_at: number;
 }
+
+export type FirstTouchResult =
+	| { status: 'already_sent'; at: string }
+	| { status: 'not_set_up' }
+	| { status: 'sent'; email: boolean; sms: boolean; times: string; crm: string };
 
 export type CrmSendOutcome = 'summarized' | 'sent' | 'waiting' | 'nothing_new' | 'not_set_up';
 
@@ -98,7 +109,8 @@ const fresh = (locationId: string, contactId: string): CrmState => ({
 	summary: '',
 	crm_due: false,
 	failures: 0,
-	force: false
+	force: false,
+	first_touch_at: 0
 });
 
 const SUMMARY_SYSTEM = `You write the lead summary a car dealership's sales manager reads in their CRM before calling a customer.
@@ -253,7 +265,6 @@ export class CrmSync extends DurableObject<Env> {
 			return 'summarized';
 		}
 
-		const sequence = state.sequence + 1;
 		const leadSource = lead?.provider || contact.source;
 		const comments = clip(
 			[
@@ -266,32 +277,7 @@ export class CrmSync extends DurableObject<Env> {
 				.join('\n\n'),
 			MAX_COMMENTS_CHARS
 		);
-		const crmLead: CrmLead = {
-			contact_id: state.contact_id,
-			sequence,
-			request_date: new Date(now),
-			first_name: contact.first || lead?.first_name || '',
-			last_name: contact.last || lead?.last_name || '',
-			email: contact.email || lead?.email || '',
-			phone: contact.phone || lead?.phone || '',
-			street: contact.street || lead?.street || '',
-			city: contact.city || lead?.city || '',
-			state: contact.state || lead?.state || '',
-			zip: contact.zip || lead?.zip || '',
-			vehicle: lead?.vehicle ?? null,
-			trade: lead?.trade ?? null,
-			lead_source: leadSource,
-			dealer_name: dealer.name,
-			vendor_code: dealer.crm_vendor_code,
-			comments
-		};
-		const name = `${crmLead.first_name} ${crmLead.last_name}`.trim() || 'Customer';
-		await this.env.ADF_EMAIL.send({
-			to: crm.email,
-			from: { email: dealer.address, name: `${dealer.name} Leads` },
-			subject: sequence > 1 ? `ADF lead update ${sequence}: ${name}` : `ADF lead: ${name}`,
-			text: buildAdf(crmLead, timeZone)
-		});
+		const sequence = await this.deliverAdf({ state, dealer, contact, lead, crm, comments, timeZone, now });
 		await this.ctx.storage.put(STATE_KEY, {
 			...state,
 			sequence,
@@ -302,6 +288,48 @@ export class CrmSync extends DurableObject<Env> {
 			crm_due: false,
 			force: false
 		});
+		await ghl.addNote(access, state.contact_id, `Rockstar AI sent this customer to ${dealer.name}'s CRM (${crm.email}) as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'} on ${when}.${writeSummary ? '' : `\n\n${summary}`}`);
+		return 'sent';
+	}
+	/** Emails the dealer's CRM one ADF for this customer with the next sequence number, logs it, and returns that number. */
+	private async deliverAdf(send: {
+		state: CrmState;
+		dealer: AdfDealer;
+		contact: ghl.ContactRecord;
+		lead: AdfLead | null;
+		crm: CrmAddress;
+		comments: string;
+		timeZone: string;
+		now: number;
+	}): Promise<number> {
+		const { state, dealer, contact, lead, crm } = send;
+		const sequence = state.sequence + 1;
+		const crmLead: CrmLead = {
+			contact_id: state.contact_id,
+			sequence,
+			request_date: new Date(send.now),
+			first_name: contact.first || lead?.first_name || '',
+			last_name: contact.last || lead?.last_name || '',
+			email: contact.email || lead?.email || '',
+			phone: contact.phone || lead?.phone || '',
+			street: contact.street || lead?.street || '',
+			city: contact.city || lead?.city || '',
+			state: contact.state || lead?.state || '',
+			zip: contact.zip || lead?.zip || '',
+			vehicle: lead?.vehicle ?? null,
+			trade: lead?.trade ?? null,
+			lead_source: lead?.provider || contact.source,
+			dealer_name: dealer.name,
+			vendor_code: dealer.crm_vendor_code,
+			comments: send.comments
+		};
+		const name = `${crmLead.first_name} ${crmLead.last_name}`.trim() || 'Customer';
+		await this.env.ADF_EMAIL.send({
+			to: crm.email,
+			from: { email: dealer.address, name: `${dealer.name} Leads` },
+			subject: sequence > 1 ? `ADF lead update ${sequence}: ${name}` : `ADF lead: ${name}`,
+			text: buildAdf(crmLead, send.timeZone)
+		});
 		await routerStub(this.env).recordCrmSend({
 			location_id: state.location_id,
 			contact_id: state.contact_id,
@@ -311,7 +339,91 @@ export class CrmSync extends DurableObject<Env> {
 			status: 'sent',
 			detail: `to ${crm.email}${crm.source === 'custom_value' ? '' : ` (dealer row: ${crm.note})`}`
 		});
-		await ghl.addNote(access, state.contact_id, `Rockstar AI sent this customer to ${dealer.name}'s CRM (${crm.email}) as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'} on ${when}.${writeSummary ? '' : `\n\n${summary}`}`);
-		return 'sent';
+		return sequence;
+	}
+
+	/**
+	 * The first touch for a new lead (see firsttouch.ts), once per contact. Emails the customer through HighLevel when
+	 * the contact has an email address that is not on Do Not Disturb, then sends the dealer's CRM an ADF update saying a
+	 * first response went out, with the email's full text and time. Writes the text message to the contact's
+	 * `first_touch_sms` field for the dealer's workflow to send inside its send window.
+	 */
+	async firstTouch(locationId: string, contactId: string): Promise<FirstTouchResult> {
+		const state = (await this.state()) ?? fresh(locationId, contactId);
+		if (state.first_touch_at) return { status: 'already_sent', at: new Date(state.first_touch_at).toISOString() };
+		const dealer = await routerStub(this.env).dealerAt(locationId);
+		if (!dealer) return { status: 'not_set_up' };
+		const access = await this.env.DEALER_COACH.get(this.env.DEALER_COACH.idFromName(locationId)).leadWatchAccess();
+		if (!access) return { status: 'not_set_up' };
+
+		const now = Date.now();
+		const [contact, place] = await Promise.all([ghl.contact(access, contactId), ghl.location(access)]);
+		const timeZone = place.timezone || 'America/Chicago';
+		const lead = (await routerStub(this.env).leadFor(locationId, contact.email, contact.phone))?.lead ?? null;
+		const vehicle = vehicleName(lead);
+		const [slots, rep, opener] = await Promise.all([
+			vehicle && dealer.first_touch_calendar_id
+				? ghl.freeSlots(access, dealer.first_touch_calendar_id, now, now + SLOT_WINDOW_MS, timeZone).catch(error => {
+						console.error('adf first touch: calendar not read', locationId, error instanceof Error ? error.message : String(error));
+						return [];
+					})
+				: Promise.resolve([]),
+			contact.assigned_to ? ghl.user(access, contact.assigned_to).catch(() => null) : Promise.resolve(null),
+			vehicle ? Promise.resolve('') : lead ? openerLine(this.env, dealer.name, lead) : Promise.resolve(BLANK_OPENER)
+		]);
+		const message = firstTouch({
+			dealer_name: dealer.name,
+			first_name: contact.first || lead?.first_name || '',
+			rep_name: rep ? `${rep.first} ${rep.last}`.trim() : '',
+			lead,
+			slots,
+			booking_url: dealer.booking_url,
+			opener_line: opener,
+			now,
+			time_zone: timeZone
+		});
+		const phone = contact.phone || lead?.phone || '';
+		if (phone) await ghl.setCustomField(access, contactId, SMS_FIELD, message.sms);
+
+		const email = contact.email && !contact.email_blocked ? contact.email : '';
+		if (email) await ghl.sendEmail(access, contactId, message.subject, message.html, []);
+		const sentAt = Date.now();
+		await this.ctx.storage.put(STATE_KEY, { ...state, first_touch_at: sentAt });
+		const when = localTime(sentAt, timeZone);
+
+		let crmNote = 'no CRM address is set for this dealer';
+		const crm = email ? await crmAddress(access, dealer) : null;
+		if (!email) crmNote = 'no email went out, so the CRM was not updated';
+		else if (crm?.email) {
+			const comments = clip(
+				[
+					'FIRST RESPONSE SENT TO CUSTOMER',
+					`Emailed ${email} on ${when} by Rockstar AI for ${dealer.name}.`,
+					`Subject: ${message.subject}`,
+					`Email:\n${message.text}`,
+					phone ? `Text to ${phone} (goes out in the dealership's texting hours):\n${message.sms}` : '',
+					`Original lead source: ${lead?.provider || contact.source || 'unknown'}`,
+					lead?.comments ? `Original lead comments: ${lead.comments}` : ''
+				]
+					.filter(Boolean)
+					.join('\n\n'),
+				MAX_COMMENTS_CHARS
+			);
+			const latest = (await this.state()) ?? { ...state, first_touch_at: sentAt };
+			const sequence = await this.deliverAdf({ state: latest, dealer, contact, lead, crm, comments, timeZone, now: sentAt });
+			await this.ctx.storage.put(STATE_KEY, { ...latest, sequence });
+			crmNote = `sent to ${crm.email} as ADF ${sequence > 1 ? `update ${sequence}` : 'new lead'}`;
+		}
+		await ghl.addNote(
+			access,
+			contactId,
+			[
+				`Rockstar AI first touch (${when})`,
+				email ? `Email sent: ${message.subject}` : 'No email sent (no address, or email Do Not Disturb).',
+				phone ? `Text ready for the workflow: ${message.sms}` : 'No phone number, so no text.',
+				`Dealer CRM: ${crmNote}.`
+			].join('\n')
+		);
+		return { status: 'sent', email: Boolean(email), sms: Boolean(phone), times: message.times, crm: crmNote };
 	}
 }
