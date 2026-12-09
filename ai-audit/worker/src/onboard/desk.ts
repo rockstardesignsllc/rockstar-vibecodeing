@@ -323,7 +323,7 @@ export class OnboardDesk extends DurableObject<Env> {
 		const saved = await router.saveDealer(
 			current
 				? { ...current, address }
-				: { address, name: signup.dealership, location_id: '', webhook: '', handler: 'cloudflare', crm_email: signup.crm_email, crm_vendor_code: '', quiet_hours: 0, paused: false },
+				: { address, name: signup.dealership, location_id: '', webhook: '', handler: 'cloudflare', crm_email: signup.crm_email, crm_vendor_code: '', quiet_hours: 0, paused: false, first_touch_calendar_id: '', booking_url: '' },
 			current?.address ?? ''
 		);
 		if (typeof saved === 'string') return fail(409, saved);
@@ -452,7 +452,9 @@ export class OnboardDesk extends DurableObject<Env> {
 					crm_email: current?.crm_email ?? signup.crm_email,
 					crm_vendor_code: current?.crm_vendor_code ?? '',
 					quiet_hours: current?.quiet_hours || 24,
-					paused: current?.paused ?? false
+					paused: current?.paused ?? false,
+					first_touch_calendar_id: current?.first_touch_calendar_id ?? '',
+					booking_url: current?.booking_url ?? ''
 				});
 				if (typeof saved === 'string') throw new Error(saved);
 				setup.lead_routing = true;

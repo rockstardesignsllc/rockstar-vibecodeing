@@ -1,5 +1,11 @@
 # Rockstar AI Audit changelog
 
+## v1.38: First-touch email + text for new leads, with a "first response sent" ADF to the dealer's CRM
+- New `POST /adf/crm/<location>/first-touch` (`x-adf-key`, body `{"contact_id"}`), called by a dealer's intake workflow once a new lead's contact exists. Once per contact it emails the customer through HighLevel (vehicle from the lead, two real open times from the dealer's sales calendar, and a "Pick a time to visit" booking button), then emails the dealer's CRM an ADF update whose comments open with "FIRST RESPONSE SENT TO CUSTOMER" and carry the email's full text and send time, and adds a note to the contact. The matching text is written to `contact.first_touch_sms` for the workflow to send in its texting hours; a text written after 9 PM words its times from the next morning.
+- Leads with no vehicle get the AI opener line (v1.34) in place of times. No calendar read (missing `calendars.readonly` scope or an error) falls back to "later this afternoon or tomorrow morning" style choices.
+- Dealer rows take two new optional settings, `first_touch_calendar_id` and `booking_url`; a dealer without a calendar id answers `not_set_up`. The dashboard's dealer form keeps them when it saves.
+- First built for Jay Hodge Ford, to stop Ford's lead response clock. Whether eLead counts the ADF update as a response is not confirmed yet.
+
 ## v1.37.3: Coastal reads Overfuel's published CSV feed
 - Overfuel published Coastal Auto Group's inventory at a fixed CSV link (38 columns, including Condition, Body, Certified, colors, drivetrain, MSRP, Price and VDP Url). Coastal moves from crawling 972cars.com pages to that link, still in the nightly browser run.
 

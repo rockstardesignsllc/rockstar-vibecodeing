@@ -245,7 +245,14 @@ export interface ContactRecord extends Person {
 	state: string;
 	zip: string;
 	source: string;
+	/** Do Not Disturb is on for everything, or for email. */
+	email_blocked: boolean;
 }
+
+const dndActive = (settings: unknown, channel: string): boolean => {
+	const entry = isRecord(settings) ? settings[channel] : undefined;
+	return isRecord(entry) && str(entry.status) === 'active';
+};
 
 export async function contact(dealer: Dealer, contactId: string): Promise<ContactRecord> {
 	const result = await request(dealer, 'GET', `/contacts/${contactId}`, VERSION);
@@ -257,7 +264,8 @@ export async function contact(dealer: Dealer, contactId: string): Promise<Contac
 		city: str(raw.city),
 		state: str(raw.state),
 		zip: str(raw.postalCode),
-		source: str(raw.source)
+		source: str(raw.source),
+		email_blocked: raw.dnd === true || dndActive(raw.dndSettings, 'Email')
 	};
 }
 
@@ -371,6 +379,21 @@ export const sendEmail = (dealer: Dealer, contactId: string, subject: string, ht
 		html,
 		...(cc.length ? { emailCc: cc } : {})
 	});
+
+/**
+ * Open booking times of a calendar between two moments, as epoch milliseconds, earliest first. Needs the token's
+ * calendars.readonly scope.
+ */
+export async function freeSlots(dealer: Dealer, calendarId: string, from: number, to: number, timeZone: string): Promise<number[]> {
+	const query = new URLSearchParams({ startDate: String(from), endDate: String(to), timezone: timeZone });
+	const result = await request(dealer, 'GET', `/calendars/${encodeURIComponent(calendarId)}/free-slots?${query}`, CONVERSATIONS_VERSION);
+	const days = isRecord(result) ? Object.values(result).filter(isRecord) : [];
+	return days
+		.flatMap(day => (Array.isArray(day.slots) ? day.slots : []))
+		.map(slot => Date.parse(str(slot)))
+		.filter(at => !Number.isNaN(at))
+		.sort((a, b) => a - b);
+}
 
 /** The sub-account's custom values, by name. Needs the token's locations/customValues.readonly scope. */
 export async function customValues(dealer: Dealer): Promise<Array<{ name: string; value: string }>> {

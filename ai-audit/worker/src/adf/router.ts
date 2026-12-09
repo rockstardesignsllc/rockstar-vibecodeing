@@ -131,8 +131,9 @@ const toLogRow = (row: LeadRow): LeadLogRow => ({
 	attempts: row.attempts
 });
 
-/** Dealer rows saved before `paused` existed read as not paused. */
-const readConfig = (config: string): AdfDealer => ({ paused: false, ...(JSON.parse(config) as Partial<AdfDealer>) }) as AdfDealer;
+/** Dealer rows saved before `paused` or the first-touch settings existed read as not paused, with no first touch. */
+const readConfig = (config: string): AdfDealer =>
+	({ paused: false, first_touch_calendar_id: '', booking_url: '', ...(JSON.parse(config) as Partial<AdfDealer>) }) as AdfDealer;
 
 const emptyCounts = (): StatusCounts => ({ forwarded: 0, relayed: 0, pending: 0, failed: 0, skipped: 0 });
 
@@ -290,7 +291,9 @@ export class AdfRouter extends DurableObject<Env> {
 			crm_email: crmEmail,
 			crm_vendor_code: '',
 			quiet_hours: 0,
-			paused: false
+			paused: false,
+			first_touch_calendar_id: '',
+			booking_url: ''
 		};
 		this.ctx.storage.sql.exec('INSERT INTO dealers (address, location_id, config) VALUES (?, ?, ?)', address, '', JSON.stringify(dealer));
 		return dealer;
