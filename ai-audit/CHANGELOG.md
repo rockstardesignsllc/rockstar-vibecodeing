@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.37.3: Coastal reads Overfuel's published CSV feed
+- Overfuel published Coastal Auto Group's inventory at a fixed CSV link (38 columns, including Condition, Body, Certified, colors, drivetrain, MSRP, Price and VDP Url). Coastal moves from crawling 972cars.com pages to that link, still in the nightly browser run.
+
 ## v1.37.5: Deleted contacts are skipped on every path, at every dealer
 - v1.37.4 only caught a deleted contact when the conversation was read. The CrmSync alarm now drops the sync quietly whenever any HighLevel call for the contact (messages, contact record, AI Summary field, note) answers 404 or CONTACT_NOT_FOUND, so a contact deleted mid-run never emails Mat. The lead safety net (`/leadwatch`) answers 200 `contact_gone` instead of 502 for a deleted contact. The check is one shared `isContactGone` in `highlevel.ts`.
 

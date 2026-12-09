@@ -55,10 +55,11 @@ export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 		slug: 'coastal',
 		name: 'Coastal Auto Group',
 		location_id: '3kNWnIl2MfSAG7BV7a8W',
-		platform: 'overfuel',
+		platform: 'csv',
 		origin: 'https://972cars.com',
 		list_path: '/inventory',
 		inventory_url: 'https://972cars.com/inventory',
+		csv_urls: ['https://static.overfuel.com/syndication/overfuel/coastal-auto-group-foley.csv'],
 		crawl_trigger: 'browser'
 	}
 ];
