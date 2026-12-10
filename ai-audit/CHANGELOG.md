@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.38.3: Unreadable lead emails stay on Cloudflare
+- An email to a Cloudflare dealer that holds no ADF or plain-text lead was relayed to the old AWS intake, which drops emails without ADF anyway. It is now logged as failed with the whole email kept (viewable and readable again from the dashboard), Mat gets one email per message (SendGrid retries do not alert again), and SendGrid gets 200. Only addresses no dealer here owns still go to `ADF_AWS_RELAY_URL`; with that secret removed they are logged as skipped. This takes AWS out of the path for all five dealers before its shutdown.
+
 ## v1.38.2: First-touch email comes from the assigned rep
 - The first-touch email is sent from the contact's assigned user's email address (HighLevel `emailFrom`), matching the rep who signs it. A contact with no assigned user, or a user with no email, still sends from the sub-account's default address.
 

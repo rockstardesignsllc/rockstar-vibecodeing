@@ -17,12 +17,14 @@
  *   POST /adf/admin/dashboard/rotate             a new private link; the old one stops working (x-admin-key)
  *   GET  /adf/dashboard?key=<dashboard key>      the lead dashboard page, see dashboard.ts for its API
  *
+ * An email for a dealer handled here that holds no readable lead is logged as failed (email kept) and Mat is told.
  * Lead emails for an address whose dealer is still handled by the old AWS intake, or that no dealer here owns, are
  * relayed to ADF_AWS_RELAY_URL byte for byte, so dealers move over one at a time without anyone's address changing.
  * When the relay fails the post is answered 502, and SendGrid retries it later. Relayed emails are logged as well, so
  * the lead dashboard shows every dealer. A paused dealer's emails are logged as skipped and go nowhere.
  */
 import { notifyMat } from '../coachdemo';
+import { escape } from '../onboard/emails';
 import { isContactGone } from '../highlevel';
 import { readJsonBody } from '../leadwatch/routes';
 import type { Env } from '../types';
@@ -52,10 +54,31 @@ async function route(env: Env, email: InboundEmail): Promise<{ response: Respons
 		return { response: json(200, { status: row.status, reason: row.reason }), dealer };
 	}
 	if (!dealer || dealer.handler !== 'cloudflare') return { response: null, dealer };
-	/** While the old intake still runs, an email this parser finds no lead in goes there instead of being dropped. */
-	if (!findAdf(email) && !textLead(email)) return { response: null, dealer };
+	if (!findAdf(email) && !textLead(email)) return { response: await unreadable(env, email, dealer), dealer };
 	const row = await router.receive(email, dealer);
 	return { response: json(200, { status: row.status, reason: row.reason }), dealer };
+}
+
+/**
+ * An email for a dealer handled here that holds no lead this parser can read. It is logged as failed with the whole
+ * email kept, so it can be read on the dashboard and read again once the parser learns its format, and Mat is told.
+ * It is answered 200 because a SendGrid retry would bring the same unreadable email back.
+ */
+async function unreadable(env: Env, email: InboundEmail, dealer: AdfDealer): Promise<Response> {
+	const reason = 'no lead found in this email; the email is kept on the dashboard';
+	const row = await routerStub(env).logPassThrough(email, dealer, 'failed', reason);
+	if (row.attempts === 0) {
+		try {
+			await notifyMat(
+				env,
+				`ADF leads: an email for ${dealer.name} had no lead the parser could read`,
+				`<div style="font-family:Arial,sans-serif;font-size:15px;color:#111"><p>An email to ${escape(dealer.address)} from ${escape(email.from)} (subject "${escape(email.subject)}") holds no ADF or plain-text lead the new parser can read, so nothing went to HighLevel.</p><p>The whole email is kept on the lead dashboard as a failed lead. If it is a real lead, enter it by hand and send it over so the parser can learn its format.</p></div>`
+			);
+		} catch (error) {
+			console.error('adf: unreadable email alert failed', dealer.address, error);
+		}
+	}
+	return json(200, { status: row.status, reason: row.reason });
 }
 
 /** Logging a relayed email must never turn a relay that worked into an error, or SendGrid would send the lead twice. */
@@ -68,7 +91,7 @@ async function logRelay(env: Env, email: InboundEmail, dealer: AdfDealer | null,
 }
 
 async function relayToAws(env: Env, email: InboundEmail, dealer: AdfDealer | null, body: ArrayBuffer, contentType: string): Promise<Response> {
-	const owner = !dealer ? 'no dealer here owns this address' : dealer.handler === 'cloudflare' ? 'no lead found by the new parser' : 'on the old AWS intake';
+	const owner = dealer ? 'on the old AWS intake' : 'no dealer here owns this address';
 	if (!env.ADF_AWS_RELAY_URL) {
 		await logRelay(env, email, dealer, 'skipped', `${owner} and no relay is set`);
 		return json(200, { status: 'skipped', reason: `${owner} and no relay is set` });
