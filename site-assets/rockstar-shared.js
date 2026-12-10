@@ -9,7 +9,7 @@
 (function () {
 	'use strict';
 
-	var VERSION = '1.9.0';
+	var VERSION = '1.10.0';
 	var BASE = 'https://assets.rockstarinfo.com';
 
 	/* Every shared button. label: the button text. href: where it goes. newTab: open in a new window. */
@@ -51,6 +51,29 @@
 			BLOG_NAV
 		]
 	};
+
+	/*
+	  Shorter wording for a top-level menu link, so the menu fits on one line on pages pasted with the long label.
+	  The link is matched by the end of its href; links inside dropdowns and footers keep their full wording.
+	*/
+	var LABELS = {
+		aifordealers: [{ href: '/customer-engagement-calculator', label: 'Calculator' }]
+	};
+
+	function applyLabels(root) {
+		var navs = (root || document).querySelectorAll('[data-rs-part="nav"][data-rs-site]');
+		for (var i = 0; i < navs.length; i++) {
+			var list = LABELS[navs[i].getAttribute('data-rs-site')];
+			if (!list) continue;
+			var as = navs[i].querySelectorAll('.rs-menu > li > a[href]');
+			for (var k = 0; k < as.length; k++) {
+				var href = as[k].getAttribute('href').replace(/\/$/, '');
+				for (var j = 0; j < list.length; j++) {
+					if (href.slice(-list[j].href.length) === list[j].href) as[k].textContent = list[j].label;
+				}
+			}
+		}
+	}
 
 	/*
 	  Retired page URLs still written into pasted pages. Any link on that site whose path matches the old path
@@ -297,6 +320,7 @@
 
 	function run() {
 		applyParts(document);
+		applyLabels(document);
 		applyLinks(document);
 		applyMoved(document);
 		applyCtas(document);
@@ -306,7 +330,7 @@
 		document.documentElement.setAttribute('data-rs-shared', VERSION);
 	}
 
-	window.RockstarShared = { version: VERSION, ctas: CTAS, parts: PARTS, links: LINKS, banners: BANNERS, apply: function (root) { applyParts(root); applyLinks(root); applyMoved(root); applyCtas(root); applyBlocks(root); } };
+	window.RockstarShared = { version: VERSION, ctas: CTAS, parts: PARTS, links: LINKS, banners: BANNERS, labels: LABELS, apply: function (root) { applyParts(root); applyLabels(root); applyLinks(root); applyMoved(root); applyCtas(root); applyBlocks(root); } };
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
 	else run();
 	/* HighLevel can render page sections after load; catch anything added late */
