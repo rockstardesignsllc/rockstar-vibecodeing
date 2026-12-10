@@ -127,23 +127,26 @@ def main(week):
         camp = f"rs90_{idea['brand']}"
         media = [dict(url=f"{ASSET_BASE}/{week}/{f}", type="image/jpeg") for f in files]
         def when(acct):
-            h, m = TIMES[acct][idea["slot"]]
+            h, m = idea.get("at") if acct.startswith("li") and idea.get("at") else TIMES[acct][idea["slot"]]
             return datetime(day.year, day.month, day.day, h, m, tzinfo=CENTRAL).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
         li_post = dict(id=f"{iid}", account=li_acct, accountIds=[ACCOUNTS[li_acct]], scheduleDate=when(li_acct),
-                       summary=idea["text"], type="post",
-                       followUpComment=f"Link: {tracked(land, 'linkedin', camp, iid)}")
+                       summary=idea["text"], type="post")
+        if idea.get("link", True):
+            li_post["followUpComment"] = f"Link: {tracked(land, 'linkedin', camp, iid)}"
         if idea["acct"] == "personal":
             li_post["media"] = media
             li_post["linkedinPostDetails"] = dict(postAsPdf=True, pdfTitle=pdf_title(idea))
         else:
             li_post["media"] = media[:1]
         posts.append(li_post)
+        if not idea.get("cross", True):
+            cross = None
         xid = f"{iid}-{'ig' if cross == 'instagram' else 'tt'}"
         bio = tracked(BRANDS[idea['brand']]['home'], cross, camp, xid)
         if cross == "instagram":
             posts.append(dict(id=xid, account="instagram", accountIds=[ACCOUNTS["instagram"]], scheduleDate=when("instagram"),
                               summary=idea["caption"], type="post", media=media, instagramPostDetails=dict(type="post"), bioLink=bio))
-        else:
+        elif cross == "tiktok":
             posts.append(dict(id=xid, account="tiktok", accountIds=[ACCOUNTS["tiktok"]], scheduleDate=when("tiktok"),
                               summary=idea["caption"], type="post",
                               media=[dict(url=f"{ASSET_BASE}/{week}/{iid}.mp4", type="video/mp4")],

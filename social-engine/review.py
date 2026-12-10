@@ -19,16 +19,18 @@ for idea, meta in zip(m.IDEAS, man["ideas"]):
     for f in meta["files"]:
         Image.open(os.path.join(HERE, "out", week, f)).resize((540, 675), Image.LANCZOS).save(os.path.join(outdir, "s", f), quality=80, optimize=True)
     li = posts[meta["id"]]; x = posts.get(meta["id"] + "-ig") or posts.get(meta["id"] + "-tt")
-    xname = "Instagram carousel" if x["account"] == "instagram" else "TikTok slideshow video"
+    xname = x and ("Instagram carousel" if x["account"] == "instagram" else "TikTok slideshow video")
     acct = "Mat, LinkedIn profile (PDF carousel)" if idea["acct"] == "personal" else "Rockstar Designs, LinkedIn page (slide 1 image)"
     slides = "".join(f'<img src="s/{f}" alt="Slide {k+1}" loading="lazy">' for k, f in enumerate(meta["files"]))
-    link = li["followUpComment"].replace("Link: ", "")
+    link = li.get("followUpComment", "").replace("Link: ", "")
+    cmt = f'<p class="cmt">First comment: <a href="{e(link)}">{e(link.split('?')[0])}</a> <span class="utm">+ tracking</span></p>' if link else '<p class="cmt">No link comment.</p>'
+    xblock = f'<p class="when x"><b>{t(x)}</b> {xname}</p><div class="cap">{e(idea["caption"])}</div>' if x else '<p class="when x">LinkedIn only.</p>'
     days.setdefault(meta["date"], []).append(f'''<article class="post" id="{meta['id']}">
 <div class="meta"><span class="tag {idea['brand']}">{BN[idea['brand']]}</span><span class="code">{meta['id']}</span></div>
 <div class="cols"><div class="strip">{slides}</div>
 <div class="copy"><p class="when"><b>{t(li)}</b> {acct}</p><div class="text">{e(idea['text'])}</div>
-<p class="cmt">First comment: <a href="{e(link)}">{e(link.split('?')[0])}</a> <span class="utm">+ tracking</span></p>
-<p class="when x"><b>{t(x)}</b> {xname}</p><div class="cap">{e(idea['caption'])}</div></div></div></article>''')
+{cmt}
+{xblock}</div></div></article>''')
 nav, secs = [], []
 for d, items in sorted(days.items()):
     dd = date.fromisoformat(d); lab = dd.strftime("%a %b %-d")
