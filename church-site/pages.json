@@ -45,7 +45,7 @@
     "slug": "generosity", "file": "generosity.html", "title": "Generosity", "path": "/generosity", "formEmbed": false,
     "seoTitle": "Give | Generosity at Local Church Gathering, Smithville TN",
     "description": "Give online or in person to our church in Smithville, TN. Generosity is worship — pray first, give with joy. Safe, simple online giving.",
-    "sticky": { "label": "Generosity", "sub": "Pray first. Give with joy.", "href": "#give-online", "btn": "Give" }
+    "sticky": { "label": "Generosity", "sub": "Pray first. Give with joy.", "href": "{{GIVE_URL}}", "btn": "Give" }
   },
   {
     "slug": "meal", "file": "meal.html", "title": "Family Meal", "path": "/meal", "formEmbed": true,

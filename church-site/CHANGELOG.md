@@ -3,6 +3,11 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.10 — 2026-12-11
+- Every give button now opens the Tithe.ly giving form (`https://give.tithe.ly/?formId=ca8c0148-e82a-456b-8e2a-881fe784d872`) in a new tab: the footer "Give Online" link on every page, both "Give Online" buttons and the Give button on the Generosity page, and the Generosity mobile sticky bar. `giveUrl` in `site.config.json` now holds the Tithe.ly form, so `{{GIVE_URL}}` points there.
+- The Generosity page's Give button is a plain link instead of the Tithe.ly `give.js` popup, which stopped opening once the page was injected by the hosted loader. The loader no longer pulls in `give.js`.
+- Sticky bar buttons with an external link open in a new tab.
+
 ## v2.9 — 2026-12-07
 - Homepage: hand drawn arrows lead the eye from the hero down to the Devoted section. A red looping arrow under the hero buttons with a typewriter note "here's what drives us" (links to `#devoted`, draws itself in on load, static with reduced motion) and a small gold squiggle under the visit card. Desktop only. Hero and Devoted sections now clip only sideways so the arrows can cross between them, and the Devoted section sits a little higher.
 

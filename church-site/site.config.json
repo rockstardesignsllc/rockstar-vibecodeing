@@ -1,7 +1,7 @@
 {
   "brand": "Church.",
-  "version": "2.9",
-  "updated": "2026-12-07",
+  "version": "2.10",
+  "updated": "2026-12-11",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
     "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262",
@@ -33,7 +33,7 @@
     "channelId": "UChfZHgOA0fOrWAMKRnz8oAQ"
   },
   "merchUrl": "https://www.stickermule.com/church",
-  "giveUrl": "https://localchurchgathering.com/generosity",
+  "giveUrl": "https://give.tithe.ly/?formId=ca8c0148-e82a-456b-8e2a-881fe784d872",
   "social": {
     "facebook": "https://www.facebook.com/localchurchgathering",
     "instagram": "https://www.instagram.com/localchurchx",

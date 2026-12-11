@@ -2486,7 +2486,7 @@ h1.cut-title {
 .generosity-give-title { margin: 0; max-width: 17ch; font-size: clamp(1.9rem, 2.6vw, 2.75rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.01em; }
 .generosity-give-copy { margin: 18px 0 0; font-size: 1.04rem; line-height: 1.72; color: var(--text-soft); }
 .tithely-button-wrap { margin-top: 26px; padding: 22px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-lg); text-align: center; }
-.tithely-button-wrap .tithely-give-button { width: 100% !important; min-height: 58px !important; padding: 0 24px !important; border-radius: var(--radius-pill) !important; background: #08070f !important; color: #ffffff !important; font-family: Inter, sans-serif !important; font-size: 1.05rem !important; font-weight: 800 !important; box-shadow: var(--shadow-button) !important; transition: transform 0.2s ease, box-shadow 0.2s ease !important; }
+.tithely-button-wrap .tithely-give-button { display: flex; align-items: center; justify-content: center; text-decoration: none; width: 100% !important; min-height: 58px !important; padding: 0 24px !important; border-radius: var(--radius-pill) !important; background: #08070f !important; color: #ffffff !important; font-family: Inter, sans-serif !important; font-size: 1.05rem !important; font-weight: 800 !important; box-shadow: var(--shadow-button) !important; transition: transform 0.2s ease, box-shadow 0.2s ease !important; }
 .tithely-button-wrap .tithely-give-button:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(15, 15, 20, 0.18) !important; }
 .generosity-small-note { margin: 16px 0 0; font-size: 0.94rem; line-height: 1.6; color: var(--text-soft); text-align: center; }
 .generosity-why-section { padding: 22px 20px 0; }
@@ -2537,7 +2537,7 @@ h1.cut-title {
     .generosity-actions .btn, .generosity-final-actions .btn { width: 100%; }
     .generosity-give-title { font-size: clamp(1.75rem, 8vw, 2.25rem); }
     .tithely-button-wrap { padding: 14px; border-radius: 0; }
-    .tithely-button-wrap .tithely-give-button { width: 100% !important; min-height: 54px !important; font-size: 1rem !important; }
+    .tithely-button-wrap .tithely-give-button { display: flex; align-items: center; justify-content: center; text-decoration: none; width: 100% !important; min-height: 54px !important; font-size: 1rem !important; }
     .generosity-why-shell { padding: 24px 18px 22px; }
     .generosity-section-title { font-size: clamp(1.9rem, 10vw, 2.6rem); line-height: 1.02; }
     .generosity-icon { width: 48px; height: 48px; border-radius: 0; }
