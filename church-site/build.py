@@ -183,7 +183,7 @@ def footer():
             <a href="{s['tiktok']}" target="_blank" rel="noopener" aria-label="TikTok">{TT_SVG}</a>
           </div>
           <div class="site-footer__links site-footer__links--give">
-            <a href="{c['giveUrl']}">Give Online</a>
+            <a href="{c['giveUrl']}" target="_blank" rel="noopener">Give Online</a>
           </div>
         </div>
       </div>
@@ -311,13 +311,14 @@ def sticky(meta):
     st = meta.get("sticky")
     if not st:
         return ""
+    ext = ' target="_blank" rel="noopener"' if fill(st["href"]).startswith("http") else ""
     return f'''<!-- MOBILE STICKY CTA -->
 <div class="sticky-cta">
   <div class="sticky-cta__info">
     <span class="sticky-cta__label">{st['label']}</span>
     <span class="sticky-cta__sub">{st['sub']}</span>
   </div>
-  <a href="{st['href']}" class="btn btn-primary sticky-cta__btn">{st['btn']}</a>
+  <a href="{st['href']}" class="btn btn-primary sticky-cta__btn"{ext}>{st['btn']}</a>
 </div>'''
 
 
@@ -409,7 +410,6 @@ def banner_expiry():
 def build_loader(meta):
     """The JS served at assets.rockstarinfo.com/church/<slug>.js — injects CSS + HTML + schema + embeds."""
     forms = "add('https://link.localchurchgathering.com/js/form_embed.js');" if meta.get("formEmbed") else ""
-    tith = "add('https://static.tithely.com/give/give.js');" if meta["slug"] == "generosity" else ""
     return (
         f"/* {CONFIG['seoName']} — {meta['slug']} — v{CONFIG['version']} · {CONFIG['updated']} */\n"
         "(function(){\n"
@@ -427,7 +427,6 @@ def build_loader(meta):
         "  if(t&&m){t.addEventListener('click',function(){var o=m.classList.toggle('is-open');t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');});}\n"
         "  function add(src){var e=document.createElement('script');e.src=src;e.async=true;document.body.appendChild(e);}\n"
         f"  {forms}\n"
-        f"  {tith}\n"
         "})();\n"
     )
 
