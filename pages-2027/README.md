@@ -10,7 +10,7 @@ Paste the whole page into GHL once. After that, change the block here, bump its 
 swaps the newer block into the live page; the pasted copy stays for search engines and as the backup.
 
 Current blocks: `aifordealers/call-coach-demo` and `aiforpowersports/call-coach-demo` (the hidden Rex demo pages, between nav and footer; the form script sits outside the block), `aifordealers/automotive-call-coaching` and `aiforpowersports/powersports-call-coaching` (the whole page between
-nav and footer), `aifordealers/ai-tools-call-coach`, `aiforpowersports/ai-tools-call-coach`, `rockstarinfo/solutions-call-coach`.
+nav and footer), `aifordealers/ai-tools-call-coach`, `aiforpowersports/ai-tools-call-coach`, `rockstarinfo/solutions-call-coach`, `rockstarinfo/home-texting`, `rockstarinfo/solutions-texting`.
 
 New menu and footer links reach pages pasted before the link existed through `LINKS` in `rockstar-shared.js`, and new blocks reach them through `INSERTS` (placed after a named element), so a re-paste is only needed for search engines to see the new copy.
 
@@ -32,6 +32,7 @@ New menu and footer links reach pages pasted before the link existed through `LI
 | 12-isp.html | `isp` |
 | 13-blog-header.html | not pasted: menu for the HighLevel blog, served as block `rockstarinfo/blog-header` by `rockstar-blog.js` |
 | 14-blog-footer.html | not pasted: footer for the HighLevel blog, served as block `rockstarinfo/blog-footer` by `rockstar-blog.js` |
+| 15-rockstar-texting.html | `rockstar-texting` (Rockstar Texting for agencies, content from the AppSumo listing) |
 
 SEO for all 12 pages lives in `rockstarinfo/seo/rockstarinfo-seo.md`: the title, description, keywords, social image and JSON-LD schema for each page. The social images are in `rockstarinfo/social-images/`.
 
