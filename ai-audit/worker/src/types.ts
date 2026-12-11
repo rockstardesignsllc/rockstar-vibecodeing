@@ -54,6 +54,8 @@ export interface Env {
 	ADF_KEY?: string;
 	/** The old AWS intake's Inbound Parse URL. Lead emails for addresses this Worker does not handle yet are relayed there unchanged. */
 	ADF_AWS_RELAY_URL?: string;
+	/** Auto.dev API key (free plan) for the daily inventory count check in inventory/autodev.ts. Unset = no check. */
+	AUTODEV_API_KEY?: string;
 	/** Signing secret of the Stripe webhook that posts to /billing/stripe. The route refuses every post while it is unset. */
 	STRIPE_WEBHOOK_SECRET?: string;
 }
