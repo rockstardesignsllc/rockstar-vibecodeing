@@ -138,12 +138,14 @@ export class InventoryDesk extends DurableObject<Env> {
 	 */
 	async applyCrawl(dealer: InventoryDealer, at: number, outcome: CrawlOutcome, alertNow = true): Promise<CrawlSummary> {
 		const before = this.lastCrawl(dealer.slug);
-		const previous = this.ctx.storage.sql.exec<{ id: string; first_seen: number }>('SELECT id, first_seen FROM vehicles WHERE slug = ?', dealer.slug).toArray();
+		const previous = this.ctx.storage.sql.exec<{ id: string; first_seen: number; data: string }>('SELECT id, first_seen, data FROM vehicles WHERE slug = ?', dealer.slug).toArray();
 		let row: CrawlRow;
 		if (outcome.ok) {
 			const result = outcome.result;
 			const fresh = new Map<string, Vehicle>();
 			for (const v of result.vehicles) if (!fresh.has(v.id)) fresh.set(v.id, v);
+			const unread = new Set(result.unread_ids ?? []);
+			for (const p of previous) if (unread.has(p.id) && !fresh.has(p.id)) fresh.set(p.id, JSON.parse(p.data) as Vehicle);
 			const count = fresh.size;
 			const shortOfSite = result.site_total && count < result.site_total * 0.9 ? `read ${count} of the ${result.site_total} the site lists` : '';
 			const tooFew = count === 0 || (previous.length >= MIN_COUNT_FOR_SHARE_CHECK && count < previous.length * MIN_SHARE_OF_PREVIOUS);
