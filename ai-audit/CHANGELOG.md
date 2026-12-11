@@ -1,5 +1,9 @@
 # Rockstar AI Audit changelog
 
+## v1.39: AI summary email to a dealer's managers when a conversation is complete
+- Dealer rows take a new optional setting, `summary_emails` (a list, or a comma-separated string, of up to 10 addresses). After a "complete" ping (conversation closed, handed to a salesperson, or appointment confirmed) and 15 quiet minutes, those managers get one email with the AI summary, the customer's phone and email, lead source, vehicle of interest and trade, the latest messages, and an "Open the conversation" button to the contact in HighLevel (desktop only; the email says to reply from the LeadConnector app on a phone). It goes out once per completed conversation with new messages, from the dealer's leads address as "Rockstar AI", and a note on the contact records who got it.
+- This replaces the ADF update for dealers whose CRM files every ADF as a new lead (eLead at Jay Hodge Ford). A dealer can have the email, the CRM ADF, both, or neither. The dashboard's dealer form keeps `summary_emails` when it saves.
+
 ## v1.38.1: A vehicle page that fails to load no longer drops a car still for sale
 - The Jay Hodge Ford read removes a car only when it leaves the site's inventory sitemap. If a car is still listed but its page can't be read that night, its stored record is kept instead of being dropped until the next run.
 

@@ -12,7 +12,9 @@
  * CRM address: the sub-account's "ADF/XML Dealer CRM Email Outbound" custom value, so the dealer can change it in
  * HighLevel, or the dealer row's `crm_email` when that value can't be read. The ADF carries the original lead (vehicle,
  * trade, source) when this router received it, the contact as HighLevel has it now, the summary and the latest
- * messages. Later sends reuse the same `id` with a higher `sequence`, which ADF CRMs read as an update.
+ * messages. Later sends reuse the same `id` with a higher `sequence`, which ADF CRMs read as an update. A dealer with
+ * `summary_emails` also has the summary emailed to those managers after a complete ping (see summaryemail.ts), once for
+ * each completed conversation that has new messages; that is how dealers whose CRM must not take ADF get the summary.
  */
 import { DurableObject } from 'cloudflare:workers';
 import { anthropicClient } from '../anthropic';
@@ -24,6 +26,7 @@ import { adfDate, buildAdf, type CrmLead } from './build';
 import { firstTouch, SLOT_WINDOW_MS, vehicleName } from './firsttouch';
 import { BLANK_OPENER, openerLine } from './opener';
 import { routerStub } from './stubs';
+import { summaryEmail } from './summaryemail';
 import type { AdfDealer, AdfLead } from './types';
 
 const MINUTE_MS = 60 * 1000;
@@ -82,7 +85,9 @@ interface CrmState {
 	summarized_through: number;
 	/** The last summary written, reused by a CRM send when nothing new was said since. */
 	summary: string;
-	/** A complete ping arrived, so the next quiet alarm also sends the dealer's CRM the ADF. */
+	/** The time of the newest message the last manager summary email covered. An email only goes out when there is something newer. */
+	emailed_through: number;
+	/** A complete ping arrived, so the next quiet alarm also sends the dealer's CRM the ADF and the managers the summary email. */
 	crm_due: boolean;
 	failures: number;
 	/** Set by an admin "send now": skips the quiet wait and the nothing-new checks once, and sends the CRM. */
@@ -96,7 +101,7 @@ export type FirstTouchResult =
 	| { status: 'not_set_up' }
 	| { status: 'sent'; email: boolean; sms: boolean; times: string; crm: string };
 
-export type CrmSendOutcome = 'summarized' | 'sent' | 'waiting' | 'nothing_new' | 'not_set_up';
+export type CrmSendOutcome = 'summarized' | 'sent' | 'emailed' | 'waiting' | 'nothing_new' | 'not_set_up';
 
 /** HighLevel's answer for a contact that was deleted or merged away after a ping was queued. */
 
@@ -107,6 +112,7 @@ const fresh = (locationId: string, contactId: string): CrmState => ({
 	sent_through: 0,
 	summarized_through: 0,
 	summary: '',
+	emailed_through: 0,
 	crm_due: false,
 	failures: 0,
 	force: false,
@@ -221,7 +227,8 @@ export class CrmSync extends DurableObject<Env> {
 		}
 	}
 
-	private async send(state: CrmState): Promise<CrmSendOutcome> {
+	private async send(initial: CrmState): Promise<CrmSendOutcome> {
+		let state = initial;
 		const dealer: AdfDealer | null = await routerStub(this.env).dealerAt(state.location_id);
 		if (!dealer) return 'not_set_up';
 		const access = await this.env.DEALER_COACH.get(this.env.DEALER_COACH.idFromName(state.location_id)).leadWatchAccess();
@@ -236,8 +243,10 @@ export class CrmSync extends DurableObject<Env> {
 		}
 		const crm = state.crm_due ? await crmAddress(access, dealer) : null;
 		const crmSend = Boolean(crm?.email) && (state.force || state.sequence === 0 || last > state.sent_through);
-		const writeSummary = state.force || last > state.summarized_through || (crmSend && !state.summary);
-		if (!writeSummary && !crmSend) {
+		const managers = state.crm_due ? dealer.summary_emails : [];
+		const emailSend = managers.length > 0 && (state.force || state.emailed_through === 0 || last > state.emailed_through);
+		const writeSummary = state.force || last > state.summarized_through || ((crmSend || emailSend) && !state.summary);
+		if (!writeSummary && !crmSend && !emailSend) {
 			await this.ctx.storage.put(STATE_KEY, { ...state, crm_due: false, force: false });
 			return 'nothing_new';
 		}
@@ -250,7 +259,7 @@ export class CrmSync extends DurableObject<Env> {
 		const when = adfDate(new Date(now), timeZone).slice(0, 16).replace('T', ' ');
 		let summary = state.summary;
 		if (writeSummary && !transcript.some(line => line.includes('] Customer ('))) {
-			if (!crmSend) {
+			if (!crmSend && !emailSend) {
 				await this.ctx.storage.put(STATE_KEY, { ...state, summarized_through: Math.max(last, now), failures: 0, crm_due: false, force: false });
 				return 'nothing_new';
 			}
@@ -260,12 +269,39 @@ export class CrmSync extends DurableObject<Env> {
 			await ghl.addNote(access, state.contact_id, `Rockstar AI conversation summary (${when})\n\n${summary}`);
 			await this.ctx.storage.put(STATE_KEY, { ...state, summary, summarized_through: Math.max(last, now), failures: 0 });
 		}
+		const leadSource = lead?.provider || contact.source;
+		if (emailSend) {
+			const customer = `${contact.first} ${contact.last}`.trim() || 'Customer';
+			const message = summaryEmail({
+				dealer_name: dealer.name,
+				location_id: state.location_id,
+				contact_id: state.contact_id,
+				customer,
+				phone: contact.phone,
+				email: contact.email,
+				lead_source: leadSource,
+				lead,
+				summary,
+				recent: transcript.slice(-RECENT_MESSAGES),
+				when: localTime(now, timeZone)
+			});
+			await this.env.ADF_EMAIL.send({ to: managers, from: { email: dealer.address, name: 'Rockstar AI' }, subject: message.subject, html: message.html, text: message.text });
+			const sentState: CrmState = {
+				...state,
+				summary,
+				summarized_through: writeSummary ? Math.max(last, now) : state.summarized_through,
+				emailed_through: Math.max(last, now),
+				failures: 0
+			};
+			await this.ctx.storage.put(STATE_KEY, sentState);
+			state = sentState;
+			await ghl.addNote(access, state.contact_id, `Rockstar AI emailed this conversation summary to ${managers.join(', ')} on ${when}.`);
+		}
 		if (!crm || !crmSend) {
 			await this.ctx.storage.put(STATE_KEY, { ...state, summary, summarized_through: Math.max(last, now), failures: 0, crm_due: false, force: false });
-			return 'summarized';
+			return emailSend ? 'emailed' : 'summarized';
 		}
 
-		const leadSource = lead?.provider || contact.source;
 		const comments = clip(
 			[
 				`Original lead source: ${leadSource || 'unknown'}`,
