@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.38.1: A vehicle page that fails to load no longer drops a car still for sale
+- The Jay Hodge Ford read removes a car only when it leaves the site's inventory sitemap. If a car is still listed but its page can't be read that night, its stored record is kept instead of being dropped until the next run.
+
 ## v1.38: Jay Hodge Ford inventory read from its website's vehicle pages
 - DealerInspire's /llm/inventory/ list only answers AI crawlers it recognizes; everyone else is sent to the normal search page, whose cars load in the browser, so the reader found 0 vehicles. The DealerInspire reader now walks the site's inventory sitemap and reads each vehicle page's own record (VIN, stock, year, make, model, trim, body, color, New/Used/Certified, asking price) plus its Mileage detail, one page a second as the site's robots.txt asks (about 7 minutes for ~370 vehicles).
 - Jay Hodge Ford moves from crawl_trigger "feed" to "browser", so the nightly browser run reads it until the vAuto feed arrives. A run that can't read more than 20% of the vehicle pages keeps yesterday's list.

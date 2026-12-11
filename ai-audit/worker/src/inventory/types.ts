@@ -67,6 +67,11 @@ export interface CrawlResult {
 	/** The vehicle count the site itself reports, when it shows one. */
 	site_total: number | null;
 	pages: number;
+	/**
+	 * Vehicles the site still lists whose own page couldn't be read this run (a timeout or a one-off error). Their
+	 * stored records are kept, so a page that fails to load doesn't drop a car that is still for sale.
+	 */
+	unread_ids?: readonly string[];
 }
 
 export type CrawlStatus = 'ok' | 'kept_previous' | 'failed';

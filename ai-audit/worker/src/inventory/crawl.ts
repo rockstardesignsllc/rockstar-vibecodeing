@@ -106,20 +106,26 @@ async function crawlDealerInspire(dealer: InventoryDealer, get: PageGet): Promis
 	if (!urls.length) throw new Error('the inventory sitemap lists no vehicle pages (the site may have changed)');
 	const byId = new Map<string, Vehicle>();
 	const unreadable: string[] = [];
+	const unreadIds: string[] = [];
 	for (const [i, url] of urls.entries()) {
 		if (i > 0) await new Promise(resolve => setTimeout(resolve, DEALERINSPIRE_DELAY_MS));
 		try {
 			const vehicle = readDealerInspireVehicle(await fetchPage(get, url), url);
-			if (vehicle) byId.set(vehicle.id, vehicle);
-			else unreadable.push(url);
+			if (vehicle) {
+				byId.set(vehicle.id, vehicle);
+				continue;
+			}
+			unreadable.push(url);
 		} catch (error) {
 			unreadable.push(`${url} (${error instanceof Error ? error.message : String(error)})`);
 		}
+		const vin = url.match(/-([a-hj-npr-z0-9]{17})\/?$/i)?.[1];
+		if (vin) unreadIds.push(vin.toUpperCase());
 	}
 	if (unreadable.length > urls.length * DEALERINSPIRE_MAX_UNREADABLE) {
 		throw new Error(`${unreadable.length} of ${urls.length} vehicle pages could not be read, first: ${unreadable[0]}`);
 	}
-	return { vehicles: [...byId.values()], site_total: urls.length, pages: urls.length + 1 };
+	return { vehicles: [...byId.values()], site_total: urls.length, pages: urls.length + 1, unread_ids: unreadIds };
 }
 
 async function crawlOverfuel(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
