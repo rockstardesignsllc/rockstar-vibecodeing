@@ -323,7 +323,7 @@ export class OnboardDesk extends DurableObject<Env> {
 		const saved = await router.saveDealer(
 			current
 				? { ...current, address }
-				: { address, name: signup.dealership, location_id: '', webhook: '', handler: 'cloudflare', crm_email: signup.crm_email, crm_vendor_code: '', quiet_hours: 0, paused: false, first_touch_calendar_id: '', booking_url: '' },
+				: { address, name: signup.dealership, location_id: '', webhook: '', handler: 'cloudflare', crm_email: signup.crm_email, crm_vendor_code: '', summary_emails: [], quiet_hours: 0, paused: false, first_touch_calendar_id: '', booking_url: '' },
 			current?.address ?? ''
 		);
 		if (typeof saved === 'string') return fail(409, saved);
@@ -451,6 +451,7 @@ export class OnboardDesk extends DurableObject<Env> {
 					handler: 'cloudflare',
 					crm_email: current?.crm_email ?? signup.crm_email,
 					crm_vendor_code: current?.crm_vendor_code ?? '',
+					summary_emails: current?.summary_emails ?? [],
 					quiet_hours: current?.quiet_hours || 24,
 					paused: current?.paused ?? false,
 					first_touch_calendar_id: current?.first_touch_calendar_id ?? '',

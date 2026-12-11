@@ -131,9 +131,9 @@ const toLogRow = (row: LeadRow): LeadLogRow => ({
 	attempts: row.attempts
 });
 
-/** Dealer rows saved before `paused` or the first-touch settings existed read as not paused, with no first touch. */
+/** Dealer rows saved before `paused`, the first-touch settings or summary emails existed read as not paused, with neither. */
 const readConfig = (config: string): AdfDealer =>
-	({ paused: false, first_touch_calendar_id: '', booking_url: '', ...(JSON.parse(config) as Partial<AdfDealer>) }) as AdfDealer;
+	({ paused: false, first_touch_calendar_id: '', booking_url: '', summary_emails: [], ...(JSON.parse(config) as Partial<AdfDealer>) }) as AdfDealer;
 
 const emptyCounts = (): StatusCounts => ({ forwarded: 0, relayed: 0, pending: 0, failed: 0, skipped: 0 });
 
@@ -290,6 +290,7 @@ export class AdfRouter extends DurableObject<Env> {
 			handler: 'cloudflare',
 			crm_email: crmEmail,
 			crm_vendor_code: '',
+			summary_emails: [],
 			quiet_hours: 0,
 			paused: false,
 			first_touch_calendar_id: '',

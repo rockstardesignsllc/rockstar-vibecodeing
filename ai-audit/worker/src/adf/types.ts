@@ -13,6 +13,11 @@ export interface AdfDealer {
 	crm_email: string;
 	/** Optional dealer or vendor code the CRM uses to route the lead. */
 	crm_vendor_code: string;
+	/**
+	 * Managers who get the AI summary by email once a conversation is complete, for dealers whose CRM should not take
+	 * ADF updates. Empty = no summary email.
+	 */
+	summary_emails: string[];
 	/** Hours without a lead before Mat gets one "gone quiet" email. 0 turns the check off. */
 	quiet_hours: number;
 	/** A paused address takes no leads: they are logged as skipped and neither parsed here nor relayed to AWS. */

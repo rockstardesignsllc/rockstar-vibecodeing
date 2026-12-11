@@ -3,7 +3,8 @@
  *   POST /adf/inbound/<ADF_INBOUND_KEY>          SendGrid Inbound Parse posts every lead email here
  *   POST /adf/crm/<location>/ping                {"contact_id", "event"}  (x-adf-key: ADF_KEY) from the dealer's workflows: event
  *                                                "message" on every customer reply (AI summary 15 quiet minutes later), "complete"
- *                                                (the default) when a conversation is complete (summary and the dealer's CRM)
+ *                                                (the default) when a conversation is complete (summary, the dealer's CRM, and
+ *                                                the summary email to the dealer row's summary_emails managers)
  *   POST /adf/crm/<location>/first-touch         {"contact_id"}  (x-adf-key) from the dealer's intake workflow once a new lead's contact
  *                                                exists: emails the customer the first touch, sends the CRM a "first response
  *                                                sent" ADF update, and writes the text to contact.first_touch_sms for the
