@@ -11,6 +11,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { notifyMat } from '../coachdemo';
 import type { Env } from '../types';
+import { dealerIdsForVins, listingCount } from './autodev';
 import { crawlDealer, directGet, probeDealer, type PageGet, type ProbeReport } from './crawl';
 import { FEED_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
 
@@ -29,6 +30,41 @@ const MIN_COUNT_FOR_SHARE_CHECK = 10;
 const KEEP_CRAWLS = 60;
 const NEXT_DEALER_DELAY_MS = 5_000;
 
+/** The Auto.dev count check runs once a day per dealer, from this hour Central, after the night's crawls and feeds. */
+const WATCH_FROM_HOUR = 6;
+const WATCH_GAP_MS = 20 * HOUR_MS;
+/** Dealer ids are looked up again this often, in case a dealer's site moves or Auto.dev re-ids it. */
+const WATCH_REDISCOVER_MS = 30 * 24 * HOUR_MS;
+const WATCH_SAMPLE_VINS = 6;
+const WATCH_HISTORY_MS = 14 * 24 * HOUR_MS;
+const WATCH_MIN_HISTORY = 3;
+/** With no history yet: our count below this share of Auto.dev's is a problem. */
+const WATCH_FIRST_SHARE = 0.5;
+/** With history: today's ours/theirs ratio below this share of its usual (median) ratio is a problem. */
+const WATCH_SHARE_OF_USUAL = 0.7;
+const WATCH_MIN_THEIRS = 10;
+
+const centralHour = (time: number): number =>
+	Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' }).format(new Date(time)));
+
+const median = (values: number[]): number => {
+	const sorted = [...values].sort((a, b) => a - b);
+	const mid = Math.floor(sorted.length / 2);
+	return sorted.length % 2 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+};
+
+type WatchRow = { slug: string; dealer_ids: string; found_at: number; alerting: number };
+type WatchCheck = { at: number; ours: number; theirs: number | null; note: string };
+
+/** The latest Auto.dev comparison for a dealer, for the status page. */
+export interface WatchStatus {
+	at: string;
+	ours: number;
+	theirs: number | null;
+	alerting: boolean;
+	note: string;
+}
+
 type CrawlRow = { slug: string; at: number; status: CrawlStatus; count: number; added: number; removed: number; site_total: number | null; note: string };
 
 export interface DealerStatus {
@@ -43,6 +79,7 @@ export interface DealerStatus {
 	last_crawl: CrawlSummary | null;
 	last_good_crawl: string | null;
 	recent: CrawlSummary[];
+	autodev: WatchStatus | null;
 }
 
 const toSummary = (row: CrawlRow): CrawlSummary => ({ ...row, at: new Date(row.at).toISOString() });
@@ -67,6 +104,9 @@ export class InventoryDesk extends DurableObject<Env> {
 			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS crawls_slug ON crawls (slug, at)');
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS queue (slug TEXT PRIMARY KEY, queued_at INTEGER NOT NULL)');
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS pending_alerts (slug TEXT PRIMARY KEY, html TEXT NOT NULL)');
+			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_dealers (slug TEXT PRIMARY KEY, dealer_ids TEXT NOT NULL, found_at INTEGER NOT NULL, alerting INTEGER NOT NULL DEFAULT 0)');
+			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_checks (slug TEXT NOT NULL, at INTEGER NOT NULL, ours INTEGER NOT NULL, theirs INTEGER, note TEXT NOT NULL)');
+			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS watch_checks_slug ON watch_checks (slug, at)');
 		});
 	}
 
@@ -92,7 +132,79 @@ export class InventoryDesk extends DurableObject<Env> {
 		}
 		if (queued.length && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now);
 		await this.checkFeeds(now);
+		await this.watch(now);
 		return queued;
+	}
+
+	/**
+	 * Compares each dealer's vehicle count with the count Auto.dev lists for the same dealer, once a day after the
+	 * night's crawls. Mat gets one email when a dealer's count first falls well short of Auto.dev's, and not again
+	 * until the counts line up and then drift apart again. Does nothing without the AUTODEV_API_KEY secret.
+	 */
+	private async watch(now: number): Promise<void> {
+		const key = this.env.AUTODEV_API_KEY;
+		if (!key || centralHour(now) < WATCH_FROM_HOUR) return;
+		let alerted = false;
+		for (const dealer of INVENTORY_DEALERS) {
+			const last = this.ctx.storage.sql.exec<{ at: number }>('SELECT at FROM watch_checks WHERE slug = ? ORDER BY at DESC LIMIT 1', dealer.slug).toArray()[0];
+			if (last && now - last.at < WATCH_GAP_MS) continue;
+			if (!this.lastGood(dealer.slug)) continue;
+			alerted = (await this.watchDealer(dealer, key, now)) || alerted;
+		}
+		if (alerted) await this.sendAlerts();
+	}
+
+	/** One dealer's comparison. True when it queued an alert. */
+	private async watchDealer(dealer: InventoryDealer, key: string, now: number): Promise<boolean> {
+		const ours = this.ctx.storage.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM vehicles WHERE slug = ?', dealer.slug).one().n;
+		let state = this.ctx.storage.sql.exec<WatchRow>('SELECT * FROM watch_dealers WHERE slug = ?', dealer.slug).toArray()[0] ?? null;
+		let theirs: number | null = null;
+		let note = '';
+		try {
+			if (!state || !state.dealer_ids || now - state.found_at > WATCH_REDISCOVER_MS) {
+				const vins = this.ctx.storage.sql
+					.exec<{ vin: string }>(`SELECT json_extract(data, '$.vin') AS vin FROM vehicles WHERE slug = ? AND length(json_extract(data, '$.vin')) = 17 ORDER BY random() LIMIT ?`, dealer.slug, WATCH_SAMPLE_VINS)
+					.toArray()
+					.map(r => r.vin);
+				const ids = await dealerIdsForVins(key, vins);
+				this.ctx.storage.sql.exec(
+					'INSERT INTO watch_dealers (slug, dealer_ids, found_at, alerting) VALUES (?, ?, ?, ?) ON CONFLICT(slug) DO UPDATE SET dealer_ids = excluded.dealer_ids, found_at = excluded.found_at',
+					dealer.slug,
+					ids.join(','),
+					now,
+					state?.alerting ?? 0
+				);
+				state = { slug: dealer.slug, dealer_ids: ids.join(','), found_at: now, alerting: state?.alerting ?? 0 };
+			}
+			if (state.dealer_ids) theirs = await listingCount(key, state.dealer_ids.split(','));
+			else note = `Auto.dev lists none of ${WATCH_SAMPLE_VINS} sampled VINs`;
+		} catch (error) {
+			note = error instanceof Error ? error.message : String(error);
+		}
+
+		const history = this.ctx.storage.sql
+			.exec<{ ours: number; theirs: number }>('SELECT ours, theirs FROM watch_checks WHERE slug = ? AND at > ? AND theirs >= ?', dealer.slug, now - WATCH_HISTORY_MS, WATCH_MIN_THEIRS)
+			.toArray();
+		let short = false;
+		if (theirs !== null && theirs >= WATCH_MIN_THEIRS) {
+			const ratio = ours / theirs;
+			const usual = history.length >= WATCH_MIN_HISTORY ? median(history.map(h => h.ours / h.theirs)) : null;
+			short = usual === null ? ratio < WATCH_FIRST_SHARE : ratio < usual * WATCH_SHARE_OF_USUAL;
+			note = usual === null ? `${ours} here vs ${theirs} on Auto.dev` : `${ours} here vs ${theirs} on Auto.dev (usually ${Math.round(usual * 100)}% of theirs)`;
+		}
+		this.ctx.storage.sql.exec('INSERT INTO watch_checks (slug, at, ours, theirs, note) VALUES (?, ?, ?, ?, ?)', dealer.slug, now, ours, theirs, note.slice(0, 500));
+		this.ctx.storage.sql.exec('DELETE FROM watch_checks WHERE slug = ? AND at < ?', dealer.slug, now - 4 * WATCH_HISTORY_MS);
+
+		if (theirs === null) return false;
+		const wasAlerting = (state?.alerting ?? 0) === 1;
+		this.ctx.storage.sql.exec('UPDATE watch_dealers SET alerting = ? WHERE slug = ?', short ? 1 : 0, dealer.slug);
+		if (!short || wasAlerting) return false;
+		this.ctx.storage.sql.exec(
+			'INSERT OR REPLACE INTO pending_alerts (slug, html) VALUES (?, ?)',
+			`watch:${dealer.slug}`,
+			`<p><b>${escape(dealer.name)}</b> inventory looks short: ${escape(note)}. Auto.dev reads the dealer's website on its own, so a count this far below theirs usually means our crawl or feed is missing cars. Check the status page and the site: <a href="${escape(dealer.inventory_url)}">${escape(dealer.inventory_url)}</a></p>`
+		);
+		return true;
 	}
 
 	/**
@@ -226,7 +338,13 @@ export class InventoryDesk extends DurableObject<Env> {
 		this.ctx.storage.sql.exec('DELETE FROM pending_alerts');
 		const body = `${rows.map(r => r.html).join('')}
 			<p>You won't get another email about ${rows.length === 1 ? 'this dealer' : 'these dealers'} until a crawl works and then fails again. Status page: ${escape(this.env.COACH_BASE_URL)}/inventory/setup</p>`;
-		const subject = rows.length === 1 ? `Inventory search: ${inventoryDealer(rows[0]?.slug ?? '')?.name ?? 'a dealer'} crawl problem` : `Inventory search: ${rows.length} dealer crawls need attention`;
+		const only = rows.length === 1 ? (rows[0]?.slug ?? '') : '';
+		const onlyName = inventoryDealer(only.replace(/^watch:/, ''))?.name ?? 'a dealer';
+		const subject = !only
+			? `Inventory search: ${rows.length} dealer inventories need attention`
+			: only.startsWith('watch:')
+				? `Inventory search: ${onlyName} count is short of Auto.dev`
+				: `Inventory search: ${onlyName} crawl problem`;
 		try {
 			await notifyMat(this.env, subject, `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">${body}</div>`);
 		} catch (error) {
@@ -270,6 +388,8 @@ export class InventoryDesk extends DurableObject<Env> {
 				.one();
 			const recent = this.ctx.storage.sql.exec<CrawlRow>('SELECT * FROM crawls WHERE slug = ? ORDER BY at DESC LIMIT 7', d.slug).toArray().map(toSummary);
 			const good = this.lastGood(d.slug);
+			const check = this.ctx.storage.sql.exec<WatchCheck>('SELECT at, ours, theirs, note FROM watch_checks WHERE slug = ? ORDER BY at DESC LIMIT 1', d.slug).toArray()[0];
+			const watching = this.ctx.storage.sql.exec<{ alerting: number }>('SELECT alerting FROM watch_dealers WHERE slug = ?', d.slug).toArray()[0];
 			return {
 				slug: d.slug,
 				name: d.name,
@@ -281,7 +401,8 @@ export class InventoryDesk extends DurableObject<Env> {
 				no_price: counts.no_price,
 				last_crawl: recent[0] ?? null,
 				last_good_crawl: good ? new Date(good.at).toISOString() : null,
-				recent
+				recent,
+				autodev: check ? { at: new Date(check.at).toISOString(), ours: check.ours, theirs: check.theirs, alerting: watching?.alerting === 1, note: check.note } : null
 			};
 		});
 	}

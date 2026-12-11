@@ -20,6 +20,7 @@ import { webhookPayload } from './payload';
 import { customerOf, leadAddressOf, skipReason } from './rules';
 import { providerName } from './sources';
 import { bodyText, parseTextLead, textLead } from './text';
+import { fillFromVins } from './vindecode';
 import {
 	LEAD_STATUSES,
 	type AdfDealer,
@@ -421,10 +422,11 @@ export class AdfRouter extends DurableObject<Env> {
 		const email = rowEmail(row);
 		if (!email) return 'this lead was logged before whole emails were kept, so it cannot be read again';
 		const body = bodyText({ ...email, to: [] });
-		const lead = parseTextLead(body, row.subject);
-		if (!lead) return 'still no lead found in this email';
+		const parsed = parseTextLead(body, row.subject);
+		if (!parsed) return 'still no lead found in this email';
 		const skipped = skipReason(body, row.subject);
 		if (skipped) return `this email is skipped: ${skipped}`;
+		const lead = await fillFromVins(parsed);
 		const payload = webhookPayload(lead, row.sender, await openerLine(this.env, dealer.name, lead));
 		this.ctx.storage.sql.exec(
 			`UPDATE leads SET status = 'pending', reason = 'read again from the kept email, waiting to post', attempts = 0, next_at = ?,
@@ -532,7 +534,8 @@ export class AdfRouter extends DurableObject<Env> {
 	}
 
 	/** Logs a lead that was read and posts it to the dealer's webhook. */
-	private async accept(base: LeadInsert, lead: AdfLead, from: string, dealer: AdfDealer): Promise<LeadLogRow> {
+	private async accept(base: LeadInsert, parsed: AdfLead, from: string, dealer: AdfDealer): Promise<LeadLogRow> {
+		const lead = await fillFromVins(parsed);
 		const row = this.insert({
 			...base,
 			status: 'pending',

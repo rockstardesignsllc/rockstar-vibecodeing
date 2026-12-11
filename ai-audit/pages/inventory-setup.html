@@ -1,4 +1,4 @@
-<!-- Rockstar inventory search setup v1.2 | Updated 2026-12-08 14:45 UTC -->
+<!-- Rockstar inventory search setup v1.3 | Updated 2026-12-11 17:42 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -94,7 +94,13 @@
 			var tr = document.createElement('tr');
 			var name = cell(tr); name.innerHTML = ''; name.appendChild(document.createTextNode(d.name));
 			var site = document.createElement('div'); site.className = 'muted'; site.textContent = d.platform + ' · ' + d.inventory_url; name.appendChild(site);
-			cell(tr, d.vehicles + (d.no_price ? ' (' + d.no_price + ' no price)' : ''));
+			var count = cell(tr, d.vehicles + (d.no_price ? ' (' + d.no_price + ' no price)' : ''));
+			if (d.autodev) {
+				var check = document.createElement('div'); check.className = 'muted';
+				check.textContent = 'Auto.dev check ' + when(d.autodev.at) + ': ' + (d.autodev.note || (d.autodev.theirs === null ? 'no count' : d.autodev.theirs + ' listed'));
+				if (d.autodev.alerting) check.style.color = 'var(--bad)';
+				count.appendChild(check);
+			}
 			var last = cell(tr);
 			if (d.last_crawl) {
 				var pill = document.createElement('span'); pill.className = 'pill'; pill.style.background = COLORS[d.last_crawl.status] || 'var(--muted)'; pill.textContent = d.last_crawl.status.replace('_', ' ');
