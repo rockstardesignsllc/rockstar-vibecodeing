@@ -188,38 +188,67 @@ export function dealerCarSearchIds(html: string): { ids: string[]; pages: number
 	return { ids, pages: pageLine ? Number(pageLine[1]) : 1 };
 }
 
-/** DealerInspire's plain inventory list for AI tools (/llm/inventory/): title, condition, miles, price, VIN and a link per vehicle. */
-export function readDealerInspire(html: string, origin: string): PageRead {
-	const pageLine = html.match(/Page\s+\d+\s+of\s+(\d+)\s*\((\d+)\s+total vehicles\)/i);
-	const vehicles: Vehicle[] = [];
-	for (const s of slices(html, /href=["']((?:https?:\/\/[^"']+)?\/inventory\/[^"']*?-([a-hj-npr-z0-9]{17})\/?)["']/gi, 'last')) {
-		const text = htmlToText(s.html);
-		const lines = text.split('\n');
-		const vin = s.key.toUpperCase();
-		const title = lines.filter(l => /^(19|20)\d{2}\s+\S/.test(l)).pop() ?? '';
-		const flat = text.replace(/\n/g, ' ');
-		const slug = s.href.split('/inventory/')[1] ?? '';
-		const parts = splitTitle(title);
-		const conditionLine = lines.find(l => /^(condition\s*:?\s*)?(new|used|certified( pre-owned| used)?|pre-owned)$/i.test(l)) ?? slug.split('-')[0] ?? '';
-		vehicles.push({
-			id: vin,
-			vin,
-			stock: labelled(flat, /Stock\s*(?:#|No\.?|Number)?\s*:?\s*([A-Za-z0-9-]{2,20})\b/i),
-			year: parts.year,
-			make: parts.make,
-			model: parts.model,
-			trim: parts.rest,
-			title: tidy(title) || slug.replace(/-/g, ' '),
-			condition: conditionFrom(conditionLine),
-			body: bodyFrom(slug.replace(/-/g, ' ')) || bodyFrom(title),
-			price: priceFrom(flat),
-			miles: milesFrom(flat),
-			color: '',
-			drivetrain: (slug.match(/\b(awd|4wd|fwd|rwd|4x4)\b/i)?.[1] ?? '').toUpperCase(),
-			url: absolute(origin, s.href)
-		});
+/** Every vehicle page link in a DealerInspire inventory sitemap (/dealer-inspire-inventory/inventory_sitemap). */
+export function dealerInspireVehicleUrls(xml: string): string[] {
+	const urls = [...xml.matchAll(/<loc>\s*([^<\s]+\/inventory\/[^<\s]+)\s*<\/loc>/gi)].map(m => decodeEntities(m[1] ?? ''));
+	return [...new Set(urls.filter(Boolean))];
+}
+
+/** The JSON object assigned to `var <name> =` in a page's inline script, or null when the page has none. */
+function assignedObject(html: string, name: string): unknown {
+	const at = html.indexOf(`var ${name}`);
+	if (at < 0) return null;
+	const start = html.indexOf('{', at);
+	if (start < 0) return null;
+	let depth = 0;
+	let inString = false;
+	for (let i = start; i < html.length; i++) {
+		const c = html[i];
+		if (inString) {
+			if (c === '\\') i++;
+			else if (c === '"') inString = false;
+		} else if (c === '"') inString = true;
+		else if (c === '{') depth++;
+		else if (c === '}' && --depth === 0) return JSON.parse(html.slice(start, i + 1));
 	}
-	return { vehicles, pages: pageLine ? Number(pageLine[1]) : 1, total: pageLine ? Number(pageLine[2]) : null };
+	return null;
+}
+
+/**
+ * One DealerInspire vehicle page. The page's `inventory_localization.vehicle` record carries the VIN, stock, year,
+ * make, model, trim, body, color, type (New, Used, Certified Used) and asking price ("our_price"); the mileage is
+ * read from the page's "Mileage:" detail. Null when the page has no vehicle record (a sold car's page, or a site change).
+ */
+export function readDealerInspireVehicle(html: string, url: string): Vehicle | null {
+	const data = assignedObject(html, 'inventory_localization');
+	const record = isRecord(data) && isRecord(data.vehicle) ? data.vehicle : null;
+	const vin = record ? str(record.vin).toUpperCase() : '';
+	if (!record || !vin) return null;
+	const year = num(record.year) ?? 0;
+	const make = str(record.make);
+	const model = str(record.model);
+	const trim = str(record.trim);
+	const type = str(record.type);
+	const price = num(record.our_price);
+	const mileage = html.match(/>\s*Mileage:\s*<\/[^>]+>[\s\S]{0,300}?>\s*([\d,]+)\s*</i)?.[1];
+	const body = str(record.body);
+	return {
+		id: vin,
+		vin,
+		stock: str(record.stock),
+		year,
+		make,
+		model,
+		trim,
+		title: [year || '', make, model, trim].filter(Boolean).join(' '),
+		condition: conditionFrom(type),
+		body: bodyFrom(body) || bodyFrom(str(record.bodytype)) || bodyFrom(`${model} ${trim}`),
+		price: price !== null && price >= 500 ? price : null,
+		miles: mileage ? Number(mileage.replace(/,/g, '')) : null,
+		color: str(record.ext_color_generic) || str(record.ext_color),
+		drivetrain: (`${trim} ${body} ${url}`.match(new RegExp(DRIVE.source, 'i'))?.[1] ?? '').toUpperCase(),
+		url
+	};
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

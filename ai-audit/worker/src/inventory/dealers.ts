@@ -33,9 +33,9 @@ export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 		location_id: 'eQCzlstkp9v6T7fTS2oP',
 		platform: 'dealerinspire',
 		origin: 'https://www.jayhodgefordofmorrilton.com',
-		list_path: '/llm/inventory/',
+		list_path: '/dealer-inspire-inventory/inventory_sitemap',
 		inventory_url: 'https://www.jayhodgefordofmorrilton.com/used-vehicles/',
-		crawl_trigger: 'feed'
+		crawl_trigger: 'browser'
 	},
 	{
 		slug: 'mccloskey',

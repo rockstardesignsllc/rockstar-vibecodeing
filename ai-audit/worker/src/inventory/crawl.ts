@@ -1,9 +1,9 @@
 /**
- * Reads one dealer's whole inventory from its own website. Pages are fetched one at a time with a plain bot name,
- * so a nightly run is a handful of requests per dealer.
+ * Reads one dealer's whole inventory from its own website. Pages are fetched one at a time with a plain bot name:
+ * a handful of list pages for most platforms, one page per vehicle for DealerInspire.
  */
 import { readFeed } from './feed';
-import { dealerCarSearchIds, readDealerCarSearch, readDealerInspire, readOverfuel, type PageRead } from './parse';
+import { dealerCarSearchIds, dealerInspireVehicleUrls, readDealerCarSearch, readDealerInspireVehicle, readOverfuel, type PageRead } from './parse';
 import type { BodyType, CrawlResult, InventoryDealer, Vehicle } from './types';
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; RockstarAI-InventoryBot/1.0; +https://rockstarinfo.com)';
@@ -11,6 +11,12 @@ const FETCH_TIMEOUT_MS = 30_000;
 /** A runaway page count (a site change) stops here instead of using up the request budget. */
 const MAX_PAGES = 30;
 const DCS_PAGE_SIZE = 100;
+/** DealerInspire sites ask crawlers for one request a second (robots.txt Crawl-delay: 1). */
+const DEALERINSPIRE_DELAY_MS = 1_000;
+/** A DealerInspire run fails, keeping yesterday's list, when more than this share of vehicle pages can't be read. */
+const DEALERINSPIRE_MAX_UNREADABLE = 0.2;
+/** A runaway sitemap (a site change) stops here instead of using up the request budget. */
+const DEALERINSPIRE_MAX_VEHICLES = 900;
 /** DealerCarSearch body filters and the body type each one means. Its "Wagon" holds the SUVs (Equinox, Durango, XT5). */
 const DCS_BODY_FILTERS: readonly [string, BodyType][] = [
 	['Sedan', 'Sedan'],
@@ -91,9 +97,29 @@ async function crawlDealerCarSearch(dealer: InventoryDealer, get: PageGet): Prom
 	return { ...result, pages: result.pages + DCS_BODY_FILTERS.length };
 }
 
+/**
+ * DealerInspire: the inventory sitemap lists every vehicle page, and each page carries that vehicle's record. Pages are
+ * read one a second, as the site's robots.txt asks, so a dealer with 370 vehicles takes about seven minutes.
+ */
 async function crawlDealerInspire(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
-	const read = (html: string) => readDealerInspire(html, dealer.origin);
-	return allPages(get, withQuery(dealer, { limit: 100, page: 1 }), page => withQuery(dealer, { limit: 100, page }), read);
+	const urls = dealerInspireVehicleUrls(await fetchPage(get, new URL(dealer.list_path, dealer.origin).toString())).slice(0, DEALERINSPIRE_MAX_VEHICLES);
+	if (!urls.length) throw new Error('the inventory sitemap lists no vehicle pages (the site may have changed)');
+	const byId = new Map<string, Vehicle>();
+	const unreadable: string[] = [];
+	for (const [i, url] of urls.entries()) {
+		if (i > 0) await new Promise(resolve => setTimeout(resolve, DEALERINSPIRE_DELAY_MS));
+		try {
+			const vehicle = readDealerInspireVehicle(await fetchPage(get, url), url);
+			if (vehicle) byId.set(vehicle.id, vehicle);
+			else unreadable.push(url);
+		} catch (error) {
+			unreadable.push(`${url} (${error instanceof Error ? error.message : String(error)})`);
+		}
+	}
+	if (unreadable.length > urls.length * DEALERINSPIRE_MAX_UNREADABLE) {
+		throw new Error(`${unreadable.length} of ${urls.length} vehicle pages could not be read, first: ${unreadable[0]}`);
+	}
+	return { vehicles: [...byId.values()], site_total: urls.length, pages: urls.length + 1 };
 }
 
 async function crawlOverfuel(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
@@ -150,13 +176,13 @@ export interface ProbeReport {
 	rows: ProbeRow[];
 }
 
-/** Reads one page with the dealer's own reader and counts its vehicles. */
+/** Reads one page with the dealer's own reader and counts its vehicles (for DealerInspire, the vehicle pages its sitemap lists). */
 function vehiclesOnPage(dealer: InventoryDealer, html: string): number {
 	switch (dealer.platform) {
 		case 'dealercarsearch':
 			return readDealerCarSearch(html, dealer.origin).vehicles.length;
 		case 'dealerinspire':
-			return readDealerInspire(html, dealer.origin).vehicles.length;
+			return dealerInspireVehicleUrls(html).length;
 		case 'overfuel':
 			return readOverfuel(html, dealer.origin).vehicles.length;
 		case 'csv':
