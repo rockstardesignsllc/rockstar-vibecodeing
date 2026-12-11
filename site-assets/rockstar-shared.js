@@ -9,7 +9,7 @@
 (function () {
 	'use strict';
 
-	var VERSION = '1.10.0';
+	var VERSION = '1.11.0';
 	var BASE = 'https://assets.rockstarinfo.com';
 
 	/* Every shared button. label: the button text. href: where it goes. newTab: open in a new window. */
@@ -35,7 +35,7 @@
 	var BLOG = { href: 'https://rockstarinfo.com/blog', label: 'Rockstar Blog', after: '/contact', part: 'footer', newTab: true };
 	var BLOG_NAV = { href: 'https://rockstarinfo.com/blog', label: 'Blog', after: '/contact', part: 'nav', newTab: true };
 	var LINKS = {
-		rockstarinfo: [BLOG, { href: 'https://rockstarinfo.com/blog', label: 'Blog', after: '/contact', part: 'nav' }],
+		rockstarinfo: [BLOG, { href: 'https://rockstarinfo.com/blog', label: 'Blog', after: '/contact', part: 'nav' }, { href: 'https://rockstarinfo.com/rockstar-texting', label: 'Rockstar Texting', after: '/solutions', part: 'footer' }],
 		aifordealers: [
 			{ href: 'https://aifordealers.com/automotive-call-coaching', label: 'RockstarAI Call Coach', after: '/rockstarai-reception' },
 			{ href: 'https://aifordealers.com/pricing', label: 'Pricing', after: '/choose-your-ai-demo', part: 'footer' },
@@ -143,6 +143,8 @@
 	*/
 	var INSERTS = [
 		{ site: 'rockstarinfo', block: 'rockstarinfo/solutions-call-coach', after: '#calculator', unflip: '#churches' },
+		{ site: 'rockstarinfo', block: 'rockstarinfo/solutions-texting', after: '#churches' },
+		{ site: 'rockstarinfo', block: 'rockstarinfo/home-texting', after: '#doors' },
 		{ site: 'aifordealers', block: 'aifordealers/ai-tools-call-coach', after: '#reception', up: 'section', next: 1 },
 		{ site: 'aiforpowersports', block: 'aiforpowersports/ai-tools-call-coach', after: '#reception', up: 'section', next: 1 }
 	];
