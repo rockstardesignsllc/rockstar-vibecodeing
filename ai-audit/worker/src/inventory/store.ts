@@ -38,11 +38,14 @@ const WATCH_REDISCOVER_MS = 30 * 24 * HOUR_MS;
 const WATCH_SAMPLE_VINS = 6;
 const WATCH_HISTORY_MS = 14 * 24 * HOUR_MS;
 const WATCH_MIN_HISTORY = 3;
-/** With no history yet: our count below this share of Auto.dev's is a problem. */
-const WATCH_FIRST_SHARE = 0.5;
-/** With history: today's ours/theirs ratio below this share of its usual (median) ratio is a problem. */
+/**
+ * Today's ours/theirs ratio below this share of the dealer's usual (median) ratio is a problem. Auto.dev's count for a
+ * dealer can run well above or below the site's own, so no alert goes out until WATCH_MIN_HISTORY days set the usual.
+ */
 const WATCH_SHARE_OF_USUAL = 0.7;
 const WATCH_MIN_THEIRS = 10;
+/** Names how listingCount counts. Changing it clears the check history, since old and new counts don't compare. */
+const WATCH_COUNT_MODE = 'default-filters';
 
 const centralHour = (time: number): number =>
 	Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' }).format(new Date(time)));
@@ -107,6 +110,13 @@ export class InventoryDesk extends DurableObject<Env> {
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_dealers (slug TEXT PRIMARY KEY, dealer_ids TEXT NOT NULL, found_at INTEGER NOT NULL, alerting INTEGER NOT NULL DEFAULT 0)');
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_checks (slug TEXT NOT NULL, at INTEGER NOT NULL, ours INTEGER NOT NULL, theirs INTEGER, note TEXT NOT NULL)');
 			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS watch_checks_slug ON watch_checks (slug, at)');
+			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+			const counting = ctx.storage.sql.exec<{ value: string }>(`SELECT value FROM watch_meta WHERE key = 'count_mode'`).toArray()[0]?.value;
+			if (counting !== WATCH_COUNT_MODE) {
+				ctx.storage.sql.exec('DELETE FROM watch_checks');
+				ctx.storage.sql.exec('UPDATE watch_dealers SET alerting = 0');
+				ctx.storage.sql.exec(`INSERT OR REPLACE INTO watch_meta (key, value) VALUES ('count_mode', ?)`, WATCH_COUNT_MODE);
+			}
 		});
 	}
 
@@ -189,8 +199,8 @@ export class InventoryDesk extends DurableObject<Env> {
 		if (theirs !== null && theirs >= WATCH_MIN_THEIRS) {
 			const ratio = ours / theirs;
 			const usual = history.length >= WATCH_MIN_HISTORY ? median(history.map(h => h.ours / h.theirs)) : null;
-			short = usual === null ? ratio < WATCH_FIRST_SHARE : ratio < usual * WATCH_SHARE_OF_USUAL;
-			note = usual === null ? `${ours} here vs ${theirs} on Auto.dev` : `${ours} here vs ${theirs} on Auto.dev (usually ${Math.round(usual * 100)}% of theirs)`;
+			short = usual !== null && ratio < usual * WATCH_SHARE_OF_USUAL;
+			note = usual === null ? `${ours} here vs ${theirs} on Auto.dev (learning the usual ratio)` : `${ours} here vs ${theirs} on Auto.dev (usually ${Math.round(usual * 100)}% of theirs)`;
 		}
 		this.ctx.storage.sql.exec('INSERT INTO watch_checks (slug, at, ours, theirs, note) VALUES (?, ?, ?, ?, ?)', dealer.slug, now, ours, theirs, note.slice(0, 500));
 		this.ctx.storage.sql.exec('DELETE FROM watch_checks WHERE slug = ? AND at < ?', dealer.slug, now - 4 * WATCH_HISTORY_MS);

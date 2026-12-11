@@ -1,5 +1,9 @@
 # Rockstar AI Audit changelog
 
+## v1.40.1: Auto.dev count check learns each dealer's usual ratio before alerting
+- The first check (12/11) read Wildcat as 437 here vs 3,054 on Auto.dev and alerted. Auto.dev's unfiltered count carries old copies of sold cars, so the count now uses Auto.dev's default filters (a price, a vehicle page and photos).
+- No alert goes out until 3 days of checks set the dealer's usual ratio; after that, a ratio below 70% of usual alerts as before. The earlier rule (alert below half of Auto.dev's count on day one) is gone. Changing how the count is taken clears the check history and any alert state once, on deploy.
+
 ## v1.40: Free VIN decode on leads, and a daily Auto.dev count check on dealer inventory
 - A lead (ADF or plain text) whose vehicle or trade has a VIN but a blank year, make, model or trim gets the blanks filled from NHTSA's free vPIC decoder before it posts to HighLevel, so opener texts, drips and the CRM update name the car. Only blank fields are filled, a failed or slow decode (4 second limit) leaves the lead as it was, and each fill adds a "vin decode:" line to the lead's extra details. Reading a kept email again does the same.
 - New optional secret `AUTODEV_API_KEY` (Auto.dev free plan). Once a day after 6 AM Central, InventoryDesk looks up each dealer's Auto.dev dealer id from a few of its own VINs (again every 30 days), asks Auto.dev how many vehicles that dealer lists, and compares it with our stored count. Our count below half of theirs, or below 70% of the usual ratio once 3 days of history exist, emails Mat once until the counts line up again. The inventory status page (v1.3) shows the latest check under each dealer's vehicle count. Internal only: nothing from Auto.dev reaches the AI agents or shoppers.

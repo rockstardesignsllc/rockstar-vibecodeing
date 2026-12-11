@@ -38,16 +38,12 @@ export async function dealerIdsForVins(key: string, vins: readonly string[]): Pr
 	return [...ids];
 }
 
-/** How many vehicles Auto.dev currently lists for these dealer ids, priced or not, with or without photos. */
+/**
+ * How many vehicles Auto.dev currently lists for these dealer ids, with its default filters (a price, a vehicle page
+ * and photos). Its unfiltered counts carry old syndicated copies of sold cars (Wildcat: 3,054 against 437 on the site).
+ */
 export async function listingCount(key: string, dealerIds: readonly string[]): Promise<number> {
-	const query = new URLSearchParams({
-		dealerId: dealerIds.join(','),
-		includes: 'total',
-		limit: '1',
-		includeUnpriced: 'true',
-		includeNoVdp: 'true',
-		includeNoPhotos: 'true'
-	});
+	const query = new URLSearchParams({ dealerId: dealerIds.join(','), includes: 'total', limit: '1' });
 	const page = await get<ListingsPage>(key, `/listings?${query}`);
 	if (typeof page?.total !== 'number') throw new Error('Auto.dev gave no total for the dealer listing count');
 	return page.total;
