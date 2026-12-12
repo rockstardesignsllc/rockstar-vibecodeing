@@ -9,6 +9,8 @@ import { coachingEmail, digestEmail, noteBody, usDate } from './render';
 import { rosterMatch } from './roster';
 import { totals } from './rubric';
 import { scoreCall, transcriptText } from './score';
+import * as phones from './phones';
+import { PHONE_LABELS, type Audio, type ExternalCall, type OAuthSource, type PhoneLink, type PhoneStatus } from './phones/types';
 import {
 	PRACTICE_LABELS,
 	isInboundDepartment,
@@ -30,6 +32,16 @@ const DIGEST_KEY = 'last_digest';
 const LAST_CHECK_KEY = 'last_check';
 const LISTED_KEY = 'listed';
 const ATTEMPTS_PREFIX = 'attempts:';
+const PHONE_KEY = 'phone';
+const CONNECT_KEY = 'connect';
+/** How long a "Connect" click has to come back from the phone system's sign-in. */
+const CONNECT_WINDOW_MS = 30 * 60 * 1000;
+/** How far back each check of a connected phone system looks. */
+const PHONE_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+/** Calls from a connected phone system are scored once their recording has had time to be saved. */
+const PHONE_SCORE_AFTER_MS = 5 * 60 * 1000;
+/** Calldrip webhook calls waiting to be scored are dropped after this long. */
+const PENDING_DAYS = 3;
 const POLL_EVERY_MS = 5 * 60 * 1000;
 /** Calls are scored once they are this old, so HighLevel has finished the transcript. */
 const SCORE_AFTER_MS = 10 * 60 * 1000;
@@ -48,6 +60,8 @@ const fail = (status: number, error: string): CoachResult<never> => ({ ok: false
 
 export interface DealerStatus {
 	config: PublicDealerConfig;
+	/** The connected phone system, when one is connected. */
+	phone: PhoneStatus | null;
 	/** How many calls HighLevel returned on the last automatic check, and when. */
 	last_check: { at: string; calls_seen: number; newest: string; error: string } | null;
 	scored: number;
@@ -76,6 +90,23 @@ const departmentMap = (value: Record<string, InboundDepartment> | undefined): Re
 	Object.fromEntries(Object.entries(value ?? {}).filter((entry): entry is [string, InboundDepartment] => isInboundDepartment(entry[1])));
 
 const outbound = (call: CallMessage): boolean => call.direction === 'outbound';
+
+/** A call from the dealership's own phone system in the shape HighLevel's calls have, so both are scored the same way. */
+const asMessage = (call: ExternalCall): CallMessage => ({
+	id: call.id,
+	direction: call.direction,
+	status: 'completed',
+	dateAdded: call.at,
+	from: call.from,
+	to: call.to,
+	meta: { call: { duration: call.duration } }
+});
+
+/** The customer's name as the phone system gave it. */
+const phoneCustomer = (call: ExternalCall): { first: string; last: string; assigned_to: string } => {
+	const [first, ...rest] = call.customer_name.split(' ');
+	return { first: first ?? '', last: rest.join(' '), assigned_to: '' };
+};
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -145,6 +176,7 @@ export class DealerCoach extends DurableObject<Env> {
 	private createTables(): void {
 		this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, local_date TEXT NOT NULL, status TEXT NOT NULL, record TEXT NOT NULL)');
 		this.ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS calls_by_date ON calls (local_date, status)');
+		this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS pending (id TEXT PRIMARY KEY, added INTEGER NOT NULL, call TEXT NOT NULL)');
 	}
 
 	private directory(): DurableObjectStub<CoachDirectory> {
@@ -233,6 +265,7 @@ export class DealerCoach extends DurableObject<Env> {
 			default_department: isInboundDepartment(input.default_department) ? input.default_department : (current?.default_department ?? 'sales'),
 			min_seconds: Math.max(0, Math.round(input.min_seconds ?? current?.min_seconds ?? DEFAULT_MIN_SECONDS)),
 			view_key: current?.view_key ?? crypto.randomUUID().replaceAll('-', ''),
+			hook_key: current?.hook_key ?? crypto.randomUUID().replaceAll('-', ''),
 			scoring_started_at: input.scoring_started_at ?? current?.scoring_started_at ?? new Date().toISOString()
 		};
 		try {
@@ -254,7 +287,7 @@ export class DealerCoach extends DurableObject<Env> {
 		const alarm = await this.ctx.storage.getAlarm();
 		return {
 			ok: true,
-			value: { config: this.publicConfig(config), last_check: (await this.ctx.storage.get<DealerStatus['last_check']>(LAST_CHECK_KEY)) ?? null, scored: count('scored'), skipped: count('skipped'), errors: count('error'), next_run: alarm ? new Date(alarm).toISOString() : null }
+			value: { config: this.publicConfig(config), phone: await this.phoneStatus(), last_check: (await this.ctx.storage.get<DealerStatus['last_check']>(LAST_CHECK_KEY)) ?? null, scored: count('scored'), skipped: count('skipped'), errors: count('error'), next_run: alarm ? new Date(alarm).toISOString() : null }
 		};
 	}
 
@@ -269,6 +302,108 @@ export class DealerCoach extends DurableObject<Env> {
 	async leadWatchAccess(): Promise<Pick<DealerConfig, 'token' | 'location_id'> | null> {
 		const config = await this.config();
 		return config ? { token: config.token, location_id: config.location_id } : null;
+	}
+
+	private phone(): Promise<PhoneLink | undefined> {
+		return this.ctx.storage.get<PhoneLink>(PHONE_KEY);
+	}
+
+	private async phoneStatus(): Promise<PhoneStatus | null> {
+		const link = await this.phone();
+		return link ? { source: link.source, connected_at: link.connected_at, error: link.error } : null;
+	}
+
+	/** Gives a dealership saved before v1.41 its Calldrip webhook key. */
+	private async withHookKey(config: DealerConfig): Promise<DealerConfig & { hook_key: string }> {
+		if (config.hook_key) return { ...config, hook_key: config.hook_key };
+		const hook_key = crypto.randomUUID().replaceAll('-', '');
+		await this.ctx.storage.put(CONFIG_KEY, { ...config, hook_key });
+		return { ...config, hook_key };
+	}
+
+	/** What the dealership's help page shows: its links, the connected phone system, and its Calldrip webhook key. */
+	async helpInfo(key: string): Promise<CoachResult<{ dealer: DealerLink; phone: PhoneStatus | null; hook_key: string }>> {
+		const config = await this.config();
+		if (!config || key !== config.view_key) return fail(404, 'not found');
+		const keyed = await this.withHookKey(config);
+		return { ok: true, value: { dealer: link(config), phone: await this.phoneStatus(), hook_key: keyed.hook_key } };
+	}
+
+	/** Starts a phone system sign-in from the help page. Returns the one-time value the sign-in carries back. */
+	async startConnect(key: string, source: OAuthSource): Promise<CoachResult<{ nonce: string }>> {
+		const config = await this.config();
+		if (!config || key !== config.view_key) return fail(404, 'not found');
+		const nonce = crypto.randomUUID().replaceAll('-', '');
+		await this.ctx.storage.put(CONNECT_KEY, { nonce, source, expires: Date.now() + CONNECT_WINDOW_MS });
+		return { ok: true, value: { nonce } };
+	}
+
+	/** Finishes the sign-in: trades the code for tokens and starts reading that phone system's calls. */
+	async finishConnect(source: OAuthSource, nonce: string, code: string): Promise<CoachResult<DealerLink>> {
+		const config = await this.config();
+		const pending = await this.ctx.storage.get<{ nonce: string; source: OAuthSource; expires: number }>(CONNECT_KEY);
+		if (!config || !pending || pending.nonce !== nonce || pending.source !== source || Date.now() > pending.expires) {
+			return fail(400, 'That sign-in link has expired. Open Help and phone connections and click Connect again.');
+		}
+		await this.ctx.storage.delete(CONNECT_KEY);
+		try {
+			const tokens = await phones.exchange(this.env, source, code);
+			const linked: PhoneLink = { source, ...tokens, connected_at: new Date().toISOString(), error: '' };
+			await phones.recentCalls(this.env, linked, Date.now() - 60 * 60 * 1000);
+			await this.ctx.storage.put(PHONE_KEY, linked);
+		} catch (error) {
+			return fail(502, `${PHONE_LABELS[source]} sign-in did not finish: ${errorText(error)}`);
+		}
+		if (config.enabled) await this.ctx.storage.setAlarm(Date.now() + 1000);
+		return { ok: true, value: link(config) };
+	}
+
+	async disconnect(key: string): Promise<CoachResult<DealerLink>> {
+		const config = await this.config();
+		if (!config || key !== config.view_key) return fail(404, 'not found');
+		await this.ctx.storage.delete(PHONE_KEY);
+		return { ok: true, value: link(config) };
+	}
+
+	/** Keeps a call Calldrip posted to this dealership's webhook, for the next check to score. */
+	async calldripHook(hookKey: string, call: ExternalCall): Promise<CoachResult<{ queued: boolean }>> {
+		const config = await this.config();
+		if (!config?.hook_key || hookKey !== config.hook_key) return fail(404, 'not found');
+		if (this.stored(call.id)) return { ok: true, value: { queued: false } };
+		this.ctx.storage.sql.exec('INSERT OR REPLACE INTO pending (id, added, call) VALUES (?, ?, ?)', call.id, Date.now(), JSON.stringify(call));
+		if (config.enabled) {
+			const alarm = await this.ctx.storage.getAlarm();
+			if (!alarm || alarm > Date.now() + PHONE_SCORE_AFTER_MS) await this.ctx.storage.setAlarm(Date.now() + 60 * 1000);
+		}
+		return { ok: true, value: { queued: true } };
+	}
+
+	/** The recording of a call from a connected phone system, for the dashboard's player. */
+	async externalAudio(key: string, id: string): Promise<CoachResult<Audio>> {
+		const config = await this.config();
+		const record = this.stored(id);
+		if (!config || key !== config.view_key || !record?.source || record.source === 'highlevel' || !record.audio) return fail(404, 'not found');
+		try {
+			return { ok: true, value: await phones.audio(this.env, await this.freshPhone(), record.source, record.audio) };
+		} catch (error) {
+			return fail(502, errorText(error));
+		}
+	}
+
+	/** The phone system connection with a working access token, renewed and saved when it is about to expire. */
+	private async freshPhone(): Promise<PhoneLink | undefined> {
+		const current = await this.phone();
+		if (!current || !phones.needsRenewal(current)) return current;
+		const tokens = await phones.renew(this.env, current);
+		const renewed: PhoneLink = { ...current, ...tokens };
+		await this.ctx.storage.put(PHONE_KEY, renewed);
+		return renewed;
+	}
+
+	/** Records the last error reading the phone system (empty clears it), so the setup and help pages show it. */
+	private async phoneError(message: string): Promise<void> {
+		const current = await this.phone();
+		if (current && current.error !== message) await this.ctx.storage.put(PHONE_KEY, { ...current, error: message.slice(0, 300) });
 	}
 
 	async day(key: string, date: string | null): Promise<CoachResult<{ date: string; today: string; records: CallRecord[]; staff: StaffMember[] }>> {
@@ -425,7 +560,13 @@ export class DealerCoach extends DurableObject<Env> {
 			const record = search.call ? await this.process(config, search.call, options.deliver !== false, true) : undefined;
 			return { looked_at: search.looked_at, newest: search.newest, oldest: search.oldest, processed: record ? [summary(record)] : [] };
 		}
-		const calls = await ghl.recentCalls(config);
+		let calls: CallMessage[] = [];
+		let highLevelError: unknown = null;
+		try {
+			calls = await ghl.recentCalls(config);
+		} catch (error) {
+			highLevelError = error;
+		}
 		const now = Date.now();
 		const due = calls.filter(call => {
 			const at = Date.parse(call.dateAdded);
@@ -444,7 +585,88 @@ export class DealerCoach extends DurableObject<Env> {
 			const record = await this.process(config, call, options.deliver !== false, false);
 			if (record) report.processed.push(summary(record));
 		}
+		await this.pollPhone(config, report, options.deliver !== false);
+		if (highLevelError) throw highLevelError;
 		return report;
+	}
+
+	/** True when a call from the connected phone system should be scored now. */
+	private phoneCallDue(config: DealerConfig, call: ExternalCall, now: number): boolean {
+		const at = Date.parse(call.at);
+		return (
+			(call.direction === 'inbound' || config.score_outbound) &&
+			call.duration >= config.min_seconds &&
+			at >= Date.parse(config.scoring_started_at) &&
+			now - at - call.duration * 1000 >= PHONE_SCORE_AFTER_MS &&
+			!this.stored(call.id)
+		);
+	}
+
+	/**
+	 * Scores calls from the dealership's own phone system: the connected RingCentral or GoTo account, and any calls
+	 * Calldrip posted to the webhook. Calldrip calls are scored whatever their direction, since the dealership chose to send them.
+	 */
+	private async pollPhone(config: DealerConfig, report: RunReport, deliver: boolean): Promise<void> {
+		const now = Date.now();
+		this.ctx.storage.sql.exec('DELETE FROM pending WHERE added < ?', now - PENDING_DAYS * DAY_MS);
+		const pending = this.ctx.storage.sql
+			.exec<{ call: string }>('SELECT call FROM pending ORDER BY added')
+			.toArray()
+			.map(row => JSON.parse(row.call) as ExternalCall);
+		let link: PhoneLink | undefined;
+		let listed: ExternalCall[] = [];
+		try {
+			link = await this.freshPhone();
+			if (link) {
+				listed = await phones.recentCalls(this.env, link, now - PHONE_LOOKBACK_MS);
+				await this.phoneError('');
+			}
+		} catch (error) {
+			await this.phoneError(errorText(error));
+			console.error(`call coach ${config.location_id} ${link?.source ?? 'phone'}: ${errorText(error)}`);
+		}
+		report.looked_at += listed.length + pending.length;
+		await this.finishDeliveries(config, [...listed, ...pending].map(asMessage));
+		const queued = pending.filter(call => {
+			const keep = call.duration >= config.min_seconds && Date.parse(call.at) >= Date.parse(config.scoring_started_at) && !this.stored(call.id);
+			if (!keep) this.ctx.storage.sql.exec('DELETE FROM pending WHERE id = ?', call.id);
+			return keep;
+		});
+		const due = [...queued, ...listed.filter(call => this.phoneCallDue(config, call, now)).reverse()];
+		for (const call of due.slice(0, Math.max(0, MAX_CALLS_PER_RUN - report.processed.length))) {
+			const ready = link && call.source !== 'calldrip' ? await phones.describe(link, call).catch(() => call) : call;
+			const record = await this.process(config, asMessage(ready), deliver, false, ready);
+			if (record) {
+				this.ctx.storage.sql.exec('DELETE FROM pending WHERE id = ?', call.id);
+				report.processed.push(summary(record));
+			}
+		}
+	}
+
+	/** A recording from the connected phone system, as text for the scorer. */
+	private async phoneTranscript(call: ExternalCall): Promise<string> {
+		const audio = await phones.audio(this.env, call.source === 'calldrip' ? undefined : await this.freshPhone(), call.source, call.audio);
+		return phones.unlabeledTranscript(await phones.transcribe(this.env.AI, audio));
+	}
+
+	/**
+	 * Who took a call from the dealership's own phone system: the HighLevel user with the email or name the phone
+	 * system gave (else the name heard on the call), else that name as it is on the staff list.
+	 */
+	private async phoneStaff(config: DealerConfig, call: ExternalCall, nameHeard: string): Promise<ghl.Person | undefined> {
+		const named = call.staff_name || nameHeard;
+		try {
+			const people = await ghl.users(config);
+			const person = (call.staff_email ? people.find(p => p.email.toLowerCase() === call.staff_email) : undefined) ?? ghl.userNamed(people, named);
+			if (person) return person;
+		} catch {
+			// The staff list and the phone system's own names are used instead.
+		}
+		const listed = rosterMatch(config.staff ?? [], { ...(call.staff_email ? { email: call.staff_email } : {}), name: named });
+		const full = listed?.name || named;
+		if (!full) return undefined;
+		const [first, ...rest] = full.split(' ');
+		return { id: '', first: first ?? '', last: rest.join(' '), email: listed?.email || call.staff_email, phone: '' };
 	}
 
 	private blank(config: DealerConfig, call: CallMessage, department: Department): CallRecord {
@@ -586,16 +808,27 @@ export class DealerCoach extends DurableObject<Env> {
 	}
 
 	/** Scores one call and delivers the results. Returns nothing when the transcript is not ready yet. */
-	private async process(config: DealerConfig, call: CallMessage, deliver: boolean, forced: boolean): Promise<CallRecord | undefined> {
-		const practice = !outbound(call) && Boolean(call.to) && practiceLines(this.env.COACH_PRACTICE_LINES).includes(call.to ?? '');
+	private async process(config: DealerConfig, call: CallMessage, deliver: boolean, forced: boolean, external?: ExternalCall): Promise<CallRecord | undefined> {
+		const practice = !external && !outbound(call) && Boolean(call.to) && practiceLines(this.env.COACH_PRACTICE_LINES).includes(call.to ?? '');
 		const known: Department | undefined = outbound(call) ? 'outbound' : ((call.to ? config.numbers[call.to] : undefined) ?? (call.userId ? config.users[call.userId] : undefined));
 		const record = this.blank(config, call, known ?? config.default_department);
 		const earlier = this.stored(call.id);
 		record.delivery = earlier?.delivery ?? {};
 		if (earlier?.practice_code) record.practice_code = earlier.practice_code;
+		if (external) {
+			record.source = external.source;
+			record.audio = external.audio;
+		}
 		const attemptsKey = ATTEMPTS_PREFIX + call.id;
 		try {
-			const transcript = transcriptText(await ghl.transcription(config, call.id), practice ? { ours: 'Rex', caller: 'Rep' } : undefined);
+			const transcript = external
+				? await this.phoneTranscript(external)
+				: transcriptText(await ghl.transcription(config, call.id), practice ? { ours: 'Rex', caller: 'Rep' } : undefined);
+			if (!transcript && external) {
+				record.skip_reason = `No speech found in the ${PHONE_LABELS[external.source]} recording`;
+				this.store(record);
+				return record;
+			}
 			if (!transcript) {
 				if (!forced && Date.now() - Date.parse(call.dateAdded) < GIVE_UP_ON_TRANSCRIPT_MS) return undefined;
 				record.skip_reason = 'HighLevel has no transcript for this call';
@@ -621,8 +854,8 @@ export class DealerCoach extends DurableObject<Env> {
 			if (practice) {
 				await this.practiceRecord(config, call, record, analysis, transcript);
 			} else {
-				const customer = call.contactId ? await ghl.contact(config, call.contactId).catch(() => undefined) : undefined;
-				const staff = await this.staff(config, call, analysis.staff_name_heard, customer?.assigned_to ?? '');
+				const customer = external ? phoneCustomer(external) : call.contactId ? await ghl.contact(config, call.contactId).catch(() => undefined) : undefined;
+				const staff = external ? await this.phoneStaff(config, external, analysis.staff_name_heard) : await this.staff(config, call, analysis.staff_name_heard, customer?.assigned_to ?? '');
 				const heard = analysis.customer_name_heard.split(' ');
 				record.user_id = staff?.id ?? '';
 				const named = [staff?.first, staff?.last].filter(Boolean).join(' ') || analysis.staff_name_heard;

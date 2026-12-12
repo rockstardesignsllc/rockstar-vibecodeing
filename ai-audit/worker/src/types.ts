@@ -56,6 +56,16 @@ export interface Env {
 	ADF_AWS_RELAY_URL?: string;
 	/** Auto.dev API key (free plan) for the daily inventory count check in inventory/autodev.ts. Unset = no check. */
 	AUTODEV_API_KEY?: string;
+	/** Workers AI, which transcribes recordings from phone systems other than HighLevel (Whisper). */
+	AI: Ai;
+	/** RingCentral OAuth app (developers.ringcentral.com). Unset = the RingCentral connection is not offered. */
+	RINGCENTRAL_CLIENT_ID?: string;
+	RINGCENTRAL_CLIENT_SECRET?: string;
+	/** RingCentral API server. Defaults to production; https://platform.devtest.ringcentral.com for the sandbox. */
+	RINGCENTRAL_SERVER?: string;
+	/** GoTo Connect OAuth client (developer.goto.com). Unset = the GoTo connection is not offered. */
+	GOTO_CLIENT_ID?: string;
+	GOTO_CLIENT_SECRET?: string;
 	/** Signing secret of the Stripe webhook that posts to /billing/stripe. The route refuses every post while it is unset. */
 	STRIPE_WEBHOOK_SECRET?: string;
 }
