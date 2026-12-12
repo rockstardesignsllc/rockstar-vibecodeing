@@ -1,5 +1,6 @@
 import { codeText } from './practice';
 import { GRADE_COLORS, GRADE_LABELS, grade, leftOut, rubricFor } from './rubric';
+import { PHONE_LABELS, type OAuthSource, type PhoneStatus } from './phones/types';
 import { DEPARTMENT_LABELS, MOOD_LABELS, PRACTICE_LABELS, STAFF_DEPARTMENT_LABELS, TOPIC_LABELS, type CallRecord, type DealerConfig, type Grade, type PracticeCode, type StaffMember, type Topic } from './types';
 
 type Dealer = Pick<DealerConfig, 'location_id' | 'name' | 'view_key'>;
@@ -19,6 +20,10 @@ const keyed = (dealer: Dealer, extra = ''): string => `?key=${encodeURIComponent
 export const callUrl = (base: string, dealer: Dealer, id: string): string => `${dealerPath(base, dealer)}/call/${id}${keyed(dealer)}`;
 export const recordingUrl = (base: string, dealer: Dealer, id: string): string => `${dealerPath(base, dealer)}/rec/${id}${keyed(dealer)}`;
 export const dashboardUrl = (base: string, dealer: Dealer, date?: string): string => `${dealerPath(base, dealer)}${keyed(dealer, date ? `&date=${date}` : '')}`;
+export const helpUrl = (base: string, dealer: Dealer, extra = ''): string => `${dealerPath(base, dealer)}/help${keyed(dealer, extra)}`;
+export const connectUrl = (base: string, dealer: Dealer, source: OAuthSource): string =>
+	`${base}/coach/connect/${source}/start?loc=${encodeURIComponent(dealer.location_id)}&key=${encodeURIComponent(dealer.view_key)}`;
+export const calldripHookUrl = (base: string, dealer: Dealer, hookKey: string): string => `${base}/coach/hook/calldrip/${dealer.location_id}/${hookKey}`;
 /** The live lead source widget, which shares the dashboard's view key. */
 export const leadWidgetUrl = (base: string, dealer: Dealer): string => `${base}/leads/${dealer.location_id}${keyed(dealer)}`;
 
@@ -333,7 +338,7 @@ export function staffPage(days: number, today: string, records: CallRecord[], ba
 	const real = realCalls(records);
 	const practice = practiceCalls(records);
 	const set = real.filter(r => r.appointment_set).length;
-	const heading = `<p style="margin:0;font-size:13px;color:${MUTED}">${esc(dealer.name)}</p><h1 style="margin:4px 0 0;font-size:22px">Call coaching by staff member</h1><p style="margin:6px 0 0;color:${MUTED};font-size:14px">Last ${days} days: ${real.length} scored call${real.length === 1 ? '' : 's'}, ${set} appointment${set === 1 ? '' : 's'} set. Click a name to see their calls. ${viewLink(dashboardUrl(base, dealer, today), 'See one day at a time')}</p>`;
+	const heading = `<p style="margin:0;font-size:13px;color:${MUTED}">${esc(dealer.name)}</p><h1 style="margin:4px 0 0;font-size:22px">Call coaching by staff member</h1><p style="margin:6px 0 0;color:${MUTED};font-size:14px">Last ${days} days: ${real.length} scored call${real.length === 1 ? '' : 's'}, ${set} appointment${set === 1 ? '' : 's'} set. Click a name to see their calls. ${viewLink(dashboardUrl(base, dealer, today), 'See one day at a time')} &nbsp;|&nbsp; ${viewLink(helpUrl(base, dealer), 'Help and phone connections')}</p>`;
 	const none = (what: string): string => `<p style="margin:18px 0 0;color:${MUTED}">No ${what} in the last ${days} days.</p>`;
 	return shell(
 		`Call coaching: ${dealer.name}`,
@@ -345,5 +350,88 @@ export function dashboardPage(date: string, today: string, all: CallRecord[], ba
 	const records = realCalls(all);
 	const practice = practiceCalls(all);
 	const picker = `<form method="get" action="${esc(dealerPath(base, dealer))}" style="margin:16px 0 0"><input type="hidden" name="key" value="${esc(dealer.view_key)}"><label style="font-size:14px;color:${MUTED}">Day <input type="date" name="date" value="${esc(date)}" max="${esc(today)}" onchange="this.form.submit()" style="font:inherit;padding:6px 8px;border:1px solid ${LINE};border-radius:8px"></label> <noscript><button type="submit">Show</button></noscript></form>`;
-	return shell(`Call coaching: ${dealer.name}`, `${dayHeading(dealer, date, records)}${picker}<p style="margin:12px 0 0;font-size:14px">${viewLink(dashboardUrl(base, dealer), 'See the last 30 days by staff member')}</p>${attentionBlock(records, base, dealer)}${summaryBlock(records, base, dealer, staff)}${practice.length ? `${practiceHeading(practice.length, usDate(date))}${summaryBlock(practice, base, dealer, staff)}` : ''}`);
+	return shell(`Call coaching: ${dealer.name}`, `${dayHeading(dealer, date, records)}${picker}<p style="margin:12px 0 0;font-size:14px">${viewLink(dashboardUrl(base, dealer), 'See the last 30 days by staff member')} &nbsp;|&nbsp; ${viewLink(helpUrl(base, dealer), 'Help and phone connections')}</p>${attentionBlock(records, base, dealer)}${summaryBlock(records, base, dealer, staff)}${practice.length ? `${practiceHeading(practice.length, usDate(date))}${summaryBlock(practice, base, dealer, staff)}` : ''}`);
+}
+
+/** What the help page needs to know about the dealership's phone connections. */
+export interface HelpView {
+	phone: PhoneStatus | null;
+	hook_key: string;
+	/** Phone systems Rockstar has set up a sign-in app for. The others show "ask Rockstar". */
+	offered: Record<OAuthSource, boolean>;
+	/** A message to show at the top: a finished connection, or why one did not finish. */
+	notice: { ok: boolean; text: string } | null;
+}
+
+const steps = (items: string[]): string => `<ol style="margin:8px 0 0;padding-left:22px">${items.map(item => `<li style="margin:0 0 8px">${item}</li>`).join('')}</ol>`;
+
+const helpCard = (id: string, title: string, inner: string): string =>
+	`<div id="${id}" style="margin:22px 0 0;padding:6px 18px 14px;border:1px solid ${LINE};border-radius:12px"><h2 style="margin:12px 0 4px;font-size:18px">${esc(title)}</h2>${inner}</div>`;
+
+const sameTab = (href: string, label: string): string =>
+	`<a href="${esc(href)}" style="display:inline-block;padding:11px 20px;border-radius:8px;background:${INK};color:#ffffff;font-weight:700;text-decoration:none;font-size:15px">${esc(label)}</a>`;
+
+function connectBlock(base: string, dealer: Dealer, view: HelpView, source: OAuthSource): string {
+	const label = PHONE_LABELS[source];
+	if (view.phone?.source === source) return `<p style="margin:12px 0 0">${pill('Connected', GRADE_COLORS.green)} &nbsp;<span style="color:${MUTED};font-size:14px">since ${esc(new Date(view.phone.connected_at).toLocaleDateString('en-US'))}</span></p>`;
+	if (!view.offered[source]) return `<p style="margin:12px 0 0;color:${MUTED}">${esc(label)} connections are being set up. Ask your Rockstar rep to turn this on for your dealership.</p>`;
+	const replaces = view.phone ? ` <span style="color:${MUTED};font-size:13px">(this replaces your ${esc(PHONE_LABELS[view.phone.source])} connection)</span>` : '';
+	return `<p style="margin:14px 0 0">${sameTab(connectUrl(base, dealer, source), `Connect ${label}`)}${replaces}</p>`;
+}
+
+/** The dealership's help page: how to bring calls from its own phone system into Call Coach. */
+export function helpPage(base: string, dealer: Dealer, view: HelpView): string {
+	const hook = calldripHookUrl(base, dealer, view.hook_key);
+	const notice = view.notice
+		? `<div style="margin:18px 0 0;padding:12px 16px;border-radius:10px;background:${view.notice.ok ? '#e9f7ef' : '#fdecec'};border-left:5px solid ${view.notice.ok ? GRADE_COLORS.green : GRADE_COLORS.red}">${esc(view.notice.text)}</div>`
+		: '';
+	const status = view.phone
+		? `<div style="margin:18px 0 0;padding:12px 16px;border:1px solid ${LINE};border-radius:10px"><strong>Connected phone system: ${esc(PHONE_LABELS[view.phone.source])}</strong>${view.phone.error ? `<div style="margin-top:6px;color:${GRADE_COLORS.red};font-size:14px">Last check hit a problem: ${esc(view.phone.error)}. If it keeps happening, click Connect again and sign in.</div>` : `<div style="margin-top:6px;color:${MUTED};font-size:14px">New recorded calls are scored about 10 minutes after they end.</div>`}<form method="post" action="${esc(`${dealerPath(base, dealer)}/disconnect${keyed(dealer)}`)}" style="margin:10px 0 0"><button type="submit" style="font:inherit;font-size:14px;padding:7px 14px;border:1px solid ${LINE};border-radius:8px;background:#ffffff;cursor:pointer">Disconnect ${esc(PHONE_LABELS[view.phone.source])}</button></form></div>`
+		: '';
+	const intro = `<p style="margin:0;font-size:13px;color:${MUTED}">${esc(dealer.name)}</p><h1 style="margin:4px 0 0;font-size:22px">Help and phone connections</h1><p style="margin:8px 0 0">Call Coach scores every call on your Rockstar phone numbers automatically. If your team also answers calls on another phone system, connect it below and those calls get scored and coached the same way. <a href="#ringcentral" style="color:${INK}">RingCentral</a> &nbsp;|&nbsp; <a href="#goto" style="color:${INK}">GoTo Connect</a> &nbsp;|&nbsp; <a href="#callrevu" style="color:${INK}">CallRevu / Calldrip</a> &nbsp;|&nbsp; <a href="#other" style="color:${INK}">Other phone systems</a></p>`;
+	const ringcentral = helpCard(
+		'ringcentral',
+		'Connect RingCentral',
+		`<p style="margin:0;color:${MUTED};font-size:14px">About 2 minutes. Needs a RingCentral Super Admin.</p>${steps([
+			'Make sure call recording is on. In the RingCentral Admin Portal, turn on Automatic Call Recording for the users, departments and call queues you want coached. Calls without a recording cannot be scored.',
+			'Have your RingCentral Super Admin open this page and click <strong>Connect RingCentral</strong>.',
+			'Sign in to RingCentral and click <strong>Authorize</strong>. You come back to this page and it says Connected.',
+			'That is it. Recorded calls from then on show up on your dashboard about 10 minutes after they end. Calls shorter than a minute are skipped.'
+		])}${connectBlock(base, dealer, view, 'ringcentral')}`
+	);
+	const gotoCard = helpCard(
+		'goto',
+		'Connect GoTo Connect',
+		`<p style="margin:0;color:${MUTED};font-size:14px">About 2 minutes. Needs a GoTo Connect Super Admin (or a user with the View Reports permission).</p>${steps([
+			'Make sure call recording is on in GoTo Admin (Call Recording) for the lines and call queues you want coached. Calls without a recording cannot be scored.',
+			'Have your GoTo admin open this page and click <strong>Connect GoTo Connect</strong>.',
+			'Sign in to GoTo and click <strong>Allow</strong>. You come back to this page and it says Connected.',
+			'Recorded calls from then on show up on your dashboard about 10 minutes after they end. Calls shorter than a minute are skipped.'
+		])}${connectBlock(base, dealer, view, 'goto')}`
+	);
+	const copy = `<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hook').value).then(()=>{this.textContent='Copied'})" style="font:inherit;font-size:14px;padding:8px 14px;border:none;border-radius:8px;background:${INK};color:#ffffff;cursor:pointer">Copy</button>`;
+	const callrevu = helpCard(
+		'callrevu',
+		'Connect to CallRevu / Calldrip',
+		`<p style="margin:0;color:${MUTED};font-size:14px">About 5 minutes. Needs a Calldrip account admin. Calldrip is part of CallRevu.</p><p style="margin:12px 0 4px;font-weight:700">Your dealership's Call Coach webhook address</p><div style="display:flex;gap:8px"><input id="hook" readonly value="${esc(hook)}" onclick="this.select()" style="flex:1;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border:1px solid ${LINE};border-radius:8px">${copy}</div><p style="margin:6px 0 0;color:${MUTED};font-size:13px">Keep this address private. Anyone who has it can send calls to your dashboard.</p><p style="margin:16px 0 0;font-weight:700">If you use Calldrip</p>${steps([
+			'Sign in to Calldrip as an account admin and open <strong>Integrations</strong>, then <strong>Webhook</strong> (or go to <a href="https://app.calldrip.com/integrations/21" target="_blank" rel="noopener" style="color:${INK}">app.calldrip.com/integrations/21</a>).',
+			'In <strong>Endpoint</strong>, paste the webhook address above.',
+			'Set <strong>Data Format</strong> to <strong>JSON</strong>.',
+			'In <strong>Add to</strong>, pick every Inbound and Outbound flow you want coached.',
+			'Leave OAuth and custom headers empty, then save.',
+			'Make sure call recording is on for those flows. After the next recorded call ends, it shows up on your dashboard within about 10 minutes. Calls shorter than a minute are skipped.'
+		])}<p style="margin:16px 0 0;font-weight:700">If you use the CallRevu phone system without Calldrip</p><p style="margin:6px 0 0">CallRevu does not offer a self-serve way to send your calls to another coaching tool. You have two options:</p>${steps([
+			'Ask your CallRevu rep whether your account includes Calldrip and its webhook. If it does, follow the Calldrip steps above.',
+			'Or ask your Rockstar rep for Call Coach tracking numbers. They ring through to your current CallRevu lines and every call on them is recorded and scored. Put them on your website, Google Business Profile and ads.'
+		])}`
+	);
+	const other = helpCard(
+		'other',
+		'Other phone systems',
+		`<p style="margin:0">Using Mitel, Podium, Vonage, 8x8, Dialpad, Zoom Phone or something else? Ask your Rockstar rep for Call Coach tracking numbers. They ring through to your current lines, so nothing about your phones changes, and every call on them is recorded and scored.</p>`
+	);
+	return shell(
+		`Help and phone connections: ${dealer.name}`,
+		`${intro}${notice}${status}${ringcentral}${gotoCard}${callrevu}${other}<p style="margin:24px 0 0"><a href="${esc(dashboardUrl(base, dealer))}" style="color:${INK}">Back to the dashboard</a></p>`
+	);
 }

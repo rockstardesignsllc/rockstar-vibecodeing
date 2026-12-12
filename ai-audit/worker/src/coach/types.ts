@@ -1,3 +1,5 @@
+import type { PhoneSource } from './phones/types';
+
 /** The departments an inbound call can belong to. */
 export const INBOUND_DEPARTMENTS = ['sales', 'bdc', 'service'] as const;
 export type InboundDepartment = (typeof INBOUND_DEPARTMENTS)[number];
@@ -82,9 +84,11 @@ export interface DealerConfig {
 	view_key: string;
 	/** Only calls after this moment are scored. */
 	scoring_started_at: string;
+	/** Secret in the Calldrip webhook address. Absent until the help page or a save creates it. */
+	hook_key?: string;
 }
 
-export type DealerConfigInput = Partial<Omit<DealerConfig, 'location_id' | 'view_key'>>;
+export type DealerConfigInput = Partial<Omit<DealerConfig, 'location_id' | 'view_key' | 'hook_key'>>;
 
 export type PublicDealerConfig = Omit<DealerConfig, 'token'> & { has_token: boolean };
 
@@ -264,6 +268,10 @@ export interface CallRecord {
 	practice?: PracticeInfo;
 	/** On a scored call, the code a staff member gives Rex to practice it. Absent on calls scored before v1.20. */
 	practice_code?: PracticeCode;
+	/** The phone system the call came from. Absent on HighLevel calls. */
+	source?: PhoneSource;
+	/** Where that phone system keeps the recording (see ExternalCall.audio). */
+	audio?: string;
 }
 
 export type Grade = 'green' | 'yellow' | 'red';

@@ -1,4 +1,4 @@
-<!-- Rockstar Call Coach setup v1.13 | Updated 2026-12-03 18:55 UTC -->
+<!-- Rockstar Call Coach setup v1.14 | Updated 2026-12-12 23:30 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -173,7 +173,7 @@
 		$('outbound').checked = c.score_outbound === true;
 		$('enabled').checked = c.enabled;
 		DEPTS.forEach(function (d) { $('s-' + d).value = (c.scripts || {})[d] || ''; });
-		say('ok', c.name + ': ' + status.scored + ' calls scored, ' + status.skipped + ' skipped, ' + status.errors + ' errors.' + (c.has_token ? '' : ' No token saved.') + (status.last_check ? ' Last automatic check saw ' + status.last_check.calls_seen + ' calls in HighLevel (newest ' + (status.last_check.newest || 'n/a') + ')' + (status.last_check.error ? ' and hit an error: ' + status.last_check.error : '.') : ''), dashboard(c));
+		say('ok', c.name + ': ' + status.scored + ' calls scored, ' + status.skipped + ' skipped, ' + status.errors + ' errors.' + (c.has_token ? '' : ' No token saved.') + (status.last_check ? ' Last automatic check saw ' + status.last_check.calls_seen + ' calls in HighLevel (newest ' + (status.last_check.newest || 'n/a') + ')' + (status.last_check.error ? ' and hit an error: ' + status.last_check.error : '.') : '') + (status.phone ? ' Phone system: ' + status.phone.source + (status.phone.error ? ', last check hit an error: ' + status.phone.error : ', connected') + '.' : ''), dashboard(c));
 	}
 	function cell(row, text) { var td = document.createElement('td'); if (text !== undefined) td.textContent = text; row.appendChild(td); return td; }
 	function small(label, cls, onclick) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = onclick; return b; }

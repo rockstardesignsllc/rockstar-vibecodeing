@@ -200,6 +200,40 @@ HighLevel calls + transcripts  ──►  Worker /coach (one DealerCoach Durable
 Only calls that come in after setup are scored automatically. Emails go out through the sub-account's own HighLevel
 email, so each staff member and the first manager get a contact record there.
 
+### Dealers on another phone system (RingCentral, GoTo Connect, CallRevu/Calldrip)
+
+A dealership still needs a HighLevel sub-account set up as above (a "Call Coach only" sub-account is enough): emails,
+the dashboard and the staff list run from it. Its own phone system then feeds calls in as well. The dashboard links to
+**Help and phone connections** (`/coach/d/<location>/help?key=`), where the dealership's phone admin connects:
+
+- **RingCentral** (free API): the Super Admin clicks Connect RingCentral and authorizes. The Worker reads the company
+  call log for recorded calls every 5 minutes and downloads each recording.
+- **GoTo Connect** (free API): a Super Admin (or a user with View Reports) clicks Connect GoTo Connect and allows. The
+  Worker reads the Call Events Report for calls with a recording.
+- **Calldrip** (CallRevu): the page shows a private webhook address; the dealer pastes it into Calldrip (Integrations,
+  Webhook, Data Format JSON, add to their flows). Calldrip posts each "After the Call" event with its recording URL.
+  Calldrip calls are scored whatever their direction. The CallRevu phone system without Calldrip has no self-serve
+  feed, so the page points those dealers to Call Coach tracking numbers.
+
+These phone systems hand over audio, not transcripts, so recordings are transcribed with Workers AI Whisper
+(`@cf/openai/whisper-large-v3-turbo`, about $0.0005 per audio minute, binding `AI`). The transcript has no speaker
+labels; the scorer tells staff from customer by what they say. Calls from these systems have no HighLevel contact, so
+they get the coaching email and dashboard entry but no contact note.
+
+One-time setup for the sign-in apps (only Mat can do these; until the secrets exist the help page says "ask your
+Rockstar rep" for that system):
+
+1. RingCentral: at developers.ringcentral.com create a REST API app, auth "3-legged OAuth flow authorization code",
+   app type "Server-side web app", multi-account ("Other RingCentral customers"), permissions **Read Call Log** and
+   **Read Call Recording**, redirect URI `https://callcoach.rockstarai.app/coach/connect/ringcentral/callback`. Graduate
+   it to production (free). Add Worker secrets `RINGCENTRAL_CLIENT_ID` and `RINGCENTRAL_CLIENT_SECRET`. Optional:
+   `RINGCENTRAL_SERVER=https://platform.devtest.ringcentral.com` to test against the sandbox first.
+2. GoTo Connect: at developer.goto.com create an OAuth client with redirect URI
+   `https://callcoach.rockstarai.app/coach/connect/goto/callback` and the scopes for call reports (`cr.v1.read`) and
+   recordings. Add Worker secrets `GOTO_CLIENT_ID` and `GOTO_CLIENT_SECRET`.
+
+The setup page's status line shows the connected phone system and its last error.
+
 ### New-lead safety net (`/leadwatch`)
 
 HighLevel sometimes drops a tag trigger, so a new lead can get no first text from the AI agent (Wildcat, Jerry Rice,

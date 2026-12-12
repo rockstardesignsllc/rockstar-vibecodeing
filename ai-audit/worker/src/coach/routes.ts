@@ -8,6 +8,11 @@
  *   GET  /coach/d/<location>?key=&date=        the manager dashboard for one day
  *   GET  /coach/d/<location>/call/<id>?key=    one call's full summary
  *   GET  /coach/d/<location>/rec/<id>?key=     that call's recording (a practice call's comes from the practice line's sub-account)
+ *   GET  /coach/d/<location>/help?key=         help and phone connections (RingCentral, GoTo Connect, CallRevu/Calldrip)
+ *   POST /coach/d/<location>/disconnect?key=   disconnects the dealership's phone system
+ *   GET  /coach/connect/<source>/start?loc=&key=   sends the dealership's phone admin to sign in (ringcentral, goto)
+ *   GET  /coach/connect/<source>/callback      where the phone system sends them back
+ *   POST /coach/hook/calldrip/<location>/<hook key>   Calldrip's "After the Call" webhook
  *   /coach/setup/onboard, /coach/admin/onboard and /coach/logo  new client onboarding, see onboard/routes.ts
  *   POST /coach/practice/lookup                Rex looks up a practice code mid-call   (Authorization: Bearer COACH_PRACTICE_KEY)
  * Each dealership lives in its own DealerCoach Durable Object, named by its HighLevel location id.
@@ -19,7 +24,9 @@ import type { Env } from '../types';
 import type { CoachResult, DealerCoach, DealerStatus } from './dealer';
 import { DIRECTORY_NAME } from './directory';
 import { recording } from './ghl';
-import { callPage, dashboardPage, dashboardUrl, leadWidgetUrl, staffPage } from './render';
+import { callPage, dashboardPage, dashboardUrl, helpPage, helpUrl, leadWidgetUrl, staffPage } from './render';
+import * as phones from './phones';
+import { PHONE_LABELS, isOAuthSource, type OAuthSource } from './phones/types';
 import { PRACTICE_CODE_DAYS, practiceLines } from './practice';
 import { pdfToText } from './score';
 import { handleOnboardApi, logoResponse, reviewPage } from '../onboard/routes';
@@ -29,6 +36,9 @@ const LOCATION_ID = /^[A-Za-z0-9]{10,40}$/;
 const MESSAGE_ID = /^[A-Za-z0-9]{10,40}$/;
 const MAX_CONFIG_BYTES = 400_000;
 const MAX_PDF_BYTES = 8_000_000;
+const MAX_HOOK_BYTES = 200_000;
+const HOOK_KEY = /^[a-f0-9]{32}$/;
+const NONCE = /^[a-f0-9]{32}$/;
 
 const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -190,14 +200,37 @@ async function handleAdmin(request: Request, env: Env, parts: string[]): Promise
 	return json(405, { error: 'method not allowed' });
 }
 
+const offered = (env: Env): Record<OAuthSource, boolean> => ({ ringcentral: phones.configured(env, 'ringcentral'), goto: phones.configured(env, 'goto') });
+
+async function handleHelp(env: Env, stub: DurableObjectStub<DealerCoach>, key: string, url: URL): Promise<Response> {
+	const info = await stub.helpInfo(key);
+	if (!info.ok) return notFound();
+	const connected = url.searchParams.get('connected');
+	const problem = url.searchParams.get('error');
+	const notice = isOAuthSource(connected)
+		? { ok: true, text: `${PHONE_LABELS[connected]} is connected. Recorded calls from now on will be scored.` }
+		: problem
+			? { ok: false, text: problem.slice(0, 300) }
+			: url.searchParams.get('disconnected')
+				? { ok: true, text: 'Your phone system is disconnected. Its calls are no longer scored.' }
+				: null;
+	return html(200, helpPage(env.COACH_BASE_URL, info.value.dealer, { phone: info.value.phone, hook_key: info.value.hook_key, offered: offered(env), notice }));
+}
+
 async function handleDealerView(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
 	const locationId = parts[0] ?? '';
 	const key = url.searchParams.get('key') ?? '';
-	if (request.method !== 'GET' || !LOCATION_ID.test(locationId) || !key) return notFound();
+	if (!LOCATION_ID.test(locationId) || !key) return notFound();
 	const stub = dealer(env, locationId);
+	const base = env.COACH_BASE_URL;
+	if (parts.length === 2 && parts[1] === 'disconnect' && request.method === 'POST') {
+		const done = await stub.disconnect(key);
+		return done.ok ? Response.redirect(helpUrl(base, done.value, '&disconnected=1'), 303) : notFound();
+	}
+	if (request.method !== 'GET') return notFound();
+	if (parts.length === 2 && parts[1] === 'help') return handleHelp(env, stub, key, url);
 	const access = await stub.access(key);
 	if (!access) return notFound();
-	const base = env.COACH_BASE_URL;
 	if (parts.length === 1) {
 		const date = url.searchParams.get('date');
 		if (!date) {
@@ -212,6 +245,11 @@ async function handleDealerView(request: Request, env: Env, parts: string[], url
 	const call = await stub.call(key, id);
 	if (!call.ok) return notFound();
 	if (parts[1] === 'call') return html(200, callPage(call.value, base, access, env.COACH_APP_URL, practiceLines(env.COACH_PRACTICE_LINES)[0] ?? ''));
+	if (parts[1] === 'rec' && call.value.source && call.value.source !== 'highlevel') {
+		const audio = await stub.externalAudio(key, id);
+		if (!audio.ok) return json(audio.status, { error: audio.error });
+		return ranged(audio.value.bytes, audio.value.type, request.headers.get('range'));
+	}
 	if (parts[1] === 'rec') {
 		const host = call.value.practice?.host;
 		const holder = host ? await dealer(env, host).practiceAccess(id, locationId) : access;
@@ -279,6 +317,49 @@ async function handlePracticeLookup(request: Request, env: Env): Promise<Respons
 	return brief ? json(200, brief) : notUsable('not_found', 'That call is no longer available. Offer general practice instead.');
 }
 
+/** Sends the dealership's phone admin to the phone system's sign-in, carrying a one-time value back to us. */
+async function handleConnect(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
+	const source = parts[0];
+	if (request.method !== 'GET' || !isOAuthSource(source) || !phones.configured(env, source)) return notFound();
+	if (parts[1] === 'start') {
+		const locationId = url.searchParams.get('loc') ?? '';
+		const key = url.searchParams.get('key') ?? '';
+		if (!LOCATION_ID.test(locationId) || !key) return notFound();
+		const started = await dealer(env, locationId).startConnect(key, source);
+		return started.ok ? Response.redirect(phones.authorizeUrl(env, source, `${locationId}.${started.value.nonce}`), 302) : notFound();
+	}
+	if (parts[1] === 'callback') {
+		const [locationId = '', nonce = ''] = (url.searchParams.get('state') ?? '').split('.');
+		if (!LOCATION_ID.test(locationId) || !NONCE.test(nonce)) return notFound();
+		const stub = dealer(env, locationId);
+		const code = url.searchParams.get('code') ?? '';
+		const denied = url.searchParams.get('error_description') || url.searchParams.get('error');
+		const finished = code ? await stub.finishConnect(source, nonce, code) : null;
+		if (finished?.ok) return Response.redirect(helpUrl(env.COACH_BASE_URL, finished.value, `&connected=${source}`), 302);
+		const reason = finished && !finished.ok ? finished.error : `${PHONE_LABELS[source]} sign-in was not finished${denied ? `: ${denied}` : ''}. Click Connect to try again.`;
+		return html(400, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phone connection</title><body style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.5"><h1 style="font-size:20px">The phone connection did not finish</h1><p>${reason.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</p><p>Go back to your Call Coach dashboard, open Help and phone connections, and click Connect again.</p></body>`);
+	}
+	return notFound();
+}
+
+/** Calldrip's webhook. Any event other than a finished call with a recording is acknowledged and ignored. */
+async function handleCalldripHook(request: Request, env: Env, parts: string[]): Promise<Response> {
+	const [locationId = '', hookKey = ''] = parts;
+	if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
+	if (!LOCATION_ID.test(locationId) || !HOOK_KEY.test(hookKey)) return json(404, { error: 'not found' });
+	const raw = await request.text();
+	if (raw.length > MAX_HOOK_BYTES) return json(413, { error: 'too large' });
+	let body: unknown;
+	try {
+		body = JSON.parse(raw);
+	} catch {
+		return json(400, { error: 'Set the webhook Data Format to JSON.' });
+	}
+	const call = phones.calldripCall(body);
+	if (!call) return json(200, { ok: true, queued: false });
+	return fromResult(await dealer(env, locationId).calldripHook(hookKey, call));
+}
+
 export async function handleCoach(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
 	if (parts[0] === 'setup' || parts[0] === 'admin') {
 		// Setup and admin answer only on the Call Coach address, where Cloudflare Access guards them.
@@ -293,5 +374,7 @@ export async function handleCoach(request: Request, env: Env, parts: string[], u
 	if (parts.length === 2 && parts[0] === 'logo' && request.method === 'GET') return logoResponse(env, parts[1] ?? '', url);
 	if (parts[0] === 'd') return handleDealerView(request, env, parts.slice(1), url);
 	if (parts.length === 2 && parts[0] === 'practice' && parts[1] === 'lookup') return handlePracticeLookup(request, env);
+	if (parts.length === 3 && parts[0] === 'connect') return handleConnect(request, env, parts.slice(1), url);
+	if (parts.length === 4 && parts[0] === 'hook' && parts[1] === 'calldrip') return handleCalldripHook(request, env, parts.slice(2));
 	return json(404, { error: 'not found' });
 }

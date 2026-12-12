@@ -35,6 +35,8 @@
 	// Sends ADF leads to dealers' own CRMs (see src/adf/crm.ts). The from address is the dealer's lead address, so
 	// leads.rockstarcrm.app must be onboarded as a sending domain in Cloudflare Email Service.
 	"send_email": [{ "name": "ADF_EMAIL" }],
+	// Workers AI (Whisper) transcribes call recordings from dealers' own phone systems (RingCentral, GoTo, Calldrip).
+	"ai": { "binding": "AI" },
 	// The inventory crawl's page requests go through this Worker's own InventoryFetcher entrypoint (src/inventory/fetcher.ts).
 	"services": [{ "binding": "INVENTORY_FETCHER", "service": "rockstar-ai-audit", "entrypoint": "InventoryFetcher" }],
 	// Every 10 minutes: checks the client signup forms (src/onboard) and crawls any dealer inventory never loaded.

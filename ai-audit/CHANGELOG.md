@@ -1,5 +1,14 @@
 # Rockstar AI Audit changelog
 
+## v1.41: Call Coach scores calls from RingCentral, GoTo Connect and CallRevu/Calldrip
+- Dealers whose calls are not on HighLevel can feed their own phone system into Call Coach. Each dashboard now links to a new **Help and phone connections** page (`/coach/d/<location>/help?key=`) with step-by-step instructions and Connect buttons.
+- RingCentral and GoTo Connect connect by the dealer's admin signing in once (OAuth, `/coach/connect/<source>/start` and `/callback`). Every 5 minutes the dealer's DealerCoach reads recorded calls from the last 24 hours (RingCentral company call log; GoTo Call Events Report), scores those 5+ minutes after they end, and renews the access token as needed. Both APIs are free to use. Only one sign-in phone system per dealer; connecting another replaces it. Disconnect is on the help page.
+- Calldrip (CallRevu): the help page shows a private webhook address, `POST /coach/hook/calldrip/<location>/<hook key>`, that the dealer adds in Calldrip (Integrations, Webhook, JSON). "After the Call" events with a recording are queued and scored on the next check; other events are acknowledged and ignored. The help page explains that the CallRevu phone system without Calldrip has no self-serve feed and offers tracking numbers instead.
+- Recordings from these systems are transcribed with Workers AI Whisper (new `AI` binding), cut into 1 MB slices (MP3) or 60 second pieces with rewritten headers (WAV). Transcripts carry no speaker labels, and the scorer is told so. Recordings play on the call page through the dealer's connection.
+- Calls from these systems have no HighLevel contact, so they get the coaching email, dashboard entry and digest but no contact note. Staff are matched by the email or name the phone system gives, then the name heard on the call, against the sub-account's users and staff list.
+- A HighLevel error on the 5 minute check no longer stops the phone system check; the error is still recorded.
+- New optional secrets: `RINGCENTRAL_CLIENT_ID`, `RINGCENTRAL_CLIENT_SECRET`, `RINGCENTRAL_SERVER`, `GOTO_CLIENT_ID`, `GOTO_CLIENT_SECRET`. Setup page v1.14 shows the connected phone system in the dealer status line.
+
 ## v1.40.1: Auto.dev count check learns each dealer's usual ratio before alerting
 - The first check (12/11) read Wildcat as 437 here vs 3,054 on Auto.dev and alerted. Auto.dev's unfiltered count carries old copies of sold cars, so the count now uses Auto.dev's default filters (a price, a vehicle page and photos).
 - No alert goes out until 3 days of checks set the dealer's usual ratio; after that, a ratio below 70% of usual alerts as before. The earlier rule (alert below half of Auto.dev's count on day one) is gone. Changing how the count is taken clears the check history and any alert state once, on deploy.
