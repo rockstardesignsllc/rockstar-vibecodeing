@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.11 — 2026-12-13
+- Homepage message video now shows the Dec 13 live stream, "With Glad and Sincere Hearts" (`Ch5v8IkeVPw`), hand picked while the gathering is live.
+
 ## v2.10 — 2026-12-11
 - Every give button now opens the Tithe.ly giving form (`https://give.tithe.ly/?formId=ca8c0148-e82a-456b-8e2a-881fe784d872`) in a new tab: the footer "Give Online" link on every page, both "Give Online" buttons and the Give button on the Generosity page, and the Generosity mobile sticky bar. `giveUrl` in `site.config.json` now holds the Tithe.ly form, so `{{GIVE_URL}}` points there.
 - The Generosity page's Give button is a plain link instead of the Tithe.ly `give.js` popup, which stopped opening once the page was injected by the hosted loader. The loader no longer pulls in `give.js`.
