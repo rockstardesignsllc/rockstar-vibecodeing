@@ -1,0 +1,138 @@
+import { adminPage } from './admin';
+import { heldEmail, reminderEmail } from './emails';
+import { highLevelReady, sendEmail, syncContact } from './highlevel';
+import { placeLists } from './places';
+import { PrayerMap, toPublic } from './store';
+import { ADMIN_ACTIONS, type AdminAction, type Env, type PinRecord } from './types';
+import { InvalidSignup, parseSignup } from './validate';
+
+export { PrayerMap };
+
+const CORS = {
+	'access-control-allow-origin': '*',
+	'access-control-allow-methods': 'GET, POST, OPTIONS',
+	'access-control-allow-headers': 'content-type, x-admin-key',
+	'access-control-max-age': '86400'
+};
+
+const json = (data: unknown, status = 200, cache = 'no-store'): Response =>
+	new Response(JSON.stringify(data), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
+
+const store = (env: Env): DurableObjectStub<PrayerMap> => env.PRAYER_MAP.get(env.PRAYER_MAP.idFromName('main'));
+
+/** Today's date in Central time, "2026-12-14". */
+const centralDate = (ms: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(ms);
+const centralHour = (ms: number): number =>
+	Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' }).format(ms));
+
+/** The hour (Central) the daily reminder emails go out. */
+const REMINDER_HOUR = 8;
+
+function isAdmin(request: Request, env: Env): boolean {
+	const key = request.headers.get('x-admin-key') ?? new URL(request.url).searchParams.get('key') ?? '';
+	return Boolean(env.ADMIN_KEY) && key === env.ADMIN_KEY;
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+	try {
+		const body: unknown = await request.json();
+		return body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+	} catch {
+		return null;
+	}
+}
+
+async function afterSignup(env: Env, pin: PinRecord): Promise<void> {
+	if (!highLevelReady(env)) return;
+	try {
+		const contactId = await syncContact(env, pin);
+		await store(env).setContact(pin.id, contactId);
+	} catch (error) {
+		console.error('Prayer Map contact sync failed', pin.id, error);
+	}
+	if (pin.status !== 'held') return;
+	const message = heldEmail(env, pin);
+	for (const moderator of (env.MODERATOR_CONTACT_IDS ?? '').split(',').map((id) => id.trim()).filter(Boolean)) {
+		try {
+			await sendEmail(env, moderator, message.subject, message.html);
+		} catch (error) {
+			console.error('Prayer Map held notice failed', moderator, error);
+		}
+	}
+}
+
+async function submit(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+	const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+	const { success } = await env.SUBMIT_LIMITER.limit({ key: ip });
+	if (!success) return json({ error: "That's a lot of prayer pins at once. Please wait a minute and try again." }, 429);
+	const body = await readJson(request);
+	if (!body) return json({ error: 'Something went wrong. Please try again.' }, 400);
+	if (typeof body.website === 'string' && body.website !== '') return json({ ok: true, held: true });
+	try {
+		const pin = await store(env).add(parseSignup(body));
+		ctx.waitUntil(afterSignup(env, pin));
+		return json({ ok: true, held: pin.status === 'held', pin: pin.status === 'live' ? toPublic(pin) : null });
+	} catch (error) {
+		if (error instanceof InvalidSignup) return json({ error: error.message, field: error.field }, 400);
+		throw error;
+	}
+}
+
+async function moderate(request: Request, env: Env, id: string, action: string): Promise<Response> {
+	if (!isAdmin(request, env)) return json({ error: 'Not allowed' }, 403);
+	if (!(ADMIN_ACTIONS as readonly string[]).includes(action)) return json({ error: 'Unknown action' }, 400);
+	const changed = await store(env).moderate(id, action as AdminAction);
+	return json({ ok: changed }, changed ? 200 : 404);
+}
+
+async function sendReminders(env: Env): Promise<void> {
+	const now = Date.now();
+	if (centralHour(now) !== REMINDER_HOUR || !highLevelReady(env)) return;
+	const today = centralDate(now);
+	const due = await store(env).dueReminders(today);
+	const byContact = new Map<string, PinRecord[]>();
+	for (const pin of due) byContact.set(pin.contactId, [...(byContact.get(pin.contactId) ?? []), pin]);
+	for (const [contactId, pins] of byContact) {
+		const message = reminderEmail(env, pins);
+		try {
+			await sendEmail(env, contactId, message.subject, message.html);
+			await store(env).markReminded(pins.map((pin) => pin.id), today);
+		} catch (error) {
+			console.error('Prayer Map reminder failed', contactId, error);
+		}
+	}
+}
+
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const url = new URL(request.url);
+		const path = url.pathname.replace(/\/+$/, '') || '/';
+		if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+
+		if (request.method === 'GET' && path === '/api/pins') return json(await store(env).publicMap(), 200, 'public, max-age=10');
+		if (request.method === 'POST' && path === '/api/pins') return submit(request, env, ctx);
+
+		const places = path.match(/^\/api\/places\/([A-Za-z]{2})$/);
+		if (request.method === 'GET' && places?.[1]) {
+			const lists = placeLists(places[1].toUpperCase());
+			return lists ? json(lists, 200, 'public, max-age=86400') : json({ error: 'Unknown state' }, 404);
+		}
+
+		if (request.method === 'GET' && path === '/admin') {
+			return new Response(adminPage(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+		}
+		if (request.method === 'GET' && path === '/admin/api/pins') {
+			if (!isAdmin(request, env)) return json({ error: 'Not allowed' }, 403);
+			return json({ pins: await store(env).all(), now: Date.now() });
+		}
+		const action = path.match(/^\/admin\/api\/pins\/([0-9a-f-]{36})\/([a-z]+)$/);
+		if (request.method === 'POST' && action?.[1] && action[2]) return moderate(request, env, action[1], action[2]);
+
+		if (path === '/') return json({ ok: true, service: 'Church. Prayer Map' });
+		return json({ error: 'Not found' }, 404);
+	},
+
+	async scheduled(_controller, env, ctx): Promise<void> {
+		ctx.waitUntil(sendReminders(env));
+	}
+} satisfies ExportedHandler<Env>;

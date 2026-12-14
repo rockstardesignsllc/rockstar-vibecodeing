@@ -1,0 +1,139 @@
+  <!-- HERO -->
+  <section class="page-hero-section">
+    <div class="page-hero page-hero--split">
+      <div class="page-hero__main">
+        <p class="section-eyebrow">PRAYER MAP</p>
+        <h1 class="page-hero__title cut-title">
+          <span class="cut-strip cut-strip--cream cut-tilt-l">Covering the country</span>
+          <span class="cut-strip cut-strip--ink cut-tilt-s">in prayer.</span>
+        </h1>
+        <p class="page-hero__lead">
+          Pick a state, a county or a city and commit to praying for it for a day, a week or a month. Every 🙏 on the map is someone praying for that place right now.
+        </p>
+        <div class="page-hero__actions">
+          <a href="#pm-join" class="btn btn-primary">Claim a Place to Pray</a>
+          <a href="#pm-map" class="btn btn-secondary">See Who's Praying</a>
+        </div>
+      </div>
+
+      <div class="page-hero__side">
+        <div class="mini-card pm-stat">
+          <strong><span data-pm-stat="people">0</span> praying</strong>
+          <span>People committed to pray right now.</span>
+        </div>
+        <div class="mini-card pm-stat">
+          <strong><span data-pm-stat="places">0</span> places</strong>
+          <span>Cities, counties and states covered today.</span>
+        </div>
+        <div class="mini-card pm-stat">
+          <strong><span data-pm-stat="states">0</span> of 50 states</strong>
+          <span>Let's fill in every one of them.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="pm-map" class="pm-board" data-api="{{PRAYER_MAP_API}}" data-assets="{{ASSETS}}">
+    <div class="pm-board__inner">
+      <div class="pm-head">
+        <div>
+          <p class="section-eyebrow pm-head__eyebrow">LIVE PRAYER MAP</p>
+          <h2 class="pm-head__title"><span class="cut-strip cut-strip--gold cut-tilt-l" data-pm-title>Praying now across America</span></h2>
+        </div>
+        <button type="button" class="pm-back" data-pm-back hidden>&larr; All of America</button>
+      </div>
+
+      <div class="pm-mapcard">
+        <div class="pm-stage" data-pm-stage>
+          <svg class="pm-svg" data-pm-svg viewBox="0 0 975 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the United States showing where people are praying"></svg>
+          <div class="pm-pins" data-pm-pins></div>
+          <div class="pm-pop" data-pm-pop hidden></div>
+          <p class="pm-loading" data-pm-loading>Loading the map&hellip;</p>
+          <button type="button" class="pm-past-btn" data-pm-past-btn>Past prayers <span data-pm-past-count>0</span></button>
+          <div class="pm-past" data-pm-past hidden>
+            <div class="pm-past__head"><strong>Past prayers</strong><button type="button" data-pm-past-close aria-label="Close past prayers">&times;</button></div>
+            <ul class="pm-past__list" data-pm-past-list></ul>
+          </div>
+        </div>
+        <p class="pm-hint">Tap a state to zoom in. Tap a 🙏 to see who's praying there.</p>
+      </div>
+
+      <div class="pm-roll" data-pm-roll hidden>
+        <h3 class="pm-roll__title" data-pm-roll-title></h3>
+        <ul class="pm-roll__list" data-pm-roll-list></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOIN -->
+  <section id="pm-join" class="pm-join">
+    <div class="pm-join__intro">
+      <p class="section-eyebrow">CLAIM A PLACE</p>
+      <h2 class="cut-title pm-join__title">
+        <span class="cut-strip cut-strip--red cut-tilt-l">Where will you</span>
+        <span class="cut-strip cut-strip--cream cut-tilt-r">pray this week?</span>
+      </h2>
+      <p class="statement-text">
+        Your town, your kid's school district, the state where your family lives. Pick a place God's put on your heart and commit to pray for it every day you choose. More than one person can pray over the same place, and that's the whole idea.
+      </p>
+      <p class="pm-privacy">🔒 Only your first name and last initial show on the map. We'll never show your last name, email, phone or address.</p>
+    </div>
+
+    <form class="pm-form" data-pm-form novalidate>
+      <div class="pm-row">
+        <label class="pm-field"><span>First name</span><input name="firstName" autocomplete="given-name" maxlength="40" required></label>
+        <label class="pm-field"><span>Last name</span><input name="lastName" autocomplete="family-name" maxlength="40" required></label>
+      </div>
+      <div class="pm-row">
+        <label class="pm-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="pm-field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="20" required></label>
+      </div>
+
+      <fieldset class="pm-field pm-choices">
+        <legend>What are you praying over?</legend>
+        <label class="pm-chip"><input type="radio" name="kind" value="city" checked><span>A city</span></label>
+        <label class="pm-chip"><input type="radio" name="kind" value="county"><span>A county</span></label>
+        <label class="pm-chip"><input type="radio" name="kind" value="state"><span>A whole state</span></label>
+      </fieldset>
+
+      <div class="pm-row">
+        <label class="pm-field"><span>State</span><select name="state" required><option value="">Pick a state</option></select></label>
+        <label class="pm-field" data-pm-place-field><span data-pm-place-label>City</span><input name="place" list="pm-place-list" autocomplete="off" maxlength="80" placeholder="Pick a state first" disabled><datalist id="pm-place-list"></datalist></label>
+      </div>
+
+      <fieldset class="pm-field pm-choices">
+        <legend>What are you praying for? <em>Pick as many as you like.</em></legend>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Schools"><span>Schools</span></label>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Families"><span>Families</span></label>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Leaders"><span>Leaders</span></label>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Healing"><span>Healing</span></label>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Protection"><span>Protection</span></label>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Blessings"><span>Blessings</span></label>
+        <label class="pm-chip"><input type="checkbox" name="focus" value="Ladies Prayer Night"><span>Ladies Prayer Night</span></label>
+      </fieldset>
+
+      <fieldset class="pm-field pm-choices pm-choices--days">
+        <legend>How long are you committing to pray?</legend>
+        <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="1"><span><strong>1 day</strong>Today</span></label>
+        <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="7" checked><span><strong>1 week</strong>Every day for 7 days</span></label>
+        <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="31"><span><strong>1 month</strong>Every day for 31 days</span></label>
+      </fieldset>
+
+      <label class="pm-check"><input type="checkbox" name="reminders"><span>Yes, send me a daily email reminder while I'm praying.</span></label>
+      <label class="pm-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+
+      <p class="pm-error" data-pm-error role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary pm-submit">Put Me on the Map 🙏</button>
+    </form>
+
+    <div class="pm-thanks" data-pm-thanks hidden>
+      <p class="section-eyebrow">YOU'RE ON THE MAP</p>
+      <h2 class="statement-title" data-pm-thanks-title>Thank you for praying!</h2>
+      <p class="statement-text" data-pm-thanks-text></p>
+      <div class="page-hero__actions">
+        <a href="#pm-map" class="btn btn-primary">See Your Pin</a>
+        <button type="button" class="btn btn-secondary" data-pm-again>Pray Over Another Place</button>
+      </div>
+    </div>
+  </section>

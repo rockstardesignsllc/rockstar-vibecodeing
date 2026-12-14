@@ -1,0 +1,22 @@
+{
+	"name": "church-prayer-map",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-01",
+	"observability": { "enabled": true },
+	"workers_dev": true,
+	"durable_objects": {
+		"bindings": [{ "name": "PRAYER_MAP", "class_name": "PrayerMap" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["PrayerMap"] }],
+	// 14:00 and 15:00 UTC: the daily reminder emails, sent from whichever one is 8 AM in Chicago (CDT or CST).
+	"triggers": { "crons": ["0 14 * * *", "0 15 * * *"] },
+	"ratelimits": [
+		// New pins per visitor IP, per minute (roomy, since a whole prayer night can share one church Wi-Fi)
+		{ "name": "SUBMIT_LIMITER", "namespace_id": "4301", "simple": { "limit": 20, "period": 60 } }
+	],
+	"vars": {
+		// Church. (Local Church Gathering) HighLevel sub-account
+		"HIGHLEVEL_LOCATION_ID": "vOKVK27hJRmtIEDt0rX1",
+		"MAP_PAGE_URL": "https://localchurchgathering.com/prayer-map"
+	}
+}
