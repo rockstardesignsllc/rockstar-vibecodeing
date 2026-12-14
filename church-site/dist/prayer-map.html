@@ -1,4 +1,4 @@
-<!-- Local Church Gathering (Church.) — prayer-map — v2.18 · updated 2026-12-14 -->
+<!-- Local Church Gathering (Church.) — prayer-map — v2.19 · updated 2026-12-14 -->
 <!-- SITE BANNER (site.config.json "banner") -->
 <div class="alert-banner alert-banner--scroll" id="lcg-banner" role="region" aria-label="Announcement">
   <div class="alert-banner__track">
@@ -360,6 +360,18 @@
       "inLanguage": "en-US",
       "breadcrumb": {
         "@id": "https://localchurchgathering.com/prayer-map#breadcrumb"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://assets.rockstarinfo.com/church/og/og-prayer-map.png",
+        "width": 1200,
+        "height": 630
+      },
+      "mainEntity": {
+        "@id": "https://localchurchgathering.com/prayer-map#map"
+      },
+      "potentialAction": {
+        "@id": "https://localchurchgathering.com/prayer-map#pray"
       }
     },
     {
@@ -379,11 +391,59 @@
           "item": "https://localchurchgathering.com/prayer-map"
         }
       ]
+    },
+    {
+      "@type": "Map",
+      "@id": "https://localchurchgathering.com/prayer-map#map",
+      "name": "Church. Prayer Map",
+      "description": "See who's praying over every state, county and city across America, then claim a place and commit to pray for a day, a week or a month.",
+      "url": "https://localchurchgathering.com/prayer-map",
+      "image": "https://assets.rockstarinfo.com/church/og/og-prayer-map.png",
+      "spatialCoverage": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Prayer"
+        },
+        {
+          "@type": "Thing",
+          "name": "Intercessory prayer"
+        }
+      ],
+      "keywords": "prayer map, pray for America, prayer commitment, intercessory prayer, Smithville TN church",
+      "publisher": {
+        "@id": "https://localchurchgathering.com/#church"
+      },
+      "creator": {
+        "@id": "https://localchurchgathering.com/#church"
+      },
+      "isAccessibleForFree": true,
+      "inLanguage": "en-US"
+    },
+    {
+      "@type": "JoinAction",
+      "@id": "https://localchurchgathering.com/prayer-map#pray",
+      "name": "Claim a place to pray",
+      "description": "Pick a state, county or city and commit to pray for it for a day, a week or a month.",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://localchurchgathering.com/prayer-map#pm-join",
+        "actionPlatform": [
+          "https://schema.org/DesktopWebPlatform",
+          "https://schema.org/MobileWebPlatform"
+        ]
+      },
+      "object": {
+        "@id": "https://localchurchgathering.com/prayer-map#map"
+      }
     }
   ]
 }
 </script>
-<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.18"></script>
+<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.19"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', function () {

@@ -3,6 +3,10 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.19 — 2026-12-14
+- Prayer Map share image `og/og-prayer-map.png`: collage look with torn strip headline, the US map taped on a navy board with 🙏 pins, and PRAY ransom letters. Source HTML in project files `prayer-map/og/`.
+- Prayer Map schema: the page's `mainEntity` is a `Map` (United States, published by the church) and its `potentialAction` is a `JoinAction` pointing at the signup form (`#pm-join`). `primaryImageOfPage` picks up the new share image.
+
 ## v2.18 — 2026-12-14
 - New Prayer Map page (`/prayer-map`), not in the menu yet. Torn strip hero with live counts, a navy board holding the live US map (tap a state to zoom, tap a 🙏 to see who's praying, nearby pins merge into one numbered pin, Past prayers in the bottom right corner) and the signup form. The map and form run from `prayer-map/app.js` and talk to the Prayer Map Worker (`prayerMapApi` in `site.config.json`, see `prayer-map/README.md`).
 - `pages.json` takes an optional `app`: a script the page's loader adds, published from its folder (here `prayer-map/`) to the asset host.
