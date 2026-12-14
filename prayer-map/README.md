@@ -73,6 +73,7 @@ Ladies Prayer Night.
 - Checks email (format, typos, throwaway domains, MX lookup) and phone (North American numbering rules) are real.
   Up to 10 running pins per email or phone.
 - Ladies Prayer Night is refused as a focus after Dec 30 2026, 7 AM Central.
+- "Past prayers" keeps up to 1,000 finished prayers instead of 60, so Ladies Prayer Night ones stay visible.
 
 ### v1.0 — 2026-12-14
 - First version: live US map with state, county and city pins, signup form, HighLevel contact sync and tags, held words

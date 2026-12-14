@@ -3,7 +3,7 @@ import type { AdminAction, Env, Focus, NewPin, PinRecord, PinStatus, PlaceKind, 
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How many finished commitments the public "Past prayers" list shows. */
-const PAST_LIMIT = 60;
+const PAST_LIMIT = 1000;
 /** Running commitments one email or phone may hold at once, so nobody can flood the map. */
 export const ACTIVE_PER_PERSON = 10;
 
