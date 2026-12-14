@@ -69,15 +69,39 @@ def fill(text):
     return text
 
 
-def nav_link(item):
+def nav_link(item, indent="      "):
+    """One menu link. "pill": true is the red pill button, "pill": "green" the green one."""
     ext = ' target="_blank" rel="noopener"' if item.get("external") else ""
-    cls = ' class="nav-pill"' if item.get("pill") else ""
-    return f'      <a href="{item["href"]}"{cls}{ext}>{item["label"]}</a>'
+    pill = item.get("pill")
+    cls = f' class="nav-pill nav-pill--{pill}"' if isinstance(pill, str) else ' class="nav-pill"' if pill else ""
+    return f'{indent}<a href="{item["href"]}"{cls}{ext}>{item["label"]}</a>'
+
+
+def nav_item(item, index):
+    """A top level menu item: a plain link, or a dropdown when it has "children"."""
+    if not item.get("children"):
+        return nav_link(item)
+    menu_id = f"nav-menu-{index}"
+    children = "\n".join(nav_link(child, "          ") for child in item["children"])
+    return f'''      <div class="nav-group">
+        <button type="button" class="nav-group__btn" aria-expanded="false" aria-controls="{menu_id}">{item["label"]}<span class="nav-group__caret" aria-hidden="true"></span></button>
+        <div class="nav-group__menu" id="{menu_id}">
+{children}
+        </div>
+      </div>'''
+
+
+def mobile_item(item):
+    """The phone menu lists every dropdown's links under a small heading."""
+    if not item.get("children"):
+        return nav_link(item, "  ")
+    links = "\n".join(nav_link(child, "  ") for child in item["children"])
+    return f'  <p class="mobile-nav__label">{item["label"]}</p>\n{links}'
 
 
 def header():
-    links = "\n".join(nav_link(i) for i in CONFIG["menu"])
-    mobile = "\n".join("  " + nav_link(i).strip() for i in CONFIG["menu"])
+    links = "\n".join(nav_item(i, n) for n, i in enumerate(CONFIG["menu"]))
+    mobile = "\n".join(mobile_item(i) for i in CONFIG["menu"])
     return f'''<!-- HEADER -->
 <header class="site-header">
   <div class="site-header__inner">
@@ -397,7 +421,17 @@ def sticky(meta):
 </div>'''
 
 
+# Opens and closes the menu dropdowns on tap or click (hover opens them with a mouse), and closes them on Escape or a click elsewhere.
+DROPDOWN_JS = (
+    "function lcgDropdowns(root){var g=root.querySelectorAll('.nav-group');"
+    "function shut(x){for(var i=0;i<g.length;i++)if(g[i]!==x){g[i].classList.remove('is-open');g[i].querySelector('.nav-group__btn').setAttribute('aria-expanded','false');}}"
+    "for(var i=0;i<g.length;i++)(function(n){var b=n.querySelector('.nav-group__btn');b.addEventListener('click',function(e){e.stopPropagation();var o=n.classList.toggle('is-open');b.setAttribute('aria-expanded',o?'true':'false');shut(n);});})(g[i]);"
+    "document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.nav-group'))shut(null);});"
+    "document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null);});}"
+)
+
 NAV_SCRIPT = '''<script>
+  ''' + DROPDOWN_JS + '''
   document.addEventListener('DOMContentLoaded', function () {
     const toggle = document.querySelector('.nav-toggle')
     const mobileMenu = document.querySelector('.mobile-nav')
@@ -409,6 +443,7 @@ NAV_SCRIPT = '''<script>
         mobileMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true')
       })
     }
+    lcgDropdowns(document)
   })
 </script>'''
 
@@ -503,6 +538,8 @@ def build_loader(meta):
         "  if(ld){var s=document.createElement('script');s.type='application/ld+json';s.text=ld;document.head.appendChild(s);}\n"
         "  var t=mount.querySelector('.nav-toggle'),m=mount.querySelector('.mobile-nav');\n"
         "  if(t&&m){t.addEventListener('click',function(){var o=m.classList.toggle('is-open');t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');});}\n"
+        "  " + DROPDOWN_JS + "\n"
+        "  lcgDropdowns(mount);\n"
         "  function add(src){var e=document.createElement('script');e.src=src;e.async=true;document.body.appendChild(e);}\n"
         f"  {forms}{app}\n"
         "})();\n"
