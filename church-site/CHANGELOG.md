@@ -3,6 +3,11 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.12 — 2026-12-14
+- New Meet the Team page (`/team`) so people can spot who "talk to someone from the team" means on Sundays. Torn strip hero with TEAM in ransom letters, Pastors Mat and Dara with a taped candid, a grid of color team photos with names on torn strips and roles in typewriter, and a black and white "Family first. always." candid wall.
+- "Team" added to the top menu and the footer quick links.
+- Team photos live in `img/team/` (candids in `img/team/candid/`). New `team-*` styles in `styles.css`.
+
 ## v2.11 — 2026-12-13
 - Homepage message video now shows the Dec 13 live stream, "With Glad and Sincere Hearts" (`Ch5v8IkeVPw`), hand picked while the gathering is live.
 

@@ -1,7 +1,7 @@
 {
   "brand": "Church.",
-  "version": "2.11",
-  "updated": "2026-12-11",
+  "version": "2.12",
+  "updated": "2026-12-14",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
     "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262",
@@ -44,6 +44,7 @@
     { "label": "Home", "href": "https://localchurchgathering.com" },
     { "label": "Messages", "href": "https://localchurchgathering.com/past-sermons" },
     { "label": "Beliefs", "href": "https://localchurchgathering.com/what-we-believe" },
+    { "label": "Team", "href": "https://localchurchgathering.com/team" },
     { "label": "Social Media", "href": "https://localchurchgathering.com/social" },
     { "label": "Contact", "href": "https://localchurchgathering.com/contact-us" },
     { "label": "Generosity", "href": "https://localchurchgathering.com/generosity" },
@@ -55,6 +56,7 @@
     { "label": "Home", "href": "https://localchurchgathering.com" },
     { "label": "Messages", "href": "https://localchurchgathering.com/past-sermons" },
     { "label": "Beliefs", "href": "https://localchurchgathering.com/what-we-believe" },
+    { "label": "Team", "href": "https://localchurchgathering.com/team" },
     { "label": "Social Media", "href": "https://localchurchgathering.com/social" },
     { "label": "Resources", "href": "https://localchurchgathering.com/resources" },
     { "label": "Contact", "href": "https://localchurchgathering.com/contact-us" },
