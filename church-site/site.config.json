@@ -1,6 +1,6 @@
 {
   "brand": "Church.",
-  "version": "2.14",
+  "version": "2.15",
   "updated": "2026-12-14",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
@@ -29,7 +29,8 @@
   "team": [
     {"id": "mat-koenig", "name": "Mat Koenig", "jobTitle": "Pastor", "image": "img/team/mat-dara.jpg"},
     {"id": "dara-koenig", "name": "Dara Koenig", "jobTitle": "Prayer Team Leader", "image": "img/team/mat-dara.jpg"},
-    {"id": "chris-young", "name": "Chris Young", "jobTitle": "Facilities Team Leader", "image": "img/team/chris-young.jpg"},
+    {"id": "chris-young", "name": "Chris Young", "jobTitle": "Facilities Team Leader", "image": "img/team/chris-heather-young.jpg"},
+    {"id": "heather-young", "name": "Heather Young", "jobTitle": "Core Team", "image": "img/team/chris-heather-young.jpg"},
     {"id": "dave-holley", "name": "Dave Holley", "jobTitle": "Worship Team Leader", "image": "img/team/dave-robin-holley.jpg"},
     {"id": "robin-holley", "name": "Robin Holley", "jobTitle": "Core Team", "image": "img/team/dave-robin-holley.jpg"},
     {"id": "bubba-holley", "name": "David \"Bubba\" Holley", "jobTitle": "Worship Team", "image": "img/team/bubba-holley.jpg"},
