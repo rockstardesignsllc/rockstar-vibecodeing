@@ -249,6 +249,9 @@ def webpage_node(meta):
         node["primaryImageOfPage"] = {"@type": "ImageObject", "url": f"{ASSETS_BASE}/og/{og}", "width": 1200, "height": 630}
     if meta["slug"] == "team":
         node["mainEntity"] = {"@id": url + "#team"}
+    if meta["slug"] == "prayer-map":
+        node["mainEntity"] = {"@id": url + "#map"}
+        node["potentialAction"] = {"@id": url + "#pray"}
     return node
 
 
@@ -327,6 +330,38 @@ def team_nodes(meta):
     return [*people, team_list]
 
 
+def prayer_map_nodes(meta):
+    """The live prayer map as a Map, plus the commit-to-pray action its form performs."""
+    c = CONFIG
+    url = page_url(meta)
+    church = {"@id": c["siteUrl"] + "/#church"}
+    image = f"{ASSETS_BASE}/og/og-{meta['slug']}.png"
+    prayer_map = {
+        "@type": "Map",
+        "@id": url + "#map",
+        "name": "Church. Prayer Map",
+        "description": meta.get("description", ""),
+        "url": url,
+        "image": image,
+        "spatialCoverage": {"@type": "Country", "name": "United States"},
+        "about": [{"@type": "Thing", "name": name} for name in ("Prayer", "Intercessory prayer")],
+        "keywords": "prayer map, pray for America, prayer commitment, intercessory prayer, Smithville TN church",
+        "publisher": church,
+        "creator": church,
+        "isAccessibleForFree": True,
+        "inLanguage": "en-US",
+    }
+    pray = {
+        "@type": "JoinAction",
+        "@id": url + "#pray",
+        "name": "Claim a place to pray",
+        "description": "Pick a state, county or city and commit to pray for it for a day, a week or a month.",
+        "target": {"@type": "EntryPoint", "urlTemplate": url + "#pm-join", "actionPlatform": ["https://schema.org/DesktopWebPlatform", "https://schema.org/MobileWebPlatform"]},
+        "object": {"@id": url + "#map"},
+    }
+    return [prayer_map, pray]
+
+
 def schema_json(meta):
     graph = [org_node(), website_node(), webpage_node(meta), breadcrumb_node(meta)]
     if meta.get("schema") == "books":
@@ -337,6 +372,8 @@ def schema_json(meta):
         graph.append(person_node())
     if meta["slug"] == "team":
         graph.extend(team_nodes(meta))
+    if meta["slug"] == "prayer-map":
+        graph.extend(prayer_map_nodes(meta))
     data = {"@context": "https://schema.org", "@graph": graph}
     return json.dumps(data, indent=2, ensure_ascii=False)
 
