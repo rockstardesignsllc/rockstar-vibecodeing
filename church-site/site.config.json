@@ -1,6 +1,6 @@
 {
   "brand": "Church.",
-  "version": "2.22",
+  "version": "2.23",
   "updated": "2026-12-14",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
@@ -57,16 +57,30 @@
     "tiktok": "https://www.tiktok.com/@localchurchgathering"
   },
   "menu": [
-    { "label": "Home", "href": "https://localchurchgathering.com" },
-    { "label": "Messages", "href": "https://localchurchgathering.com/past-sermons" },
-    { "label": "Beliefs", "href": "https://localchurchgathering.com/what-we-believe" },
-    { "label": "Team", "href": "https://localchurchgathering.com/team" },
-    { "label": "Social Media", "href": "https://localchurchgathering.com/social" },
-    { "label": "Contact", "href": "https://localchurchgathering.com/contact-us" },
-    { "label": "Generosity", "href": "https://localchurchgathering.com/generosity" },
-    { "label": "Blog", "href": "https://localchurchgathering.com/blog" },
-    { "label": "Church Merch", "href": "https://www.stickermule.com/church", "external": true },
-    { "label": "ARISE", "href": "https://localchurchgathering.com/arise-christmas-2026", "pill": true }
+    { "label": "About", "children": [
+      { "label": "Meet the Team", "href": "https://localchurchgathering.com/team" },
+      { "label": "What We Believe", "href": "https://localchurchgathering.com/what-we-believe" },
+      { "label": "Meet with Pastor Mat", "href": "https://localchurchgathering.com/pastor-mat" },
+      { "label": "Generosity", "href": "https://localchurchgathering.com/generosity" },
+      { "label": "Resources", "href": "https://localchurchgathering.com/resources" }
+    ] },
+    { "label": "Gather", "children": [
+      { "label": "Plan Your Visit", "href": "https://localchurchgathering.com/contact-us#visit-info" },
+      { "label": "Community Meal", "href": "https://localchurchgathering.com/meal" }
+    ] },
+    { "label": "Prayer", "children": [
+      { "label": "Prayer Map", "href": "https://localchurchgathering.com/prayer-map" },
+      { "label": "Ladies Prayer Night", "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262", "external": true }
+    ] },
+    { "label": "Watch", "children": [
+      { "label": "Messages", "href": "https://localchurchgathering.com/past-sermons" },
+      { "label": "Worship Lyrics", "href": "https://localchurchgathering.com/worship" },
+      { "label": "Blog", "href": "https://localchurchgathering.com/blog" },
+      { "label": "Social Media", "href": "https://localchurchgathering.com/social" }
+    ] },
+    { "label": "Connect", "href": "https://localchurchgathering.com/contact-us" },
+    { "label": "Giving Tree", "href": "https://localchurchgathering.com/arise-christmas-2026", "pill": true },
+    { "label": "GIVE", "href": "{{GIVE_URL}}", "pill": "green", "external": true }
   ],
   "footerQuickLinks": [
     { "label": "Home", "href": "https://localchurchgathering.com" },
@@ -78,6 +92,8 @@
     { "label": "Contact", "href": "https://localchurchgathering.com/contact-us" },
     { "label": "Generosity", "href": "https://localchurchgathering.com/generosity" },
     { "label": "Blog", "href": "https://localchurchgathering.com/blog" },
+    { "label": "Prayer Map", "href": "https://localchurchgathering.com/prayer-map" },
+    { "label": "Community Meal", "href": "https://localchurchgathering.com/meal" },
     { "label": "Church Merch", "href": "https://www.stickermule.com/church", "external": true }
   ],
   "legal": [

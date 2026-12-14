@@ -3,6 +3,11 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.23 — 2026-12-14
+- New menu (Mat approved): About ▾ (Meet the Team, What We Believe, Meet with Pastor Mat, Generosity, Resources), Gather ▾ (Plan Your Visit, Community Meal), Prayer ▾ (Prayer Map, Ladies Prayer Night), Watch ▾ (Messages, Worship Lyrics, Blog, Social Media), Connect, then two pills: red "Giving Tree" (was ARISE, same link) and green "GIVE" (Tithe.ly form, new tab). Home is the Church. logo. Church Merch stays in the footer.
+- Menu items with `children` in `site.config.json` render as dropdowns (hover or tap to open, Escape or a tap elsewhere closes). On phones each dropdown's links are listed under a small heading. `"pill": "green"` makes a green pill.
+- Footer quick links add Prayer Map and Community Meal.
+
 ## v2.22 — 2026-12-14
 - Prayer Map on phones: once the map is zoomed in (by + or by tapping a state), one finger drags the map around instead of scrolling the page. Zoomed all the way out, the page scrolls as usual.
 
