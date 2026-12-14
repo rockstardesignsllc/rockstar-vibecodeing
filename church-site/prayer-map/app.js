@@ -106,6 +106,8 @@
 
   function setView(v) {
     view = v;
+    /* Zoomed in, one finger moves the map instead of the page. Zoomed all the way out, the page scrolls as usual. */
+    stage.classList.toggle('is-pannable', v.w < FULL.w - 0.5);
     svg.setAttribute('viewBox', [v.x, v.y, v.w, v.h].join(' '));
     placePins();
   }
@@ -311,9 +313,11 @@
       pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
       var ids = Object.keys(pointers), r = stage.getBoundingClientRect();
       if (ids.length === 1 && startPt) {
+        e.preventDefault();
         var dx = e.clientX - startPt.x, dy = e.clientY - startPt.y;
         if (!dragMoved && Math.hypot(dx, dy) < 6) return;
         if (startView.w >= FULL.w) return;
+        if (!dragMoved && stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } }
         dragMoved = true;
         hidePop();
         setView(clampView({ x: startView.x - dx / r.width * startView.w, y: startView.y - dy / r.height * startView.h, w: startView.w, h: startView.h }));
@@ -337,7 +341,6 @@
     };
     stage.addEventListener('pointerup', end);
     stage.addEventListener('pointercancel', end);
-    stage.addEventListener('pointerleave', end);
     stage.addEventListener('wheel', function (e) {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
