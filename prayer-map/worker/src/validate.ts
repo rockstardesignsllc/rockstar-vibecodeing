@@ -1,6 +1,7 @@
 import { holdReason } from './moderation';
-import { isState, resolvePlace } from './places';
-import { DURATIONS, FOCUS_OPTIONS, PLACE_KINDS, type Duration, type Focus, type NewPin, type PlaceKind } from './types';
+import { emailFormatProblem, usPhone } from './contact';
+import { isState, resolvePlace, resolveZip } from './places';
+import { DURATIONS, FOCUS_OPTIONS, PLACE_KINDS, isRetiredFocus, type Duration, type Focus, type NewPin, type PlaceKind } from './types';
 
 export class InvalidSignup extends Error {
 	constructor(readonly field: string, message: string) {
@@ -25,24 +26,28 @@ export function parseSignup(body: Record<string, unknown>): NewPin {
 	const email = text(body, 'email', 120).toLowerCase();
 	const phoneDigits = text(body, 'phone', 30).replace(/\D/g, '');
 	const kind = text(body, 'kind', 10);
-	const state = text(body, 'state', 2).toUpperCase();
 	const placeName = text(body, 'place', 80);
+	const zip = kind === 'community' ? resolveZip(placeName) : null;
+	const state = zip ? zip.state : text(body, 'state', 2).toUpperCase();
 
 	if (!firstName) throw new InvalidSignup('firstName', 'Please add your first name.');
 	if (!lastName) throw new InvalidSignup('lastName', 'Please add your last name.');
-	if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new InvalidSignup('email', 'Please check your email address.');
-	const phone = phoneDigits.length === 10 ? `+1${phoneDigits}` : phoneDigits.length === 11 && phoneDigits.startsWith('1') ? `+${phoneDigits}` : '';
-	if (!phone) throw new InvalidSignup('phone', 'Please add a 10 digit phone number.');
-	if (!isKind(kind)) throw new InvalidSignup('kind', 'Pick a state, county or city.');
+	const emailProblem = emailFormatProblem(email);
+	if (emailProblem) throw new InvalidSignup('email', emailProblem);
+	const phone = usPhone(phoneDigits);
+	if (!phone) throw new InvalidSignup('phone', 'Please add a real 10 digit US phone number.');
+	if (!isKind(kind)) throw new InvalidSignup('kind', 'Pick a community, city, county or state.');
+	if (kind === 'community' && !zip) throw new InvalidSignup('place', "We couldn't find that ZIP code. Please check it.");
 	if (!isState(state)) throw new InvalidSignup('state', 'Pick a state.');
 	const place = resolvePlace(kind, state, placeName);
 	if (!place) throw new InvalidSignup('place', kind === 'county' ? 'Pick a county from the list.' : 'Pick a city from the list.');
 
-	const focus = Array.isArray(body.focus) ? [...new Set(body.focus.filter(isFocus))] : [];
+	const now = Date.now();
+	const focus = Array.isArray(body.focus) ? [...new Set(body.focus.filter(isFocus))].filter((item) => !isRetiredFocus(item, now)) : [];
 	if (focus.length === 0) throw new InvalidSignup('focus', "Pick what you're praying for.");
 	if (!isDuration(body.days)) throw new InvalidSignup('days', 'Pick 1 day, 1 week or 1 month.');
 
-	const heldReason = holdReason(firstName, lastName, email.split('@')[0] ?? '');
+	const heldReason = holdReason(firstName, lastName, `${firstName} ${lastName}`, email.split('@')[0] ?? '');
 	return {
 		firstName,
 		lastName,

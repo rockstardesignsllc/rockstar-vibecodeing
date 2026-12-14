@@ -3,6 +3,14 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.20 — 2026-12-14
+- Prayer Map round 2 (with Prayer Map Worker v1.1):
+  - Smaller 🙏 pins, one per person. People praying over the same place spread out around it, so ten people over Sparta show as ten pins across Sparta. Pins only merge into a numbered pin when they'd overlap on screen.
+  - Zoom buttons (+, −, USA) on the map, drag to move around, pinch to zoom on phones, ctrl or cmd + scroll on a computer. Zooms in close enough to see a single town. County lines show inside the state you zoom into (`prayer-map/counties/XX.json`).
+  - New "My community" choice: type a ZIP code and the pin covers a 5 mile circle around it, drawn on the map.
+  - The map shows initials only ("MK").
+  - "Ladies Prayer Night" disappears from the form at 7 AM Central on Dec 30 2026. Pins that already have it keep it.
+
 ## v2.19 — 2026-12-14
 - Prayer Map share image `og/og-prayer-map.png`: collage look with torn strip headline, the US map taped on a navy board with 🙏 pins, and PRAY ransom letters. Source HTML in project files `prayer-map/og/`.
 - Prayer Map schema: the page's `mainEntity` is a `Map` (United States, published by the church) and its `potentialAction` is a `JoinAction` pointing at the signup form (`#pm-join`). `primaryImageOfPage` picks up the new share image.

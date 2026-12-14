@@ -17,11 +17,15 @@ export interface Env {
 	MAP_PAGE_URL: string;
 }
 
-export const PLACE_KINDS = ['state', 'county', 'city'] as const;
+export const PLACE_KINDS = ['state', 'county', 'city', 'community'] as const;
 export type PlaceKind = (typeof PLACE_KINDS)[number];
 
 export const FOCUS_OPTIONS = ['Schools', 'Families', 'Leaders', 'Healing', 'Protection', 'Blessings', 'Ladies Prayer Night'] as const;
 export type Focus = (typeof FOCUS_OPTIONS)[number];
+
+/** After Ladies Prayer Night (7 AM Central, Dec 30 2026) new signups can't pick it. Pins that already have it keep it. */
+export const LADIES_PRAYER_NIGHT_RETIRES_AT = Date.parse('2026-12-30T13:00:00Z');
+export const isRetiredFocus = (focus: Focus, now: number): boolean => focus === 'Ladies Prayer Night' && now >= LADIES_PRAYER_NIGHT_RETIRES_AT;
 
 /** Commitment lengths in days: 1 day, 1 week, 1 month. */
 export const DURATIONS = [1, 7, 31] as const;
@@ -57,7 +61,10 @@ export interface PinRecord extends NewPin {
 	lastReminded: string;
 }
 
-/** What the public map gets: first name, last initial, place, focus and length. Nothing else. */
+/** A "community" pin covers this many miles around its ZIP code. */
+export const COMMUNITY_RADIUS_MILES = 5;
+
+/** What the public map gets: initials, place, focus and length. Nothing else. */
 export interface PublicPin {
 	id: string;
 	name: string;
