@@ -1,6 +1,7 @@
 /* Local Church Gathering (Church.) — shared styles — v2.7 · updated 2026-12-06 */
 @import url("https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@700&family=Oswald:wght@500;700&family=Special+Elite&display=swap");
 :root {
+    --give-green: #1a8a2e;
     --bg: #efece6;
     --surface: #ffffff;
     --surface-soft: #f7f3ea;
@@ -244,6 +245,98 @@ a {
     color: #ffffff;
     transform: rotate(-2deg) translateY(-1px);
     box-shadow: 4px 4px 0 var(--ink);
+}
+
+.site-nav a.nav-pill--green,
+.mobile-nav a.nav-pill--green {
+    background: var(--give-green);
+    border-color: var(--give-green);
+    transform: rotate(2deg);
+}
+
+.site-nav a.nav-pill--green:hover,
+.mobile-nav a.nav-pill--green:hover {
+    transform: rotate(2deg) translateY(-1px);
+}
+
+/* Menu dropdowns: hover or focus opens them with a mouse, a tap toggles .is-open. */
+.nav-group {
+    position: relative;
+}
+
+.nav-group__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: rgba(15, 15, 20, 0.72);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.nav-group__btn:hover,
+.nav-group.is-open .nav-group__btn {
+    color: var(--text);
+}
+
+.nav-group__caret {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    transition: transform 0.2s ease;
+}
+
+.nav-group.is-open .nav-group__caret {
+    transform: rotate(180deg);
+}
+
+.nav-group__menu {
+    position: absolute;
+    z-index: 50;
+    top: 100%;
+    left: -14px;
+    display: none;
+    min-width: 210px;
+    padding: 8px 0;
+    background: #ffffff;
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--accent);
+}
+
+.nav-group:hover .nav-group__menu,
+.nav-group:focus-within .nav-group__menu,
+.nav-group.is-open .nav-group__menu {
+    display: block;
+}
+
+.site-nav .nav-group__menu a {
+    display: block;
+    padding: 11px 16px;
+    color: var(--ink);
+    font-size: 0.98rem;
+    white-space: nowrap;
+}
+
+.site-nav .nav-group__menu a:hover,
+.site-nav .nav-group__menu a:focus-visible {
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.mobile-nav__label {
+    margin: 10px 0 0;
+    font-family: var(--font-label);
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
 }
 
 .nav-toggle {
