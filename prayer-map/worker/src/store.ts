@@ -3,7 +3,9 @@ import type { AdminAction, Env, Focus, NewPin, PinRecord, PinStatus, PlaceKind, 
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How many finished commitments the public "Past prayers" list shows. */
-const PAST_LIMIT = 60;
+const PAST_LIMIT = 1000;
+/** Running commitments one email or phone may hold at once, so nobody can flood the map. */
+export const ACTIVE_PER_PERSON = 10;
 
 type Row = {
 	id: string;
@@ -51,11 +53,9 @@ const toRecord = (row: Row): PinRecord => ({
 	lastReminded: row.last_reminded
 });
 
-/** "Susan K": the only name the public map ever shows. */
-export const publicName = (firstName: string, lastName: string): string => {
-	const initial = lastName.trim().charAt(0).toUpperCase();
-	return initial ? `${firstName.trim()} ${initial}` : firstName.trim();
-};
+/** "MK": first and last initial, the only name the public map ever shows. */
+export const publicName = (firstName: string, lastName: string): string =>
+	[firstName, lastName].map((part) => part.trim().charAt(0).toUpperCase()).join('');
 
 export const toPublic = (pin: PinRecord): PublicPin => ({
 	id: pin.id,
@@ -119,6 +119,14 @@ export class PrayerMap extends DurableObject<Env> {
 		const [record] = this.rows('SELECT * FROM pins WHERE id = ?', id);
 		if (!record) throw new Error('Pin was not saved');
 		return record;
+	}
+
+	/** Pins still running (live or waiting for review) for this email or phone. */
+	activeFor(email: string, phone: string): number {
+		const row = this.sql
+			.exec<{ n: number }>("SELECT COUNT(*) AS n FROM pins WHERE status != 'hidden' AND ends_at > ? AND (email = ? OR phone = ?)", Date.now(), email, phone)
+			.one();
+		return row.n;
 	}
 
 	setContact(id: string, contactId: string): void {

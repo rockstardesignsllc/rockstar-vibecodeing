@@ -1,6 +1,6 @@
 # Church. Prayer Map (`prayer-map/`)
 
-The live US prayer map on **localchurchgathering.com/prayer-map**. People claim a state, county or city to pray over for
+The live US prayer map on **localchurchgathering.com/prayer-map**. People claim their community (a ZIP code and 5 miles around it), a city, a county or a state to pray over for
 1 day, 1 week or 1 month, and the map shows a 🙏 pin for each commitment until it ends. Dara's idea, first used for
 Ladies Prayer Night.
 
@@ -11,16 +11,25 @@ Ladies Prayer Night.
 | State outlines | `church-site/prayer-map/map.json` (generated) |
 | Server (pins, moderation, reminders, HighLevel) | `prayer-map/worker`, Cloudflare Worker `church-prayer-map` |
 | Counties and cities per state | `prayer-map/worker/src/places.json` (generated) |
+| ZIP codes for community pins | `prayer-map/worker/src/zips.json` (generated) |
+| County outlines per state | `church-site/prayer-map/counties/XX.json` (generated) |
 
 ## How it works
 
 - **Signup** (`POST /api/pins`): validated against the county and city lists, then saved in the `PrayerMap` Durable
   Object (SQLite). The contact is created or updated in the church HighLevel sub-account (`vOKVK27hJRmtIEDt0rX1`), tagged
   `prayer-map` (plus `ladies-prayer-night` when that focus is picked) with a note of the commitment.
-- **Public map** (`GET /api/pins`): only first name, last initial, place, focus and length. Last names, emails and phones
+- **Public map** (`GET /api/pins`): only initials ("MK"), place, focus and length. Last names, emails and phones
   never leave the Worker except to HighLevel.
+- **Community pins**: `GET /api/zip/:zip` looks up a ZIP code. The pin sits at the ZIP's center and the map draws a
+  5 mile circle (`COMMUNITY_RADIUS_MILES`).
+- **Ladies Prayer Night**: stops being a choice at 7 AM Central on Dec 30 2026 (`LADIES_PRAYER_NIGHT_RETIRES_AT` in
+  `types.ts`, `LPN_RETIRES_AT` in `app.js`). Pins that already have it keep it.
 - **Expiry**: a pin is on the map until `createdAt + days` (24 hours, 7 days, 31 days), then moves to "Past prayers".
-- **Moderation**: names that are clearly against the faith or crude (`src/moderation.ts`) are held. Held pins get the
+- **Real people only**: emails need a sensible format, no throwaway inbox services, no common typos ("gmial.com"), and a
+  domain that takes mail (MX lookup through Cloudflare DNS). Phones must be valid North American numbers (no 555, N11,
+  toll free or placeholder numbers). One email or phone can hold up to 10 running pins (`src/contact.ts`, `src/store.ts`).
+- **Moderation**: names that are against the faith, profane, sexual or prank names ("Mike Hunt") (`src/moderation.ts`) are held. Held pins get the
   `prayer-map-held` tag, and each contact in `MODERATOR_CONTACT_IDS` gets an email. Mat and Dara approve, hide, show or
   delete pins at `/admin` (opened from the "Prayer Map" Custom Menu Link in the church HighLevel sidebar).
 - **Daily reminders**: people who tick the box get one email a day at 8 AM Central while their commitment runs, sent
@@ -51,11 +60,20 @@ Ladies Prayer Night.
 - Focus options and lengths: `FOCUS_OPTIONS` and `DURATIONS` in `worker/src/types.ts`, and the chips in
   `church-site/pages/prayer-map.html`. Keep the two in step.
 - Held words: `worker/src/moderation.ts`. Email copy: `worker/src/emails.ts`.
-- Geography: `npm run geo` in `prayer-map/worker` rebuilds `map.json` and `places.json` from `us-atlas` (Census
-  boundaries) and the public domain US cities list (kelvins/US-Cities-Database).
+- Geography: `npm run geo` in `prayer-map/worker` rebuilds `map.json`, the county outlines, `places.json` and `zips.json` from
+  `us-atlas` (Census boundaries), the public domain US cities list (kelvins/US-Cities-Database) and the `zipcodes` npm package.
 - Run `npm run typecheck` before deploying.
 
 ## Changelog
+
+### v1.1 — 2026-12-14
+- Public names are initials only ("MK"), for old pins too.
+- New `community` kind: a ZIP code plus a 5 mile radius. `GET /api/zip/:zip`.
+- Holds profanity, sexual words, innuendo and prank names, including ones split across first and last name.
+- Checks email (format, typos, throwaway domains, MX lookup) and phone (North American numbering rules) are real.
+  Up to 10 running pins per email or phone.
+- Ladies Prayer Night is refused as a focus after Dec 30 2026, 7 AM Central.
+- "Past prayers" keeps up to 1,000 finished prayers instead of 60, so Ladies Prayer Night ones stay visible.
 
 ### v1.0 — 2026-12-14
 - First version: live US map with state, county and city pins, signup form, HighLevel contact sync and tags, held words

@@ -1,6 +1,8 @@
 // Builds the Prayer Map geography from public data:
 //   church-site/prayer-map/map.json   state outlines (SVG paths) for the public map
+//   church-site/prayer-map/counties/XX.json county outlines for one state, drawn when the map zooms into it
 //   prayer-map/worker/src/places.json counties and cities per state, with map positions
+//   prayer-map/worker/src/zips.json   ZIP codes (state, city, map position) for "community" pins
 // Positions use the same Albers USA projection as the us-atlas "albers" files (975 x 610).
 // Run from prayer-map/worker: npm run geo
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -65,6 +67,7 @@ const countiesTopo = JSON.parse(await readFile(require.resolve('us-atlas/countie
 
 const map = { width: 975, height: 610, states: [] };
 const places = {};
+const countyShapes = {};
 for (const state of feature(statesTopo, statesTopo.objects.states).features) {
 	const entry = STATES[state.id];
 	if (!entry) continue;
@@ -73,6 +76,7 @@ for (const state of feature(statesTopo, statesTopo.objects.states).features) {
 	const [cx, cy] = largestPolygonCentroid(state.geometry);
 	map.states.push({ abbr, name, d: planar(state), box: [round(x0), round(y0), round(x1), round(y1)] });
 	places[abbr] = { name, x: round(cx), y: round(cy), counties: [], cities: [] };
+	countyShapes[abbr] = [];
 }
 map.states.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -80,6 +84,7 @@ for (const county of feature(countiesTopo, countiesTopo.objects.counties).featur
 	const entry = STATES[String(county.id).slice(0, 2)];
 	if (!entry) continue;
 	const [cx, cy] = largestPolygonCentroid(county.geometry);
+	countyShapes[entry[0]].push([county.properties.name, planar(county)]);
 	const list = places[entry[0]].counties;
 	if (!list.some((c) => c[0] === county.properties.name)) list.push([county.properties.name, round(cx), round(cy)]);
 }
@@ -100,10 +105,22 @@ for (const state of Object.values(places)) {
 	state.cities.sort((a, b) => a[0].localeCompare(b[0]));
 }
 
+const zips = {};
+for (const [zip, row] of Object.entries(require('zipcodes/lib/codes.js').codes)) {
+	if (!places[row.state] || !/^\d{5}$/.test(zip)) continue;
+	const point = projection([row.longitude, row.latitude]);
+	if (!point) continue;
+	zips[zip] = [row.state, row.city, round(point[0]), round(point[1])];
+}
+
 const mapFile = join(ROOT, 'church-site', 'prayer-map', 'map.json');
 const placesFile = join(HERE, '..', 'src', 'places.json');
 await mkdir(dirname(mapFile), { recursive: true });
 await writeFile(mapFile, JSON.stringify(map));
 await writeFile(placesFile, JSON.stringify(places));
+await writeFile(join(HERE, '..', 'src', 'zips.json'), JSON.stringify(zips));
+const countiesDir = join(ROOT, 'church-site', 'prayer-map', 'counties');
+await mkdir(countiesDir, { recursive: true });
+for (const [abbr, shapes] of Object.entries(countyShapes)) await writeFile(join(countiesDir, `${abbr}.json`), JSON.stringify(shapes));
 const counts = Object.values(places).reduce((t, s) => [t[0] + s.counties.length, t[1] + s.cities.length], [0, 0]);
-console.log(`${map.states.length} states, ${counts[0]} counties, ${counts[1]} cities`);
+console.log(`${map.states.length} states, ${counts[0]} counties, ${counts[1]} cities, ${Object.keys(zips).length} ZIP codes`);

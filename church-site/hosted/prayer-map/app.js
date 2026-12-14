@@ -10,6 +10,14 @@
   var FULL = { x: 0, y: 0, w: 975, h: 610 };
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var DAY = 86400000;
+  /** 5 miles in map units (Albers USA at scale 1300: 1300 units per Earth radius of 3,958.8 miles). */
+  var COMMUNITY_RADIUS = 5 * 1300 / 3958.8;
+  /** How far apart pins that share one place spread out, in map units. */
+  var SPREAD = { community: COMMUNITY_RADIUS * 0.8, city: 1.1, county: 2.6, state: 7 };
+  /** The closest the map zooms in (narrowest view, in map units). */
+  var MIN_W = 9;
+  /** Ladies Prayer Night stops being a choice at 7 AM Central, Dec 30 2026. Pins that have it keep it. */
+  var LPN_RETIRES_AT = Date.parse('2026-12-30T13:00:00Z');
 
   var $ = function (sel, scope) { return (scope || document).querySelector('[data-pm-' + sel + ']'); };
   var svg = $('svg'), pinsLayer = $('pins'), pop = $('pop'), stage = $('stage');
@@ -22,6 +30,10 @@
   var view = { x: 0, y: 0, w: 975, h: 610 };
   var focusState = '';
   var placeCache = {};
+  var countyCache = {};
+  var countyLayer = null, circleLayer = null;
+  var zipInfo = null, zipTimer = 0;
+  var dragMoved = false;
   var resizeTimer = 0;
 
   function esc(s) {
@@ -55,12 +67,41 @@
       var title = document.createElementNS(SVG_NS, 'title');
       title.textContent = s.name;
       path.appendChild(title);
-      path.addEventListener('click', function () { zoomTo(s.abbr); });
+      path.addEventListener('click', function () { if (!dragMoved && focusState !== s.abbr) zoomTo(s.abbr); });
       path.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoomTo(s.abbr); } });
       stateEls[s.abbr] = path;
       g.appendChild(path);
     });
     svg.appendChild(g);
+    countyLayer = document.createElementNS(SVG_NS, 'g');
+    countyLayer.setAttribute('class', 'pm-counties');
+    svg.appendChild(countyLayer);
+    circleLayer = document.createElementNS(SVG_NS, 'g');
+    circleLayer.setAttribute('class', 'pm-circles');
+    svg.appendChild(circleLayer);
+  }
+
+  /** Thin county lines inside the state the map is zoomed into. */
+  function drawCounties(abbr) {
+    countyLayer.innerHTML = '';
+    if (!abbr) return;
+    var draw = function (shapes) {
+      if (focusState !== abbr) return;
+      countyLayer.innerHTML = shapes.map(function (c) { return '<path d="' + c[1] + '"><title>' + esc(c[0]) + '</title></path>'; }).join('');
+    };
+    if (countyCache[abbr]) { draw(countyCache[abbr]); return; }
+    fetch(ASSETS + '/prayer-map/counties/' + abbr + '.json').then(function (r) { return r.json(); })
+      .then(function (shapes) { countyCache[abbr] = shapes; draw(shapes); }).catch(function () {});
+  }
+
+  function clampView(v) {
+    var ratio = FULL.w / FULL.h;
+    var w = Math.min(Math.max(v.w, MIN_W), FULL.w), h = w / ratio;
+    var cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+    cx = Math.min(Math.max(cx, 0), FULL.w);
+    cy = Math.min(Math.max(cy, 0), FULL.h);
+    if (w >= FULL.w) { cx = FULL.w / 2; cy = FULL.h / 2; }
+    return { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
   }
 
   function setView(v) {
@@ -70,6 +111,7 @@
   }
 
   function animateTo(target) {
+    target = clampView(target);
     var from = { x: view.x, y: view.y, w: view.w, h: view.h };
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { setView(target); drawPins(); return; }
@@ -103,6 +145,7 @@
     root.classList.add('is-zoomed');
     $('back').hidden = false;
     $('title').textContent = 'Praying now in ' + s.name;
+    drawCounties(abbr);
     animateTo(boxView(s.box));
     renderRoll();
   }
@@ -113,69 +156,194 @@
     Object.keys(stateEls).forEach(function (k) { stateEls[k].classList.remove('is-focus'); });
     root.classList.remove('is-zoomed');
     $('back').hidden = true;
+    drawCounties('');
     $('title').textContent = 'Praying now across America';
     animateTo(FULL);
     renderRoll();
   }
 
   /* ── Pins ────────────────────────────────────────────────────── */
-  /** Pins at the exact same spot share one marker. */
-  function spots() {
-    var map = {};
+  /**
+   * Every person gets their own little pin. People praying over the same place spread out around it in a
+   * sunflower pattern (oldest in the middle), so ten people praying over Sparta show as ten pins across Sparta.
+   * Community pins stay inside their 5 mile circle.
+   */
+  function marks() {
+    var groups = {};
     data.active.forEach(function (pin) {
-      var key = pin.x + ',' + pin.y;
-      (map[key] = map[key] || { x: pin.x, y: pin.y, label: pin.label, kind: pin.kind, state: pin.state, pins: [] }).pins.push(pin);
+      var key = pin.kind + '|' + pin.x + ',' + pin.y;
+      (groups[key] = groups[key] || []).push(pin);
     });
-    return Object.keys(map).map(function (k) { return map[k]; });
-  }
-
-  /** Spots closer than a fingertip on screen merge into one marker that zooms in when tapped. */
-  function clusters() {
-    var px = stage.clientWidth / view.w, gap = 30, out = [];
-    spots().sort(function (a, b) { return b.pins.length - a.pins.length; }).forEach(function (s) {
-      for (var i = 0; i < out.length; i++) {
-        var c = out[i];
-        if (Math.abs(c.x - s.x) * px < gap && Math.abs(c.y - s.y) * px < gap) { c.spots.push(s); return; }
-      }
-      out.push({ x: s.x, y: s.y, spots: [s] });
+    var out = [];
+    Object.keys(groups).forEach(function (key) {
+      var list = groups[key].slice().sort(function (a, b) { return a.createdAt - b.createdAt; });
+      var spread = SPREAD[list[0].kind] || 1;
+      list.forEach(function (pin, i) {
+        var r = list.length === 1 ? 0 : spread * Math.sqrt((i + 0.5) / list.length);
+        var a = i * 2.39996323;
+        out.push({ x: pin.x + r * Math.cos(a), y: pin.y + r * Math.sin(a), pin: pin });
+      });
     });
     return out;
+  }
+
+  /** Pins closer than a fingertip on screen merge into one numbered pin that zooms in when tapped. */
+  function clusters() {
+    var px = stage.clientWidth / view.w, gap = 16, out = [];
+    marks().forEach(function (m) {
+      for (var i = 0; i < out.length; i++) {
+        var c = out[i];
+        if (Math.abs(c.x - m.x) * px < gap && Math.abs(c.y - m.y) * px < gap) { c.marks.push(m); return; }
+      }
+      out.push({ x: m.x, y: m.y, marks: [m] });
+    });
+    return out;
+  }
+
+  /** Place names under the pins once the map is zoomed in close, so you can tell which town is which. */
+  function placeLabels() {
+    var seen = {}, placed = [], px = stage.clientWidth / view.w;
+    data.active.forEach(function (p) {
+      if (p.kind === 'state' || seen[p.label]) return;
+      seen[p.label] = 1;
+      var drop = p.kind === 'community' ? COMMUNITY_RADIUS : SPREAD[p.kind] || 1;
+      var sx = p.x * px, sy = (p.y + drop) * px;
+      if (placed.some(function (q) { return Math.abs(q[0] - sx) < 110 && Math.abs(q[1] - sy) < 24; })) return;
+      placed.push([sx, sy]);
+      var el = document.createElement('span');
+      el.className = 'pm-place-label';
+      el.setAttribute('aria-hidden', 'true');
+      el.setAttribute('data-x', p.x);
+      el.setAttribute('data-y', p.y + drop);
+      el.textContent = p.kind === 'community' ? p.label.replace(/, [A-Z]{2} /, ' ') + ' area' : p.label.replace(/, [A-Z]{2}$/, '');
+      pinsLayer.appendChild(el);
+    });
+  }
+
+  /** The 5 mile circle behind each community pin. */
+  function drawCircles() {
+    var seen = {}, html = '';
+    data.active.forEach(function (p) {
+      if (p.kind !== 'community' || seen[p.x + ',' + p.y]) return;
+      seen[p.x + ',' + p.y] = 1;
+      html += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + COMMUNITY_RADIUS.toFixed(3) + '"><title>' + esc(p.label) + ' · 5 mile radius</title></circle>';
+    });
+    circleLayer.innerHTML = html;
   }
 
   function drawPins() {
     pinsLayer.innerHTML = '';
     clusters().forEach(function (c) {
-      var count = c.spots.reduce(function (n, s) { return n + s.pins.length; }, 0);
-      var one = c.spots.length === 1 ? c.spots[0] : null;
+      var one = c.marks.length === 1 ? c.marks[0].pin : null;
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'pm-pin pm-pin--' + (one ? one.kind : 'cluster');
       b.setAttribute('data-x', c.x);
       b.setAttribute('data-y', c.y);
-      b.setAttribute('aria-label', one ? count + ' praying over ' + one.label : count + ' praying in ' + c.spots.length + ' places nearby. Tap to zoom in.');
-      b.innerHTML = '<span aria-hidden="true">🙏</span>' + (count > 1 ? '<b>' + count + '</b>' : '');
+      b.setAttribute('aria-label', one ? one.name + ' is praying over ' + one.label : c.marks.length + ' people praying here. Tap to zoom in.');
+      b.innerHTML = '<span aria-hidden="true">🙏</span>' + (one ? '' : '<b>' + c.marks.length + '</b>');
       b.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (one) showPop(one, b); else zoomCluster(c);
+        if (dragMoved) return;
+        if (one) showPop({ label: one.label, pins: [one] }, b); else zoomCluster(c);
       });
       pinsLayer.appendChild(b);
     });
+    if (view.w < 40) placeLabels();
     var covered = {};
     data.active.forEach(function (p) { covered[p.state] = true; });
     Object.keys(stateEls).forEach(function (k) { stateEls[k].classList.toggle('is-covered', !!covered[k]); });
+    drawCircles();
     placePins();
   }
 
   function zoomCluster(c) {
-    var xs = c.spots.map(function (s) { return s.x; }), ys = c.spots.map(function (s) { return s.y; });
-    var st = c.spots[0].state;
-    var same = c.spots.every(function (s) { return s.state === st; });
-    if (same && focusState !== st) { zoomTo(st); return; }
+    var xs = c.marks.map(function (m) { return m.x; }), ys = c.marks.map(function (m) { return m.y; });
+    var st = c.marks[0].pin.state;
+    var same = c.marks.every(function (m) { return m.pin.state === st; });
+    if (same && focusState !== st && view.w > 200) { zoomTo(st); return; }
     hidePop();
     var box = [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
-    var v = boxView(box), min = 14;
-    if (v.w < min) { var cx = v.x + v.w / 2, cy = v.y + v.h / 2; v.w = min; v.h = min * FULL.h / FULL.w; v.x = cx - v.w / 2; v.y = cy - v.h / 2; }
+    var v = boxView(box);
+    if (v.w > view.w / 2) v = { x: c.x - view.w / 4, y: c.y - view.h / 4, w: view.w / 2, h: view.h / 2 };
     animateTo(v);
+  }
+
+  /* ── Zoom buttons, dragging and pinching ─────────────────────── */
+  function zoomBy(factor, cx, cy) {
+    hidePop();
+    if (cx === undefined) { cx = view.x + view.w / 2; cy = view.y + view.h / 2; }
+    var w = view.w / factor, h = view.h / factor;
+    var fx = (cx - view.x) / view.w, fy = (cy - view.y) / view.h;
+    var target = { x: cx - fx * w, y: cy - fy * h, w: w, h: h };
+    if (target.w >= FULL.w && focusState) { zoomOut(); return; }
+    animateTo(target);
+  }
+
+  function updateZoomButtons() {
+    var zin = $('zoom-in'), zout = $('zoom-out');
+    if (zin) zin.disabled = view.w <= MIN_W + 0.01;
+    if (zout) zout.disabled = view.w >= FULL.w - 0.01 && !focusState;
+  }
+
+  /** Map units under a point on screen. */
+  function toMap(clientX, clientY) {
+    var r = stage.getBoundingClientRect();
+    return { x: view.x + (clientX - r.left) / r.width * view.w, y: view.y + (clientY - r.top) / r.height * view.h };
+  }
+
+  function wireGestures() {
+    var pointers = {}, startView = null, startDist = 0, startMid = null, startPt = null;
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.target.closest && e.target.closest('.pm-pop, .pm-past, .pm-past-btn, .pm-zoom')) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      startView = { x: view.x, y: view.y, w: view.w, h: view.h };
+      var ids = Object.keys(pointers);
+      if (ids.length === 1) { startPt = { x: e.clientX, y: e.clientY }; dragMoved = false; }
+      if (ids.length === 2) {
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        startDist = Math.hypot(a.x - b.x, a.y - b.y);
+        startMid = toMap((a.x + b.x) / 2, (a.y + b.y) / 2);
+      }
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!pointers[e.pointerId]) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(pointers), r = stage.getBoundingClientRect();
+      if (ids.length === 1 && startPt) {
+        var dx = e.clientX - startPt.x, dy = e.clientY - startPt.y;
+        if (!dragMoved && Math.hypot(dx, dy) < 6) return;
+        if (startView.w >= FULL.w) return;
+        dragMoved = true;
+        hidePop();
+        setView(clampView({ x: startView.x - dx / r.width * startView.w, y: startView.y - dy / r.height * startView.h, w: startView.w, h: startView.h }));
+      } else if (ids.length === 2 && startDist) {
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        var scale = Math.hypot(a.x - b.x, a.y - b.y) / startDist;
+        var w = startView.w / scale, h = startView.h / scale;
+        var mx = ((a.x + b.x) / 2 - r.left) / r.width, my = ((a.y + b.y) / 2 - r.top) / r.height;
+        dragMoved = true;
+        hidePop();
+        setView(clampView({ x: startMid.x - mx * w, y: startMid.y - my * h, w: w, h: h }));
+      }
+    });
+    var end = function (e) {
+      if (!pointers[e.pointerId]) return;
+      delete pointers[e.pointerId];
+      if (Object.keys(pointers).length === 0) {
+        if (dragMoved) { drawPins(); setTimeout(function () { dragMoved = false; }, 0); }
+        startPt = null; startDist = 0;
+      }
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener('pointerleave', end);
+    stage.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      var p = toMap(e.clientX, e.clientY);
+      zoomBy(e.deltaY < 0 ? 1.5 : 1 / 1.5, p.x, p.y);
+    }, { passive: false });
   }
 
   function placePins() {
@@ -189,6 +357,7 @@
       n.style.visibility = x < -2 || x > 102 || y < -2 || y > 102 ? 'hidden' : 'visible';
     }
     if (!pop.hidden && pop._anchor) positionPop(pop._anchor);
+    updateZoomButtons();
   }
 
   function pinLine(p) {
@@ -238,7 +407,7 @@
 
   function renderStats() {
     var people = {}, places = {}, st = {};
-    data.active.forEach(function (p) { people[p.name + '|' + p.createdAt] = 1; places[p.x + ',' + p.y] = 1; st[p.state] = 1; });
+    data.active.forEach(function (p) { people[p.name + '|' + p.createdAt] = 1; places[p.kind + p.x + ',' + p.y] = 1; st[p.state] = 1; });
     var set = function (k, v) { var els = document.querySelectorAll('[data-pm-stat="' + k + '"]'); for (var i = 0; i < els.length; i++) els[i].textContent = v; };
     set('people', data.active.length);
     set('places', Object.keys(places).length);
@@ -261,9 +430,27 @@
     return fetch(API + '/api/places/' + abbr).then(function (r) { return r.json(); }).then(function (d) { placeCache[abbr] = d; return d; });
   }
 
+  /** Looks up the ZIP code typed for a community pin and shows the town it belongs to. */
+  function checkZip() {
+    var zip = form.zip.value.replace(/\D/g, '').slice(0, 5), note = $('zip-note');
+    zipInfo = null;
+    if (zip.length < 5) { note.textContent = 'We’ll cover about 5 miles around it.'; return Promise.resolve(null); }
+    note.textContent = 'Finding ' + zip + '…';
+    return fetch(API + '/api/zip/' + zip).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (form.zip.value.replace(/\D/g, '').slice(0, 5) !== zip) return zipInfo;
+      zipInfo = d;
+      note.textContent = d ? '🙏 ' + d.city + ', ' + d.state + ' and about 5 miles around it.' : 'We couldn’t find that ZIP code. Please check it.';
+      if (d) { form.state.value = d.state; if (focusState !== d.state) zoomTo(d.state); }
+      return d;
+    }).catch(function () { note.textContent = 'We couldn’t look that up. Check your connection.'; return null; });
+  }
+
   function refreshPlaceField() {
     var k = kind(), abbr = form.state.value, input = form.place, field = $('place-field');
-    field.hidden = k === 'state';
+    $('zip-field').hidden = k !== 'community';
+    $('state-row').hidden = k === 'community';
+    field.hidden = k === 'state' || k === 'community';
+    if (k === 'community') return;
     $('place-label').textContent = k === 'county' ? 'County' : 'City';
     var list = document.getElementById('pm-place-list');
     list.innerHTML = '';
@@ -283,6 +470,7 @@
   function validPlace() {
     var k = kind();
     if (k === 'state') return true;
+    if (k === 'community') return !!zipInfo;
     var d = placeCache[form.state.value];
     if (!d) return false;
     var v = form.place.value.trim().toLowerCase();
@@ -301,14 +489,19 @@
     if (!form.firstName.value.trim() || !form.lastName.value.trim()) return showError('Please add your first and last name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.value.trim())) return showError('Please check your email address.');
     if (form.phone.value.replace(/\D/g, '').length < 10) return showError('Please add a 10 digit phone number.');
-    if (!form.state.value) return showError('Pick a state.');
-    if (!validPlace()) return showError(kind() === 'county' ? 'Pick a county from the list.' : 'Pick a city from the list.');
+    if (kind() === 'community') {
+      if (!zipInfo) return checkZip().then(function (d) { if (d) submit(e); else showError('Please add a real 5 digit ZIP code.'); });
+    } else {
+      if (!form.state.value) return showError('Pick a state.');
+      if (!validPlace()) return showError(kind() === 'county' ? 'Pick a county from the list.' : 'Pick a city from the list.');
+    }
     if (!focus.length) return showError('Pick what you’re praying for.');
     var button = form.querySelector('.pm-submit');
     button.disabled = true;
     var body = {
       firstName: form.firstName.value, lastName: form.lastName.value, email: form.email.value, phone: form.phone.value,
-      kind: kind(), state: form.state.value, place: kind() === 'state' ? '' : form.place.value,
+      kind: kind(), state: kind() === 'community' ? zipInfo.state : form.state.value,
+      place: kind() === 'state' ? '' : kind() === 'community' ? zipInfo.zip : form.place.value,
       focus: focus, days: Number(daysEl ? daysEl.value : 7), reminders: form.reminders.checked, website: form.website.value
     };
     fetch(API + '/api/pins', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -322,7 +515,9 @@
   }
 
   function thanks(body, result) {
-    var place = body.kind === 'state' ? stateByAbbr[body.state].name : body.place + (body.kind === 'county' ? ' County' : '') + ', ' + body.state;
+    var place = body.kind === 'state' ? stateByAbbr[body.state].name
+      : body.kind === 'community' ? 'the ' + zipInfo.city + ', ' + zipInfo.state + ' community'
+      : body.place + (body.kind === 'county' ? ' County' : '') + ', ' + body.state;
     form.hidden = true;
     $('thanks').hidden = false;
     $('thanks-title').textContent = 'Thank you for praying, ' + body.firstName.trim() + '!';
@@ -333,12 +528,18 @@
       data.active.unshift(result.pin);
       render();
       zoomTo(result.pin.state);
+      if (result.pin.kind !== 'state') {
+        var near = result.pin.kind === 'community' ? 14 : 24;
+        setTimeout(function () { animateTo({ x: result.pin.x - near / 2, y: result.pin.y - near * FULL.h / FULL.w / 2, w: near, h: near * FULL.h / FULL.w }); }, 700);
+      }
     }
     $('thanks').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function again() {
     form.reset();
+    zipInfo = null;
+    $('zip-note').textContent = 'We’ll cover about 5 miles around it.';
     form.hidden = false;
     $('thanks').hidden = true;
     refreshPlaceField();
@@ -351,12 +552,21 @@
     states.forEach(function (s) { stateByAbbr[s.abbr] = s; });
     form.state.innerHTML = '<option value="">Pick a state</option>' + states.map(function (s) { return '<option value="' + s.abbr + '">' + esc(s.name) + '</option>'; }).join('');
     drawStates();
+    wireGestures();
     $('loading').hidden = true;
     loadPins();
     setInterval(loadPins, 60000);
   }
 
   $('back').addEventListener('click', zoomOut);
+  $('zoom-in').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(2); });
+  $('zoom-out').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(0.5); });
+  $('zoom-home').addEventListener('click', function (e) { e.stopPropagation(); zoomOut(); });
+  form.zip.addEventListener('input', function () { clearTimeout(zipTimer); zipTimer = setTimeout(checkZip, 300); });
+  if (Date.now() >= LPN_RETIRES_AT) {
+    var lpn = form.querySelector('input[name="focus"][value="Ladies Prayer Night"]');
+    if (lpn) lpn.closest('label').remove();
+  }
   stage.addEventListener('click', function (e) { if (!pop.contains(e.target)) hidePop(); });
   $('past-btn').addEventListener('click', function (e) { e.stopPropagation(); $('past').hidden = !$('past').hidden; });
   $('past-close').addEventListener('click', function () { $('past').hidden = true; });

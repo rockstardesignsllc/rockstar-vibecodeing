@@ -12,6 +12,7 @@ const escapeHtml = (text: string): string =>
 export function spokenPlace(pin: PinRecord): string {
 	const state = stateName(pin.state);
 	if (pin.kind === 'state') return state;
+	if (pin.kind === 'community') return `the ${pin.label.replace(/, [A-Z]{2} \d{5}$/, '')} community, ${state}`;
 	return `${pin.label.replace(/, [A-Z]{2}$/, '')}, ${state}`;
 }
 

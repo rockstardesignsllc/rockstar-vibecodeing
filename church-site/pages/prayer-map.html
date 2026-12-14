@@ -49,6 +49,11 @@
           <svg class="pm-svg" data-pm-svg viewBox="0 0 975 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the United States showing where people are praying"></svg>
           <div class="pm-pins" data-pm-pins></div>
           <div class="pm-pop" data-pm-pop hidden></div>
+          <div class="pm-zoom" role="group" aria-label="Zoom the map">
+            <button type="button" data-pm-zoom-in aria-label="Zoom in">+</button>
+            <button type="button" data-pm-zoom-out aria-label="Zoom out">&minus;</button>
+            <button type="button" data-pm-zoom-home aria-label="Show all of America" class="pm-zoom__home">USA</button>
+          </div>
           <p class="pm-loading" data-pm-loading>Loading the map&hellip;</p>
           <button type="button" class="pm-past-btn" data-pm-past-btn>Past prayers <span data-pm-past-count>0</span></button>
           <div class="pm-past" data-pm-past hidden>
@@ -56,7 +61,7 @@
             <ul class="pm-past__list" data-pm-past-list></ul>
           </div>
         </div>
-        <p class="pm-hint">Tap a state to zoom in. Tap a 🙏 to see who's praying there.</p>
+        <p class="pm-hint">Tap a state or use + to zoom in, drag to move around. Tap a 🙏 to see who's praying there.</p>
       </div>
 
       <div class="pm-roll" data-pm-roll hidden>
@@ -77,7 +82,7 @@
       <p class="statement-text">
         Your town, your kid's school district, the state where your family lives. Pick a place God's put on your heart and commit to pray for it every day you choose. More than one person can pray over the same place, and that's the whole idea.
       </p>
-      <p class="pm-privacy">🔒 Only your first name and last initial show on the map. We'll never show your last name, email, phone or address.</p>
+      <p class="pm-privacy">🔒 Only your initials show on the map. We'll never show your last name, email, phone or address.</p>
     </div>
 
     <form class="pm-form" data-pm-form novalidate>
@@ -92,12 +97,17 @@
 
       <fieldset class="pm-field pm-choices">
         <legend>What are you praying over?</legend>
+        <label class="pm-chip"><input type="radio" name="kind" value="community"><span>My community</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="city" checked><span>A city</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="county"><span>A county</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="state"><span>A whole state</span></label>
       </fieldset>
 
-      <div class="pm-row">
+      <div class="pm-row" data-pm-zip-field hidden>
+        <label class="pm-field"><span>ZIP code</span><input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="38583"><small class="pm-note" data-pm-zip-note>We’ll cover about 5 miles around it.</small></label>
+      </div>
+
+      <div class="pm-row" data-pm-state-row>
         <label class="pm-field"><span>State</span><select name="state" required><option value="">Pick a state</option></select></label>
         <label class="pm-field" data-pm-place-field><span data-pm-place-label>City</span><input name="place" list="pm-place-list" autocomplete="off" maxlength="80" placeholder="Pick a state first" disabled><datalist id="pm-place-list"></datalist></label>
       </div>

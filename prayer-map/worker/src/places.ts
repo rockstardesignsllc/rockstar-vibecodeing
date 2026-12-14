@@ -1,4 +1,5 @@
 import data from './places.json';
+import zipData from './zips.json';
 import type { PlaceKind } from './types';
 
 /** [name, x, y] */
@@ -15,6 +16,8 @@ interface StatePlaces {
 }
 
 const PLACES = data as unknown as Record<string, StatePlaces>;
+/** ZIP code: [state, city, x, y] */
+const ZIPS = zipData as unknown as Record<string, [string, string, number, number]>;
 
 export interface ResolvedPlace {
 	place: string;
@@ -39,12 +42,24 @@ export function resolvePlace(kind: PlaceKind, state: string, name: string): Reso
 	const places = PLACES[state];
 	if (!places) return null;
 	if (kind === 'state') return { place: '', label: places.name, x: places.x, y: places.y };
+	if (kind === 'community') {
+		const zip = resolveZip(name);
+		return zip && zip.state === state ? zip : null;
+	}
 	if (kind === 'county') {
 		const county = places.counties.find((row) => row[0] === name);
 		return county ? { place: county[0], label: `${county[0]} ${countyWord(state)}, ${state}`, x: county[1], y: county[2] } : null;
 	}
 	const city = places.cities.find((row) => row[0] === name);
 	return city ? { place: city[0], label: `${city[0]}, ${state}`, x: city[2], y: city[3] } : null;
+}
+
+/** A 5 digit ZIP code as a community pin: its town, state and map position. */
+export function resolveZip(zip: string): (ResolvedPlace & { state: string; city: string }) | null {
+	const row = /^\d{5}$/.test(zip) ? ZIPS[zip] : undefined;
+	if (!row) return null;
+	const [state, city, x, y] = row;
+	return { state, city, place: zip, label: `${city}, ${state} ${zip}`, x, y };
 }
 
 /** The county and city lists the form shows for one state. */

@@ -1,8 +1,9 @@
 import { adminPage } from './admin';
 import { heldEmail, reminderEmail } from './emails';
 import { highLevelReady, sendEmail, syncContact } from './highlevel';
-import { placeLists } from './places';
-import { PrayerMap, toPublic } from './store';
+import { placeLists, resolveZip } from './places';
+import { emailDomainTakesMail } from './contact';
+import { ACTIVE_PER_PERSON, PrayerMap, toPublic } from './store';
 import { ADMIN_ACTIONS, type AdminAction, type Env, type PinRecord } from './types';
 import { InvalidSignup, parseSignup } from './validate';
 
@@ -69,7 +70,14 @@ async function submit(request: Request, env: Env, ctx: ExecutionContext): Promis
 	if (!body) return json({ error: 'Something went wrong. Please try again.' }, 400);
 	if (typeof body.website === 'string' && body.website !== '') return json({ ok: true, held: true });
 	try {
-		const pin = await store(env).add(parseSignup(body));
+		const signup = parseSignup(body);
+		if (!(await emailDomainTakesMail(signup.email))) {
+			return json({ error: "That email address can't get mail. Please check it.", field: 'email' }, 400);
+		}
+		if ((await store(env).activeFor(signup.email, signup.phone)) >= ACTIVE_PER_PERSON) {
+			return json({ error: `You're already praying over ${ACTIVE_PER_PERSON} places. Thank you! You can add more when one finishes.` }, 429);
+		}
+		const pin = await store(env).add(signup);
 		ctx.waitUntil(afterSignup(env, pin));
 		return json({ ok: true, held: pin.status === 'held', pin: pin.status === 'live' ? toPublic(pin) : null });
 	} catch (error) {
@@ -116,6 +124,12 @@ export default {
 		if (request.method === 'GET' && places?.[1]) {
 			const lists = placeLists(places[1].toUpperCase());
 			return lists ? json(lists, 200, 'public, max-age=86400') : json({ error: 'Unknown state' }, 404);
+		}
+
+		const zip = path.match(/^\/api\/zip\/(\d{5})$/);
+		if (request.method === 'GET' && zip?.[1]) {
+			const found = resolveZip(zip[1]);
+			return found ? json({ zip: found.place, city: found.city, state: found.state, label: found.label }, 200, 'public, max-age=86400') : json({ error: 'Unknown ZIP code' }, 404);
 		}
 
 		if (request.method === 'GET' && path === '/admin') {
