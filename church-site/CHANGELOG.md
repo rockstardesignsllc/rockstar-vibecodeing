@@ -3,6 +3,13 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.12 — 2026-12-14
+- New Meet the Team page (`/team`) so people can spot who "talk to someone from the team" means on Sundays. Torn strip hero with TEAM in ransom letters and "Got questions? Look for these familiar faces." Then a big featured row for each person or couple (Pastor Mat and Dara first), alternating sides: a large taped color photo with black and white candids tucked over the corners, their name on a torn strip and their roles in typewriter.
+- "Team" added to the top menu and the footer quick links.
+- Dara Koenig is listed as Prayer Team Leader (Mat is the Pastor): team page, homepage photo alt text and the site schema (`founders` in `site.config.json`).
+- New share image `og/og-team.png`.
+- Team photos live in `img/team/` (candids in `img/team/candid/`). New `team-feature` styles in `styles.css`.
+
 ## v2.11 — 2026-12-13
 - Homepage message video now shows the Dec 13 live stream, "With Glad and Sincere Hearts" (`Ch5v8IkeVPw`), hand picked while the gathering is live.
 

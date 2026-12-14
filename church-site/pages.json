@@ -18,6 +18,12 @@
     "sticky": { "label": "{{SERVICE_TIME}}", "sub": "{{ADDRESS_SHORT}}", "href": "#contact-form-section", "btn": "Send a Message" }
   },
   {
+    "slug": "team", "file": "team.html", "title": "Meet the Team", "path": "/team", "formEmbed": false,
+    "seoTitle": "Meet the Team | Local Church Gathering, Smithville TN",
+    "description": "Meet Pastor Mat and the team at our Smithville, TN church. Friendly faces you'll see on Sunday, here to help you feel at home. Come say hey.",
+    "sticky": { "label": "{{SERVICE_TIME}}", "sub": "{{ADDRESS_SHORT}}", "href": "https://localchurchgathering.com/contact-us#visit-info", "btn": "Get Connected" }
+  },
+  {
     "slug": "social", "file": "social.html", "title": "Social Media", "path": "/social", "formEmbed": false,
     "seoTitle": "Social Media | Local Church Gathering, Smithville TN",
     "description": "Follow our Smithville, TN church on Facebook, Instagram, YouTube, and TikTok for messages, encouragement, and updates throughout the week.",
