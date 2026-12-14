@@ -1,6 +1,6 @@
 {
   "brand": "Church.",
-  "version": "2.15",
+  "version": "2.16",
   "updated": "2026-12-14",
   "banner": {
     "text": "🙏 Ladies Prayer Night: Register Here",
@@ -33,13 +33,13 @@
     {"id": "heather-young", "name": "Heather Young", "jobTitle": "Core Team", "image": "img/team/chris-heather-young.jpg"},
     {"id": "dave-holley", "name": "Dave Holley", "jobTitle": "Worship Team Leader", "image": "img/team/dave-robin-holley.jpg"},
     {"id": "robin-holley", "name": "Robin Holley", "jobTitle": "Core Team", "image": "img/team/dave-robin-holley.jpg"},
-    {"id": "bubba-holley", "name": "David \"Bubba\" Holley", "jobTitle": "Worship Team", "image": "img/team/bubba-holley.jpg"},
     {"id": "ken-schoonover", "name": "Ken Schoonover", "jobTitle": "Production & Security Team Leader", "image": "img/team/ken-jessica-schoonover.jpg"},
     {"id": "jessica-schoonover", "name": "Jessica Schoonover", "jobTitle": "Admin Team Leader", "image": "img/team/ken-jessica-schoonover.jpg"},
     {"id": "josh-king", "name": "Josh King", "jobTitle": "Worship Team", "image": "img/team/josh-alicia-king.jpg"},
     {"id": "alicia-king", "name": "Alicia King", "jobTitle": "Worship Team", "image": "img/team/josh-alicia-king.jpg"},
-    {"id": "brian-cygan", "name": "Brian Cygan", "jobTitle": "Core Team", "image": "img/team/brian-cygan.jpg"},
-    {"id": "gerianne-cygan", "name": "Gerianne Cygan", "jobTitle": "Core Team", "image": "img/team/gerianne-cygan.jpg"}
+    {"id": "brian-cygan", "name": "Brian Cygan", "jobTitle": "Core Team", "image": "img/team/brian-gerianne-cygan.jpg"},
+    {"id": "gerianne-cygan", "name": "Gerianne Cygan", "jobTitle": "Core Team", "image": "img/team/brian-gerianne-cygan.jpg"},
+    {"id": "bubba-holley", "name": "David \"Bubba\" Holley", "jobTitle": "Worship Team", "image": "img/team/bubba-holley.jpg"}
   ],
   "latestMessage": {
     "videoId": "Ch5v8IkeVPw",
