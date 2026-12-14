@@ -3197,8 +3197,9 @@ body:has(.lcg-top) .c-section {
 .pm-loading[hidden] { display: none; }
 
 .pm-pins { position: absolute; inset: 0; pointer-events: none; }
-.pm-stage { touch-action: pan-y; cursor: grab; }
-.is-zoomed .pm-stage { touch-action: none; }
+.pm-stage { touch-action: pan-y; }
+.pm-stage.is-pannable { touch-action: none; cursor: grab; }
+.pm-stage.is-pannable:active { cursor: grabbing; }
 .pm-counties path { fill: none; stroke: rgba(29, 42, 68, 0.28); stroke-width: 0.6; vector-effect: non-scaling-stroke; pointer-events: none; }
 .pm-circles circle { fill: rgba(200, 162, 74, 0.28); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .pm-place-label { position: absolute; z-index: 0; padding: 1px 6px; background: rgba(255, 255, 255, 0.85); color: var(--ink); font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; transform: translate(-50%, 12px); pointer-events: none; }

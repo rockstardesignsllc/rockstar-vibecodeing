@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.22 — 2026-12-14
+- Prayer Map on phones: once the map is zoomed in (by + or by tapping a state), one finger drags the map around instead of scrolling the page. Zoomed all the way out, the page scrolls as usual.
+
 ## v2.21 — 2026-12-14
 - Prayer Map page always opens at the top instead of the browser putting a reloaded page back down at the form.
 
