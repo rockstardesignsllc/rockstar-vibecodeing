@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rockstar inventory FTP inbox v1.0 | Updated 2026-12-08 14:50 UTC
+# Rockstar inventory FTP inbox v1.1 | Updated 2026-12-08 14:30 UTC
 #
 # Paste this whole file into a new DigitalOcean droplet's "User data" box (Ubuntu 24.04).
 # Before pasting, replace PASTE_FEED_UPLOAD_URL_HERE with the dealer's feed upload URL
@@ -9,7 +9,9 @@
 #   - one FTP/FTPS (port 21) and SFTP (port 22) login per dealer, landing in /srv/feeds/<dealer>/upload
 #   - every 5 minutes, the newest finished file in that folder is posted to the dealer's feed URL
 #   - the login details are written to /root/ftp-accounts.txt (read it from the droplet's Console)
-# Add another dealer later, from the droplet's Console:  add-feed-dealer <dealer-slug> <feed-upload-url>
+# Add another dealer later, from the droplet's Console:  add-feed-dealer <dealer-slug> [feed-upload-url]
+# Set or change a dealer's feed URL later:                set-feed-url <dealer-slug> <feed-upload-url>
+# FEED_URL may stay as the placeholder; files that arrive before the URL is set are posted once it is.
 
 FEED_DEALER="jayhodgeford"
 FEED_URL="PASTE_FEED_UPLOAD_URL_HERE"
@@ -69,19 +71,18 @@ EOF
 
 cat > /usr/local/bin/add-feed-dealer <<'EOF'
 #!/bin/bash
-# Usage: add-feed-dealer <dealer-slug> <feed-upload-url>
-# Creates the dealer's FTP/SFTP login and folder, and saves the URL its files are posted to.
+# Usage: add-feed-dealer <dealer-slug> [feed-upload-url]
+# Creates the dealer's FTP/SFTP login and folder, and saves the URL its files are posted to (or set it later with set-feed-url).
 set -euo pipefail
 slug="$1"
-url="$2"
+url="${2:-}"
 [[ "$slug" =~ ^[a-z0-9-]+$ ]] || { echo "dealer slug must be lowercase letters, digits or dashes"; exit 1; }
-[[ "$url" == https://* ]] || { echo "feed URL must start with https://"; exit 1; }
 id "$slug" >/dev/null 2>&1 || useradd --home-dir "/srv/feeds/$slug" --no-create-home --shell /usr/sbin/nologin --gid feeds "$slug"
 install -d -o root -g root -m 755 "/srv/feeds/$slug"
 install -d -o "$slug" -g feeds -m 755 "/srv/feeds/$slug/upload"
 grep -qx "$slug" /etc/vsftpd.userlist || echo "$slug" >> /etc/vsftpd.userlist
+if [[ "$url" == https://* ]]; then /usr/local/bin/set-feed-url "$slug" "$url"; fi
 umask 077
-printf '%s\n' "$url" > "/etc/rockstar-feeds/$slug.url"
 password="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 20)"
 echo "$slug:$password" | chpasswd
 ip="$(curl -s http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address)"
@@ -100,6 +101,18 @@ systemctl reload vsftpd ssh 2>/dev/null || systemctl restart vsftpd ssh
 echo "Added $slug. Login details: cat /root/ftp-accounts.txt"
 EOF
 chmod 755 /usr/local/bin/add-feed-dealer
+
+cat > /usr/local/bin/set-feed-url <<'EOF'
+#!/bin/bash
+# Usage: set-feed-url <dealer-slug> <feed-upload-url>
+set -euo pipefail
+[[ "${2:-}" == https://* ]] || { echo "Usage: set-feed-url <dealer-slug> <https feed upload URL>"; exit 1; }
+id "$1" >/dev/null 2>&1 || { echo "No dealer $1; run add-feed-dealer first"; exit 1; }
+umask 077
+printf '%s\n' "$2" > "/etc/rockstar-feeds/$1.url"
+echo "Feed URL saved for $1. New files are posted within 5 minutes."
+EOF
+chmod 755 /usr/local/bin/set-feed-url
 
 cat > /usr/local/bin/rockstar-feed-push <<'EOF'
 #!/bin/bash
