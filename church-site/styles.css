@@ -3084,7 +3084,7 @@ body:has(.lcg-top) .c-section {
 
 .team-hero__ransom { gap: 8px; font-size: clamp(3.4rem, 7vw, 6rem); }
 .team-hero__ransom > span { min-width: 1em; text-align: center; }
-.team-hero__note { margin: 0; font-size: 1.2rem; }
+.team-hero__note { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; font-size: clamp(1.15rem, 2vw, 1.5rem); text-align: center; }
 
 .team-pastors {
     padding: 80px 20px 40px;
