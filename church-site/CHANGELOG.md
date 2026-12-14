@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.15 — 2026-12-14
+- Team page: Chris and Heather Young now share one row, with a photo of the two of them and two candids tucked in. Heather added to the team schema and the share image collage.
+
 ## v2.14 — 2026-12-14
 - Team page share image (`og/og-team.png`) now shows every team photo in the collage, so everyone is on it.
 
