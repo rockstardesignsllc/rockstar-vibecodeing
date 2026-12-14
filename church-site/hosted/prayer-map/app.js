@@ -558,6 +558,13 @@
     setInterval(loadPins, 60000);
   }
 
+  /* The page always opens at the top. Browsers otherwise put a reloaded page back where it was, often down at the form. */
+  if (!location.hash) {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    window.addEventListener('load', function () { if (window.scrollY > 0 && !location.hash) window.scrollTo(0, 0); });
+  }
+
   $('back').addEventListener('click', zoomOut);
   $('zoom-in').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(2); });
   $('zoom-out').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(0.5); });
