@@ -242,7 +242,13 @@ def website_node():
 
 def webpage_node(meta):
     url = page_url(meta)
-    return {"@type": "WebPage", "@id": url + "#webpage", "url": url, "name": meta.get("seoTitle", meta["title"]), "description": meta.get("description", ""), "isPartOf": {"@id": CONFIG["siteUrl"] + "/#website"}, "about": {"@id": CONFIG["siteUrl"] + "/#church"}, "inLanguage": "en-US", "breadcrumb": {"@id": url + "#breadcrumb"}}
+    node = {"@type": meta.get("pageType", "WebPage"), "@id": url + "#webpage", "url": url, "name": meta.get("seoTitle", meta["title"]), "description": meta.get("description", ""), "isPartOf": {"@id": CONFIG["siteUrl"] + "/#website"}, "about": {"@id": CONFIG["siteUrl"] + "/#church"}, "inLanguage": "en-US", "breadcrumb": {"@id": url + "#breadcrumb"}}
+    og = f"og-{meta['slug']}.png"
+    if (OG_IMAGES / og).is_file():
+        node["primaryImageOfPage"] = {"@type": "ImageObject", "url": f"{ASSETS_BASE}/og/{og}", "width": 1200, "height": 630}
+    if meta["slug"] == "team":
+        node["mainEntity"] = {"@id": url + "#team"}
+    return node
 
 
 def breadcrumb_node(meta):
@@ -291,6 +297,35 @@ def person_node():
     }
 
 
+def team_nodes(meta):
+    """Each person on the team page (`team` in site.config.json) as a Person, plus the list they belong to."""
+    c = CONFIG
+    url = page_url(meta)
+    people = []
+    for m in c["team"]:
+        person = {
+            "@type": "Person",
+            "@id": c["siteUrl"] + "/#" + m["id"],
+            "name": m["name"],
+            "jobTitle": m["jobTitle"],
+            "image": ASSETS_BASE + "/" + m["image"],
+            "worksFor": {"@id": c["siteUrl"] + "/#church"},
+            "memberOf": {"@id": c["siteUrl"] + "/#church"},
+            "url": url,
+        }
+        if m["id"] == "mat-koenig":
+            person["url"] = c["siteUrl"] + "/pastor-mat"
+        people.append(person)
+    team_list = {
+        "@type": "ItemList",
+        "@id": url + "#team",
+        "name": "The Church. team",
+        "numberOfItems": len(people),
+        "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": {"@id": p["@id"]}} for i, p in enumerate(people)],
+    }
+    return [*people, team_list]
+
+
 def schema_json(meta):
     graph = [org_node(), website_node(), webpage_node(meta), breadcrumb_node(meta)]
     if meta.get("schema") == "books":
@@ -299,6 +334,8 @@ def schema_json(meta):
         graph.append(event_node())
     if meta["slug"] == "pastor-mat":
         graph.append(person_node())
+    if meta["slug"] == "team":
+        graph.extend(team_nodes(meta))
     data = {"@context": "https://schema.org", "@graph": graph}
     return json.dumps(data, indent=2, ensure_ascii=False)
 

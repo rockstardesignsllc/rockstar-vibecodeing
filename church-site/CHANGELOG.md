@@ -3,6 +3,11 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.13 — 2026-12-14
+- Team page schema: the page is an `AboutPage` whose main entity is an `ItemList` of every team member, each a `Person` with name, role (`jobTitle`), photo and a link to the church (`worksFor`, `memberOf`). The roster lives once in `team` in `site.config.json`. Mat keeps the same `#mat-koenig` id as on the Pastor Mat page.
+- Every page with a share image now names it in its schema as `primaryImageOfPage`.
+- `pages.json` takes an optional `pageType` for the page's schema type.
+
 ## v2.12 — 2026-12-14
 - New Meet the Team page (`/team`) so people can spot who "talk to someone from the team" means on Sundays. Torn strip hero with TEAM in ransom letters and "Got questions? Look for these familiar faces." Then a big featured row for each person or couple (Pastor Mat and Dara first), alternating sides: a large taped color photo with black and white candids tucked over the corners, their name on a torn strip and their roles in typewriter.
 - "Team" added to the top menu and the footer quick links.
