@@ -59,6 +59,7 @@ def tokens():
         "{{ASSETS}}": ASSETS_BASE,
         "{{MESSAGE_VIDEO_ID}}": c["latestMessage"]["videoId"],
         "{{MESSAGE_TITLE}}": html.escape(c["latestMessage"]["title"]),
+        "{{PRAYER_MAP_API}}": c["prayerMapApi"],
     }
 
 
@@ -381,6 +382,8 @@ def scripts(meta):
     out = []
     if meta.get("formEmbed"):
         out.append(FORM_EMBED)
+    if meta.get("app"):
+        out.append(f'<script src="{ASSETS_BASE}/{meta["app"]}?v={CONFIG["version"]}"></script>')
     out.append(NAV_SCRIPT)
     return "\n\n".join(out)
 
@@ -447,6 +450,7 @@ def banner_expiry():
 def build_loader(meta):
     """The JS served at assets.rockstarinfo.com/church/<slug>.js — injects CSS + HTML + schema + embeds."""
     forms = "add('https://link.localchurchgathering.com/js/form_embed.js');" if meta.get("formEmbed") else ""
+    app = f"add(A+'/{meta['app']}?v={CONFIG['version']}');" if meta.get("app") else ""
     return (
         f"/* {CONFIG['seoName']} — {meta['slug']} — v{CONFIG['version']} · {CONFIG['updated']} */\n"
         "(function(){\n"
@@ -463,7 +467,7 @@ def build_loader(meta):
         "  var t=mount.querySelector('.nav-toggle'),m=mount.querySelector('.mobile-nav');\n"
         "  if(t&&m){t.addEventListener('click',function(){var o=m.classList.toggle('is-open');t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');});}\n"
         "  function add(src){var e=document.createElement('script');e.src=src;e.async=true;document.body.appendChild(e);}\n"
-        f"  {forms}\n"
+        f"  {forms}{app}\n"
         "})();\n"
     )
 
@@ -513,6 +517,9 @@ def main():
     # Social share (OG) images, served from the asset host at /church/og/.
     if OG_IMAGES.is_dir():
         shutil.copytree(OG_IMAGES, HOSTED / "og", dirs_exist_ok=True)
+    # Interactive page apps (the Prayer Map script and its state outlines), served at /church/<app>/.
+    for app_dir in sorted({pathlib.PurePosixPath(meta["app"]).parent.as_posix() for meta in PAGES if meta.get("app")}):
+        shutil.copytree(HERE / app_dir, HOSTED / app_dir, dirs_exist_ok=True)
     for meta in PAGES:
         (DIST / f"{meta['slug']}.html").write_text(build_page(meta))
         (HOSTED / f"{meta['slug']}.js").write_text(build_loader(meta))

@@ -60,6 +60,12 @@
     "sticky": { "label": "Family Meal", "sub": "Last Sunday after worship", "href": "#rsvp", "btn": "RSVP" }
   },
   {
+    "slug": "prayer-map", "file": "prayer-map.html", "title": "Prayer Map", "path": "/prayer-map", "formEmbed": false, "app": "prayer-map/app.js",
+    "seoTitle": "Prayer Map | Local Church Gathering, Smithville TN",
+    "description": "See who's praying over every state, county and city across America, then claim a place and commit to pray for a day, a week or a month.",
+    "sticky": { "label": "Prayer Map", "sub": "Claim a place to pray", "href": "#pm-join", "btn": "Pray" }
+  },
+  {
     "slug": "privacy-policy", "file": "privacy-policy.html", "title": "Privacy Policy", "path": "/privacy-policy", "formEmbed": false,
     "seoTitle": "Privacy Policy | Local Church Gathering, Smithville TN",
     "description": "How Local Church Gathering in Smithville, TN collects, uses, and protects your information, including your text messaging preferences.",

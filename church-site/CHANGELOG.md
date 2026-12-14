@@ -3,6 +3,11 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.18 — 2026-12-14
+- New Prayer Map page (`/prayer-map`), not in the menu yet. Torn strip hero with live counts, a navy board holding the live US map (tap a state to zoom, tap a 🙏 to see who's praying, nearby pins merge into one numbered pin, Past prayers in the bottom right corner) and the signup form. The map and form run from `prayer-map/app.js` and talk to the Prayer Map Worker (`prayerMapApi` in `site.config.json`, see `prayer-map/README.md`).
+- `pages.json` takes an optional `app`: a script the page's loader adds, published from its folder (here `prayer-map/`) to the asset host.
+- New `{{PRAYER_MAP_API}}` token.
+
 ## v2.17 — 2026-12-14
 - Email image: `email/assets/gas-giveaway.gif`, the animated 12/20 gas giveaway announcement (600px wide) for the Dec 14 teaser email, served at `/church/email/gas-giveaway.gif`.
 
