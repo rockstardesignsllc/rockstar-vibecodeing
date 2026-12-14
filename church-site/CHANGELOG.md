@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.14 — 2026-12-14
+- Team page share image (`og/og-team.png`) now shows every team photo in the collage, so everyone is on it.
+
 ## v2.13 — 2026-12-14
 - Team page schema: the page is an `AboutPage` whose main entity is an `ItemList` of every team member, each a `Person` with name, role (`jobTitle`), photo and a link to the church (`worksFor`, `memberOf`). The roster lives once in `team` in `site.config.json`. Mat keeps the same `#mat-koenig` id as on the Pastor Mat page.
 - Every page with a share image now names it in its schema as `primaryImageOfPage`.
