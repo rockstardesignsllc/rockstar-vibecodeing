@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.16 — 2026-12-14
+- Team page: Brian and Gerianne Cygan share one row like the other couples. David "Bubba" Holley moves to the bottom, after the Core Team couples. Share image and schema follow the new order.
+
 ## v2.15 — 2026-12-14
 - Team page: Chris and Heather Young now share one row, with a photo of the two of them and two candids tucked in. Heather added to the team schema and the share image collage.
 
