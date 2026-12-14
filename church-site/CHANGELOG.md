@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.21 — 2026-12-14
+- Prayer Map page always opens at the top instead of the browser putting a reloaded page back down at the form.
+
 ## v2.20 — 2026-12-14
 - Prayer Map round 2 (with Prayer Map Worker v1.1):
   - Smaller 🙏 pins, one per person. People praying over the same place spread out around it, so ten people over Sparta show as ten pins across Sparta. Pins only merge into a numbered pin when they'd overlap on screen.
