@@ -1,8 +1,10 @@
 import { adminPage } from './admin';
-import { heldEmail, reminderEmail } from './emails';
+import { centralDate, centralHour, previousMonth } from './central';
+import { heldEmail, reminderEmail, wrapUpEmail } from './emails';
 import { highLevelReady, sendEmail, syncContact } from './highlevel';
 import { placeLists, resolveZip } from './places';
 import { emailDomainTakesMail } from './contact';
+import { prayerToken, verifiedPinIds } from './prayed';
 import { ACTIVE_PER_PERSON, PrayerMap, toPublic } from './store';
 import { ADMIN_ACTIONS, type AdminAction, type Env, type PinRecord } from './types';
 import { InvalidSignup, parseSignup } from './validate';
@@ -20,11 +22,6 @@ const json = (data: unknown, status = 200, cache = 'no-store'): Response =>
 	new Response(JSON.stringify(data), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
 
 const store = (env: Env): DurableObjectStub<PrayerMap> => env.PRAYER_MAP.get(env.PRAYER_MAP.idFromName('main'));
-
-/** Today's date in Central time, "2026-12-14". */
-const centralDate = (ms: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(ms);
-const centralHour = (ms: number): number =>
-	Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' }).format(ms));
 
 /** The hour (Central) the daily reminder emails go out. */
 const REMINDER_HOUR = 8;
@@ -86,6 +83,20 @@ async function submit(request: Request, env: Env, ctx: ExecutionContext): Promis
 	}
 }
 
+/** The "I prayed today" button: the page posts the signed token from the reminder email. */
+async function prayed(request: Request, env: Env): Promise<Response> {
+	const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+	const { success } = await env.SUBMIT_LIMITER.limit({ key: `prayed:${ip}` });
+	if (!success) return json({ error: 'Please wait a minute and try again.' }, 429);
+	const body = await readJson(request);
+	const token = typeof body?.token === 'string' ? body.token : '';
+	const ids = await verifiedPinIds(env, token);
+	if (ids.length === 0) return json({ error: "We couldn't match that prayer link." }, 400);
+	const results = await store(env).recordPrayer(ids, centralDate(Date.now()));
+	if (results.length === 0) return json({ error: 'That prayer commitment has finished. Thank you for praying!', finished: true }, 410);
+	return json({ ok: true, results });
+}
+
 async function moderate(request: Request, env: Env, id: string, action: string): Promise<Response> {
 	if (!isAdmin(request, env)) return json({ error: 'Not allowed' }, 403);
 	if (!(ADMIN_ACTIONS as readonly string[]).includes(action)) return json({ error: 'Unknown action' }, 400);
@@ -93,20 +104,35 @@ async function moderate(request: Request, env: Env, id: string, action: string):
 	return json({ ok: changed }, changed ? 200 : 404);
 }
 
-async function sendReminders(env: Env): Promise<void> {
+function byContact<T>(items: T[], contactOf: (item: T) => string): Map<string, T[]> {
+	const groups = new Map<string, T[]>();
+	for (const item of items) groups.set(contactOf(item), [...(groups.get(contactOf(item)) ?? []), item]);
+	return groups;
+}
+
+/** 8 AM Central: today's reminders, then a wrap up for every commitment that finished since yesterday. */
+async function sendDailyEmails(env: Env): Promise<void> {
 	const now = Date.now();
 	if (centralHour(now) !== REMINDER_HOUR || !highLevelReady(env)) return;
 	const today = centralDate(now);
 	const due = await store(env).dueReminders(today);
-	const byContact = new Map<string, PinRecord[]>();
-	for (const pin of due) byContact.set(pin.contactId, [...(byContact.get(pin.contactId) ?? []), pin]);
-	for (const [contactId, pins] of byContact) {
-		const message = reminderEmail(env, pins);
+	for (const [contactId, pins] of byContact(due, (pin) => pin.contactId)) {
+		const message = reminderEmail(env, pins, await prayerToken(env, pins.map((pin) => pin.id)));
 		try {
 			await sendEmail(env, contactId, message.subject, message.html);
 			await store(env).markReminded(pins.map((pin) => pin.id), today);
 		} catch (error) {
 			console.error('Prayer Map reminder failed', contactId, error);
+		}
+	}
+	const finished = await store(env).dueWrapUps();
+	for (const [contactId, items] of byContact(finished, (item) => item.pin.contactId)) {
+		const message = wrapUpEmail(env, items);
+		try {
+			await sendEmail(env, contactId, message.subject, message.html);
+			await store(env).markWrapped(items.map((item) => item.pin.id));
+		} catch (error) {
+			console.error('Prayer Map wrap up failed', contactId, error);
 		}
 	}
 }
@@ -117,8 +143,9 @@ export default {
 		const path = url.pathname.replace(/\/+$/, '') || '/';
 		if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
-		if (request.method === 'GET' && path === '/api/pins') return json(await store(env).publicMap(), 200, 'public, max-age=10');
+		if (request.method === 'GET' && path === '/api/pins') return json(await store(env).publicMap(previousMonth(Date.now())), 200, 'public, max-age=10');
 		if (request.method === 'POST' && path === '/api/pins') return submit(request, env, ctx);
+		if (request.method === 'POST' && path === '/api/prayed') return prayed(request, env);
 
 		const places = path.match(/^\/api\/places\/([A-Za-z]{2})$/);
 		if (request.method === 'GET' && places?.[1]) {
@@ -147,6 +174,6 @@ export default {
 	},
 
 	async scheduled(_controller, env, ctx): Promise<void> {
-		ctx.waitUntil(sendReminders(env));
+		ctx.waitUntil(sendDailyEmails(env));
 	}
 } satisfies ExportedHandler<Env>;

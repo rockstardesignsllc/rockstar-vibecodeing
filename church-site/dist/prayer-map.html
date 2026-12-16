@@ -1,4 +1,4 @@
-<!-- Local Church Gathering (Church.) — prayer-map — v2.23 · updated 2026-12-14 -->
+<!-- Local Church Gathering (Church.) — prayer-map — v2.24 · updated 2026-12-16 -->
 <!-- SITE BANNER (site.config.json "banner") -->
 <div class="alert-banner alert-banner--scroll" id="lcg-banner" role="region" aria-label="Announcement">
   <div class="alert-banner__track">
@@ -107,6 +107,10 @@
         <p class="page-hero__lead">
           Pick a state, a county or a city and commit to praying for it for a day, a week or a month. Every 🙏 on the map is someone praying for that place right now.
         </p>
+        <div class="pm-month" data-pm-month hidden>
+          <p class="pm-month__eyebrow">🙏 Last month</p>
+          <p class="pm-month__text" data-pm-month-text></p>
+        </div>
         <div class="page-hero__actions">
           <a href="#pm-join" class="btn btn-primary">Claim a Place to Pray</a>
           <a href="#pm-map" class="btn btn-secondary">See Who's Praying</a>
@@ -139,6 +143,12 @@
           <h2 class="pm-head__title"><span class="cut-strip cut-strip--gold cut-tilt-l" data-pm-title>Praying now across America</span></h2>
         </div>
         <button type="button" class="pm-back" data-pm-back hidden>&larr; All of America</button>
+      </div>
+
+      <div class="pm-prayed" data-pm-prayed role="status" hidden>
+        <span class="pm-prayed__icon" aria-hidden="true">🙏</span>
+        <p data-pm-prayed-text></p>
+        <button type="button" data-pm-prayed-close aria-label="Close">&times;</button>
       </div>
 
       <div class="pm-mapcard">
@@ -183,6 +193,7 @@
     </div>
 
     <form class="pm-form" data-pm-form novalidate>
+      <p class="pm-again-note" data-pm-again-note hidden>Welcome back! We filled in the same place for you. Add your name and info and you're praying again.</p>
       <div class="pm-row">
         <label class="pm-field"><span>First name</span><input name="firstName" autocomplete="given-name" maxlength="40" required></label>
         <label class="pm-field"><span>Last name</span><input name="lastName" autocomplete="family-name" maxlength="40" required></label>
@@ -491,7 +502,7 @@
   ]
 }
 </script>
-<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.23"></script>
+<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.24"></script>
 
 <script>
   function lcgDropdowns(root){var g=root.querySelectorAll('.nav-group');function shut(x){for(var i=0;i<g.length;i++)if(g[i]!==x){g[i].classList.remove('is-open');g[i].querySelector('.nav-group__btn').setAttribute('aria-expanded','false');}}for(var i=0;i<g.length;i++)(function(n){var b=n.querySelector('.nav-group__btn');b.addEventListener('click',function(e){e.stopPropagation();var o=n.classList.toggle('is-open');b.setAttribute('aria-expanded',o?'true':'false');shut(n);});})(g[i]);document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.nav-group'))shut(null);});document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null);});}

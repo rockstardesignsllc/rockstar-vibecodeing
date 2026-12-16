@@ -51,6 +51,13 @@
     if (ms < DAY) { var h = Math.max(1, Math.round(ms / 3600000)); return h + (h === 1 ? ' hour' : ' hours') + ' left'; }
     var d = Math.ceil(ms / DAY); return d + (d === 1 ? ' day' : ' days') + ' left';
   }
+  /** "prayed 3 days so far" while it runs, "prayed 6 of 7 days" once it's done. */
+  function prayedText(pin, done) {
+    var n = pin.prayedDays || 0;
+    if (!n) return '';
+    if (pin.days === 1) return 'prayed 🙏';
+    return done ? 'prayed ' + n + ' of ' + pin.days + ' days' : 'prayed ' + n + (n === 1 ? ' day' : ' days') + ' so far';
+  }
   function ended(pin) { return new Date(pin.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
 
   /* ── Map drawing ─────────────────────────────────────────────── */
@@ -364,7 +371,7 @@
   }
 
   function pinLine(p) {
-    return '<li><strong>' + esc(p.name) + '</strong> is praying for <em>' + esc(lower(p.focus)) + '</em><span>' + length(p.days) + ' · ' + left(p) + '</span></li>';
+    return '<li><strong>' + esc(p.name) + '</strong> is praying for <em>' + esc(lower(p.focus)) + '</em><span>' + length(p.days) + ' · ' + left(p) + (p.prayedDays ? ' · ' + prayedText(p, false) : '') + '</span></li>';
   }
 
   function showPop(g, anchor) {
@@ -404,7 +411,7 @@
     $('past-count').textContent = data.past.length;
     $('past-btn').hidden = data.past.length === 0;
     $('past-list').innerHTML = data.past.map(function (p) {
-      return '<li><strong>' + esc(p.name) + '</strong> prayed over ' + esc(p.label) + ' for ' + esc(lower(p.focus)) + '<span>' + length(p.days) + ' · ended ' + ended(p) + '</span></li>';
+      return '<li><strong>' + esc(p.name) + '</strong> prayed over ' + esc(p.label) + ' for ' + esc(lower(p.focus)) + '<span>' + length(p.days) + ' · ended ' + ended(p) + (p.prayedDays ? ' · ' + prayedText(p, true) : '') + '</span></li>';
     }).join('');
   }
 
@@ -417,7 +424,20 @@
     set('states', Object.keys(st).length);
   }
 
-  function render() { drawPins(); renderPast(); renderRoll(); renderStats(); }
+  /** The "last month" blurb. It stays hidden until a finished month has prayer on it. */
+  function renderMonth(m) {
+    var box = $('month');
+    if (!m) { box.hidden = true; return; }
+    var month = m.label.replace(/ \d{4}$/, '');
+    var plural = function (n, one, many) { return n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many); };
+    var over = plural(m.places, 'place', 'places') + ' in ' + plural(m.states, 'state', 'states');
+    $('month-text').textContent = m.prayers
+      ? 'In ' + month + ', ' + plural(m.people, 'person', 'people') + ' prayed ' + plural(m.prayers, 'time', 'times') + ' over ' + over + '.'
+      : 'In ' + month + ', ' + plural(m.people, 'person', 'people') + ' committed to pray over ' + over + '.';
+    box.hidden = false;
+  }
+
+  function render() { drawPins(); renderPast(); renderRoll(); renderStats(); renderMonth(data.lastMonth); }
 
   function loadPins() {
     return fetch(API + '/api/pins').then(function (r) { return r.json(); }).then(function (d) {
@@ -549,6 +569,58 @@
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  /* ── Links from the emails ───────────────────────────────────── */
+  var params = new URLSearchParams(location.search);
+
+  /** Drops the email's query values from the address bar so a reload or a shared link doesn't repeat them. */
+  function cleanUrl(keys) {
+    var url = new URL(location.href);
+    keys.forEach(function (k) { url.searchParams.delete(k); });
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+
+  /** "I prayed today" from the reminder email. The page posts it, so email link checkers can't count a prayer. */
+  function countPrayer(token) {
+    var box = $('prayed'), text = $('prayed-text');
+    box.hidden = false;
+    text.textContent = 'Counting your prayer…';
+    fetch(API + '/api/prayed', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { text.textContent = d.error || 'We couldn’t count that one. Thank you for praying!'; return; }
+        var r = d.results[0];
+        if (d.results.length > 1) {
+          text.textContent = 'Thank you for praying today! We counted it for all ' + d.results.length + ' of the places you’re covering.';
+        } else if (r.days === 1) {
+          text.textContent = 'Thank you for praying over ' + r.label + ' today!';
+        } else {
+          text.textContent = (r.counted ? 'Thank you for praying! ' : 'Today’s prayer is already counted. ') + 'That’s day ' + r.day + ' of ' + r.days + ' over ' + r.label + ', and you’ve prayed ' + r.prayedDays + (r.prayedDays === 1 ? ' day' : ' days') + ' so far.';
+        }
+        loadPins();
+      })
+      .catch(function () { text.textContent = 'We couldn’t reach the map. Try the button in your email again in a minute.'; });
+  }
+
+  /** "Want to pray again?" from the wrap up email: fills in the same place, focus and length. */
+  function prefillAgain() {
+    var k = params.get('kind'), st = (params.get('state') || '').toUpperCase(), place = params.get('place') || '';
+    var radio = form.querySelector('input[name="kind"][value="' + k + '"]');
+    if (radio) radio.checked = true;
+    if (stateByAbbr[st]) form.state.value = st;
+    (params.get('focus') || '').split(',').forEach(function (f) {
+      var box = form.querySelector('input[name="focus"][value="' + f.replace(/"/g, '') + '"]');
+      if (box) box.checked = true;
+    });
+    var days = form.querySelector('input[name="days"][value="' + (params.get('days') || '').replace(/\D/g, '') + '"]');
+    if (days) days.checked = true;
+    refreshPlaceField();
+    if (k === 'community') { form.zip.value = place.replace(/\D/g, '').slice(0, 5); checkZip(); }
+    else if (k === 'city' || k === 'county') form.place.value = place;
+    if (stateByAbbr[st]) zoomTo(st);
+    $('again-note').hidden = false;
+    cleanUrl(['again', 'kind', 'state', 'place', 'focus', 'days']);
+  }
+
   /* ── Start ───────────────────────────────────────────────────── */
   function start(map) {
     states = map.states;
@@ -557,6 +629,7 @@
     drawStates();
     wireGestures();
     $('loading').hidden = true;
+    if (params.get('again')) prefillAgain();
     loadPins();
     setInterval(loadPins, 60000);
   }
@@ -568,6 +641,8 @@
     window.addEventListener('load', function () { if (window.scrollY > 0 && !location.hash) window.scrollTo(0, 0); });
   }
 
+  if (params.get('prayed')) { countPrayer(params.get('prayed')); cleanUrl(['prayed']); }
+  $('prayed-close').addEventListener('click', function () { $('prayed').hidden = true; });
   $('back').addEventListener('click', zoomOut);
   $('zoom-in').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(2); });
   $('zoom-out').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(0.5); });
