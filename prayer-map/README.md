@@ -34,6 +34,17 @@ Ladies Prayer Night.
   delete pins at `/admin` (opened from the "Prayer Map" Custom Menu Link in the church HighLevel sidebar).
 - **Daily reminders**: people who tick the box get one email a day at 8 AM Central while their commitment runs, sent
   through HighLevel Conversations so it shows in the contact's history.
+- **"I prayed today"**: each reminder has a gold button linking to the map page with a signed token
+  (`?prayed=<pinId>.<sig>`, HMAC keyed by `ADMIN_KEY`, `src/prayed.ts`). The page posts it to `POST /api/prayed`, so email
+  link scanners never count a prayer. One count per pin per Central date, while the pin runs and for a day after. The
+  public map shows each pin's `prayedDays`.
+- **Wrap up email**: at the 8 AM run, every live pin that finished since the last run gets one email (grouped per
+  contact): "Great job! You prayed 6 of 7 days", or a plain thank you when nobody tapped. Its "Want to pray again? Click
+  here" button opens the form filled in with the same place, focus and length (`?again=1&kind=&state=&place=&focus=&days=`).
+  Goes to everyone with a HighLevel contact, reminders or not. Pins that ended before v1.2 are skipped.
+- **Last month**: `GET /api/pins` also returns `lastMonth` for the previous Central calendar month: people with a live
+  commitment running that month, prayer taps, places and states. Null (and the page blurb hidden) when the month had
+  none, so it first shows on Jan 1 2027 for December.
 
 ## Setup
 
@@ -65,6 +76,11 @@ Ladies Prayer Night.
 - Run `npm run typecheck` before deploying.
 
 ## Changelog
+
+### v1.2 — 2026-12-16
+- "I prayed today" button in the reminder email, counted once a day per pin (`POST /api/prayed`, new `prayed` table).
+- Wrap up email the morning after a commitment ends, with days prayed and a "Want to pray again?" button.
+- `lastMonth` totals and `prayedDays` on every public pin.
 
 ### v1.1 — 2026-12-14
 - Public names are initials only ("MK"), for old pins too.

@@ -3,6 +3,13 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.24 — 2026-12-16
+- Prayer Map prayer tracking (with Prayer Map Worker v1.2):
+  - The "I prayed today" button in the reminder email lands on the map with a gold thank you ("That's day 3 of 7 over Sparta, TN").
+  - Pin popups and Past prayers show days prayed ("prayed 3 days so far", "prayed 6 of 7 days").
+  - "Last month" blurb in the hero, updated by itself on the 1st ("In December, 42 people prayed 186 times over 31 places in 12 states."). Hidden until a finished month has prayer on it.
+  - "Want to pray again?" links from the wrap up email open the form filled in with the same place, focus and length.
+
 ## v2.23 — 2026-12-14
 - New menu (Mat approved): About ▾ (Meet the Team, What We Believe, Meet with Pastor Mat, Generosity, Resources), Gather ▾ (Plan Your Visit, Community Meal), Prayer ▾ (Prayer Map, Ladies Prayer Night), Watch ▾ (Messages, Worship Lyrics, Blog, Social Media), Connect, then two pills: red "Giving Tree" (was ARISE, same link) and green "GIVE" (Tithe.ly form, new tab). Home is the Church. logo. Church Merch stays in the footer.
 - Menu items with `children` in `site.config.json` render as dropdowns (hover or tap to open, Escape or a tap elsewhere closes). On phones each dropdown's links are listed under a small heading. `"pill": "green"` makes a green pill.

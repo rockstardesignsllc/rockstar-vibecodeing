@@ -59,6 +59,8 @@ export interface PinRecord extends NewPin {
 	endsAt: number;
 	contactId: string;
 	lastReminded: string;
+	/** True once the "you finished" email has gone out (or the pin ended without one). */
+	wrapped: boolean;
 }
 
 /** A "community" pin covers this many miles around its ZIP code. */
@@ -77,11 +79,38 @@ export interface PublicPin {
 	days: Duration;
 	createdAt: number;
 	endsAt: number;
+	/** Days this person tapped "I prayed today". Never more than the commitment's days. */
+	prayedDays: number;
+}
+
+/** The page's "last month" blurb: a finished calendar month in Central time. */
+export interface MonthStats {
+	/** "December 2026" */
+	label: string;
+	/** People who had a live commitment running at any point that month. */
+	people: number;
+	/** "I prayed today" taps dated that month. */
+	prayers: number;
+	places: number;
+	states: number;
 }
 
 export interface PublicMap {
 	active: PublicPin[];
 	past: PublicPin[];
+	/** Null until a finished month has prayer on it. */
+	lastMonth: MonthStats | null;
+}
+
+/** What a prayer tap answers for one pin. */
+export interface PrayedResult {
+	id: string;
+	label: string;
+	day: number;
+	days: Duration;
+	prayedDays: number;
+	/** False when today was already counted. */
+	counted: boolean;
 }
 
 export type AdminAction = 'approve' | 'hide' | 'show' | 'delete';
