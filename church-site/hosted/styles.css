@@ -3285,6 +3285,7 @@ body:has(.lcg-top) .c-section {
 .pm-prayed button { position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; border: 0; background: transparent; color: var(--ink); font-size: 1.5rem; cursor: pointer; }
 .pm-again-note { margin: 0 0 18px; padding: 12px 14px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-weight: 600; line-height: 1.4; }
 .pm-again-note[hidden] { display: none; }
+.pm-choices[hidden], .pm-check[hidden] { display: none; }
 
 .pm-mapcard { position: relative; padding: 18px 18px 12px; background: var(--cream); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35); transform: rotate(-0.35deg); }
 .pm-mapcard::before { content: ""; position: absolute; z-index: 3; top: -13px; left: 40px; width: 96px; height: 26px; background: var(--tape); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); transform: rotate(-4deg); }

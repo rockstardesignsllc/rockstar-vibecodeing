@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { CentralMonth } from './central';
+import { scheduleFor } from './schedule';
+import { LADIES_NIGHT, isLadiesNight } from './types';
 import type { AdminAction, Env, Focus, MonthStats, NewPin, PinRecord, PinStatus, PlaceKind, PrayedResult, PublicMap, PublicPin, Duration } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -32,12 +34,14 @@ type Row = {
 	contact_id: string;
 	last_reminded: string;
 	wrapped: number;
+	shows_at: number;
 };
 
 const toRecord = (row: Row): PinRecord => ({
 	id: row.id,
 	createdAt: row.created_at,
 	endsAt: row.ends_at,
+	showsAt: row.shows_at,
 	firstName: row.first_name,
 	lastName: row.last_name,
 	email: row.email,
@@ -115,6 +119,12 @@ export class PrayerMap extends DurableObject<Env> {
 			this.sql.exec('ALTER TABLE pins ADD COLUMN wrapped INTEGER NOT NULL DEFAULT 0');
 			this.sql.exec('UPDATE pins SET wrapped = 1 WHERE ends_at <= ?', Date.now());
 		}
+		if (!columns.some((column) => column.name === 'shows_at')) this.sql.exec('ALTER TABLE pins ADD COLUMN shows_at INTEGER NOT NULL DEFAULT 0');
+		this.sql.exec(
+			`UPDATE pins SET created_at = ?, ends_at = ?, shows_at = ?, days = 1, reminders = 0, wrapped = 1
+			 WHERE focus LIKE '%Ladies Prayer Night%' AND (created_at != ? OR ends_at != ? OR shows_at != ?)`,
+			LADIES_NIGHT.startsAt, LADIES_NIGHT.endsAt, LADIES_NIGHT.showsAt, LADIES_NIGHT.startsAt, LADIES_NIGHT.endsAt, LADIES_NIGHT.showsAt
+		);
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS prayed (
 			pin_id TEXT NOT NULL,
 			date TEXT NOT NULL,
@@ -140,12 +150,12 @@ export class PrayerMap extends DurableObject<Env> {
 	}
 
 	add(pin: NewPin): PinRecord {
-		const now = Date.now();
 		const id = crypto.randomUUID();
+		const { createdAt, endsAt, showsAt } = scheduleFor(pin, Date.now());
 		this.sql.exec(
-			`INSERT INTO pins (id, created_at, ends_at, first_name, last_name, email, phone, kind, state, place, label, x, y, focus, days, reminders, status, held_reason)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, now, now + pin.days * DAY_MS, pin.firstName, pin.lastName, pin.email, pin.phone, pin.kind, pin.state, pin.place, pin.label,
+			`INSERT INTO pins (id, created_at, ends_at, shows_at, wrapped, first_name, last_name, email, phone, kind, state, place, label, x, y, focus, days, reminders, status, held_reason)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, createdAt, endsAt, showsAt, isLadiesNight(pin.focus) ? 1 : 0, pin.firstName, pin.lastName, pin.email, pin.phone, pin.kind, pin.state, pin.place, pin.label,
 			pin.x, pin.y, JSON.stringify(pin.focus), pin.days, pin.reminders ? 1 : 0, pin.status, pin.heldReason
 		);
 		const [record] = this.rows('SELECT * FROM pins WHERE id = ?', id);
@@ -171,7 +181,7 @@ export class PrayerMap extends DurableObject<Env> {
 		const counts = this.prayedCounts();
 		const withPrayer = (pin: PinRecord): PublicPin => toPublic(pin, counts.get(pin.id) ?? 0);
 		return {
-			active: this.rows("SELECT * FROM pins WHERE status = 'live' AND ends_at > ? ORDER BY created_at DESC", now).map(withPrayer),
+			active: this.rows("SELECT * FROM pins WHERE status = 'live' AND shows_at <= ? AND ends_at > ? ORDER BY created_at DESC", now, now).map(withPrayer),
 			past: this.rows("SELECT * FROM pins WHERE status = 'live' AND ends_at <= ? ORDER BY ends_at DESC LIMIT ?", now, PAST_LIMIT).map(withPrayer),
 			lastMonth: this.monthStats(month)
 		};

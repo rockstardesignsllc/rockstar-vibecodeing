@@ -468,6 +468,27 @@
     }).catch(function () { note.textContent = 'We couldn’t look that up. Check your connection.'; return null; });
   }
 
+  var savedKind = '';
+
+  function ladiesPicked() {
+    var box = form.querySelector('input[name="focus"][value="Ladies Prayer Night"]');
+    return !!box && box.checked;
+  }
+
+  /** Ladies Prayer Night is always a community pin for the night of Dec 29: ZIP required, no length or reminder choices. */
+  function syncLadies() {
+    var on = ladiesPicked();
+    var radio = function (v) { return form.querySelector('input[name="kind"][value="' + v + '"]'); };
+    if (on && !savedKind) savedKind = kind();
+    if (on) radio('community').checked = true;
+    else if (savedKind) { radio(savedKind).checked = true; savedKind = ''; }
+    $('kind-field').hidden = on;
+    $('days-field').hidden = on;
+    $('reminders-field').hidden = on;
+    $('ladies-note').hidden = !on;
+    refreshPlaceField();
+  }
+
   function refreshPlaceField() {
     var k = kind(), abbr = form.state.value, input = form.place, field = $('place-field');
     $('zip-field').hidden = k !== 'community';
@@ -525,7 +546,7 @@
       firstName: form.firstName.value, lastName: form.lastName.value, email: form.email.value, phone: form.phone.value,
       kind: kind(), state: kind() === 'community' ? zipInfo.state : form.state.value,
       place: kind() === 'state' ? '' : kind() === 'community' ? zipInfo.zip : form.place.value,
-      focus: focus, days: Number(daysEl ? daysEl.value : 7), reminders: form.reminders.checked, website: form.website.value
+      focus: focus, days: ladiesPicked() ? 1 : Number(daysEl ? daysEl.value : 7), reminders: !ladiesPicked() && form.reminders.checked, website: form.website.value
     };
     fetch(API + '/api/pins', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -544,7 +565,9 @@
     form.hidden = true;
     $('thanks').hidden = false;
     $('thanks-title').textContent = 'Thank you for praying, ' + body.firstName.trim() + '!';
-    $('thanks-text').textContent = result.held
+    $('thanks-text').textContent = ladiesPicked() && !result.held
+      ? 'You’re on the list for Ladies Prayer Night! Your prayers cover about 5 miles around ' + zipInfo.city + ', ' + zipInfo.state + ', and your pin will appear on the map the night of December 29.'
+      : result.held
       ? 'We got it. Your pin over ' + place + ' will show up on the map shortly.'
       : 'You’re now praying for ' + lower(body.focus) + ' over ' + place + ' for ' + length(body.days) + '.' + (body.reminders ? ' Watch your inbox for a little reminder each morning.' : '');
     if (result.pin) {
@@ -562,8 +585,10 @@
   function again() {
     form.reset();
     zipInfo = null;
+    savedKind = '';
     $('zip-note').textContent = 'We’ll cover about 5 miles around it.';
     form.hidden = false;
+    syncLadies();
     $('thanks').hidden = true;
     refreshPlaceField();
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -626,6 +651,7 @@
     refreshPlaceField();
     if (k === 'community') { form.zip.value = place.replace(/\D/g, '').slice(0, 5); checkZip(); }
     else if (k === 'city' || k === 'county') form.place.value = place;
+    syncLadies();
     if (stateByAbbr[st]) zoomTo(st);
     $('again-note').hidden = false;
     cleanUrl(['again', 'kind', 'state', 'place', 'focus', 'days']);
@@ -669,6 +695,7 @@
   form.addEventListener('submit', submit);
   form.state.addEventListener('change', function () { form.place.value = ''; refreshPlaceField(); if (form.state.value) zoomTo(form.state.value); });
   Array.prototype.forEach.call(form.querySelectorAll('input[name="kind"]'), function (r) { r.addEventListener('change', function () { form.place.value = ''; refreshPlaceField(); }); });
+  Array.prototype.forEach.call(form.querySelectorAll('input[name="focus"]'), function (box) { box.addEventListener('change', syncLadies); });
   $('again').addEventListener('click', again);
 
   fetch(ASSETS + '/prayer-map/map.json').then(function (r) { return r.json(); }).then(start)
