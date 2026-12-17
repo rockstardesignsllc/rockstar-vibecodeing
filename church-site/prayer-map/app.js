@@ -579,6 +579,23 @@
     history.replaceState(null, '', url.pathname + url.search + url.hash);
   }
 
+  /** "healing and schools over Sparta, TN": what one counted prayer was for and where, from the pin on the map. */
+  function prayedFor(result) {
+    var pin = data.active.concat(data.past).filter(function (p) { return p.id === result.id; })[0];
+    var place = result.label.replace(/^(.*) \d{5}$/, 'the $1 community');
+    return (pin && pin.focus.length ? lower(pin.focus) + ' over ' : '') + place;
+  }
+
+  /** The thank you after a prayer is counted: every place and focus they prayed for, then how the commitment is going. */
+  function prayedThanks(results) {
+    var parts = results.map(prayedFor);
+    var list = parts.length < 3 ? parts.join(' and for ') : parts.slice(0, -1).join(', for ') + ' and for ' + parts[parts.length - 1];
+    var thanks = 'Thanks for praying for ' + list + ' today!';
+    var r = results[0];
+    if (results.length > 1 || r.days === 1) return thanks;
+    return thanks + (r.counted ? '' : ' Today’s prayer was already counted.') + ' That’s day ' + r.day + ' of ' + r.days + ', and you’ve prayed ' + r.prayedDays + (r.prayedDays === 1 ? ' day' : ' days') + ' so far.';
+  }
+
   /** "I prayed today" from the reminder email. The page posts it, so email link checkers can't count a prayer. */
   function countPrayer(token) {
     var box = $('prayed'), text = $('prayed-text');
@@ -588,15 +605,8 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) { text.textContent = d.error || 'We couldn’t count that one. Thank you for praying!'; return; }
-        var r = d.results[0];
-        if (d.results.length > 1) {
-          text.textContent = 'Thank you for praying today! We counted it for all ' + d.results.length + ' of the places you’re covering.';
-        } else if (r.days === 1) {
-          text.textContent = 'Thank you for praying over ' + r.label + ' today!';
-        } else {
-          text.textContent = (r.counted ? 'Thank you for praying! ' : 'Today’s prayer is already counted. ') + 'That’s day ' + r.day + ' of ' + r.days + ' over ' + r.label + ', and you’ve prayed ' + r.prayedDays + (r.prayedDays === 1 ? ' day' : ' days') + ' so far.';
-        }
-        loadPins();
+        text.textContent = 'Thank you for praying today!';
+        loadPins().then(function () { text.textContent = prayedThanks(d.results); });
       })
       .catch(function () { text.textContent = 'We couldn’t reach the map. Try the button in your email again in a minute.'; });
   }
