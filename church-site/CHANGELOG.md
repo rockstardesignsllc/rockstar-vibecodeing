@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.26 — 2026-12-17
+- Prayer Map: ticking Ladies Prayer Night on the form now shows a required ZIP code box (5 mile community pin) and hides the place, length and reminder choices, with a note that the pin appears on the map the night of Dec 29. Needs Prayer Map Worker v1.3.
+
 ## v2.25 — 2026-12-17
 - Prayer Map: the thank you after tapping "I prayed today" now names what they prayed for and where ("Thanks for praying for healing and schools over Sparta, TN today!"), for every place they're covering.
 

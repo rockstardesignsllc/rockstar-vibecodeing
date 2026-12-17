@@ -1,4 +1,4 @@
-<!-- Local Church Gathering (Church.) — prayer-map — v2.25 · updated 2026-12-17 -->
+<!-- Local Church Gathering (Church.) — prayer-map — v2.26 · updated 2026-12-17 -->
 <!-- SITE BANNER (site.config.json "banner") -->
 <div class="alert-banner alert-banner--scroll" id="lcg-banner" role="region" aria-label="Announcement">
   <div class="alert-banner__track">
@@ -203,13 +203,15 @@
         <label class="pm-field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="20" required></label>
       </div>
 
-      <fieldset class="pm-field pm-choices">
+      <fieldset class="pm-field pm-choices" data-pm-kind-field>
         <legend>What are you praying over?</legend>
         <label class="pm-chip"><input type="radio" name="kind" value="community"><span>My community</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="city" checked><span>A city</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="county"><span>A county</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="state"><span>A whole state</span></label>
       </fieldset>
+
+      <p class="pm-again-note" data-pm-ladies-note hidden>🌸 Ladies Prayer Night prayers cover about 5 miles around your ZIP code. Your pin appears on the map the night of December 29, so you'll see everyone who's praying together.</p>
 
       <div class="pm-row" data-pm-zip-field hidden>
         <label class="pm-field"><span>ZIP code</span><input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="38583"><small class="pm-note" data-pm-zip-note>We’ll cover about 5 miles around it.</small></label>
@@ -231,14 +233,14 @@
         <label class="pm-chip"><input type="checkbox" name="focus" value="Ladies Prayer Night"><span>Ladies Prayer Night</span></label>
       </fieldset>
 
-      <fieldset class="pm-field pm-choices pm-choices--days">
+      <fieldset class="pm-field pm-choices pm-choices--days" data-pm-days-field>
         <legend>How long are you committing to pray?</legend>
         <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="1"><span><strong>1 day</strong>Today</span></label>
         <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="7" checked><span><strong>1 week</strong>Every day for 7 days</span></label>
         <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="31"><span><strong>1 month</strong>Every day for 31 days</span></label>
       </fieldset>
 
-      <label class="pm-check"><input type="checkbox" name="reminders"><span>Yes, send me a daily email reminder while I'm praying.</span></label>
+      <label class="pm-check" data-pm-reminders-field><input type="checkbox" name="reminders"><span>Yes, send me a daily email reminder while I'm praying.</span></label>
       <label class="pm-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
 
       <p class="pm-error" data-pm-error role="alert" hidden></p>
@@ -502,7 +504,7 @@
   ]
 }
 </script>
-<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.25"></script>
+<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.26"></script>
 
 <script>
   function lcgDropdowns(root){var g=root.querySelectorAll('.nav-group');function shut(x){for(var i=0;i<g.length;i++)if(g[i]!==x){g[i].classList.remove('is-open');g[i].querySelector('.nav-group__btn').setAttribute('aria-expanded','false');}}for(var i=0;i<g.length;i++)(function(n){var b=n.querySelector('.nav-group__btn');b.addEventListener('click',function(e){e.stopPropagation();var o=n.classList.toggle('is-open');b.setAttribute('aria-expanded',o?'true':'false');shut(n);});})(g[i]);document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.nav-group'))shut(null);});document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null);});}

@@ -106,13 +106,15 @@
         <label class="pm-field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="20" required></label>
       </div>
 
-      <fieldset class="pm-field pm-choices">
+      <fieldset class="pm-field pm-choices" data-pm-kind-field>
         <legend>What are you praying over?</legend>
         <label class="pm-chip"><input type="radio" name="kind" value="community"><span>My community</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="city" checked><span>A city</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="county"><span>A county</span></label>
         <label class="pm-chip"><input type="radio" name="kind" value="state"><span>A whole state</span></label>
       </fieldset>
+
+      <p class="pm-again-note" data-pm-ladies-note hidden>🌸 Ladies Prayer Night prayers cover about 5 miles around your ZIP code. Your pin appears on the map the night of December 29, so you'll see everyone who's praying together.</p>
 
       <div class="pm-row" data-pm-zip-field hidden>
         <label class="pm-field"><span>ZIP code</span><input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="38583"><small class="pm-note" data-pm-zip-note>We’ll cover about 5 miles around it.</small></label>
@@ -134,14 +136,14 @@
         <label class="pm-chip"><input type="checkbox" name="focus" value="Ladies Prayer Night"><span>Ladies Prayer Night</span></label>
       </fieldset>
 
-      <fieldset class="pm-field pm-choices pm-choices--days">
+      <fieldset class="pm-field pm-choices pm-choices--days" data-pm-days-field>
         <legend>How long are you committing to pray?</legend>
         <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="1"><span><strong>1 day</strong>Today</span></label>
         <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="7" checked><span><strong>1 week</strong>Every day for 7 days</span></label>
         <label class="pm-chip pm-chip--big"><input type="radio" name="days" value="31"><span><strong>1 month</strong>Every day for 31 days</span></label>
       </fieldset>
 
-      <label class="pm-check"><input type="checkbox" name="reminders"><span>Yes, send me a daily email reminder while I'm praying.</span></label>
+      <label class="pm-check" data-pm-reminders-field><input type="checkbox" name="reminders"><span>Yes, send me a daily email reminder while I'm praying.</span></label>
       <label class="pm-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
 
       <p class="pm-error" data-pm-error role="alert" hidden></p>

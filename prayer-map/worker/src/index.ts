@@ -76,7 +76,7 @@ async function submit(request: Request, env: Env, ctx: ExecutionContext): Promis
 		}
 		const pin = await store(env).add(signup);
 		ctx.waitUntil(afterSignup(env, pin));
-		return json({ ok: true, held: pin.status === 'held', pin: pin.status === 'live' ? toPublic(pin) : null });
+		return json({ ok: true, held: pin.status === 'held', pin: pin.status === 'live' && pin.showsAt <= Date.now() ? toPublic(pin) : null });
 	} catch (error) {
 		if (error instanceof InvalidSignup) return json({ error: error.message, field: error.field }, 400);
 		throw error;
