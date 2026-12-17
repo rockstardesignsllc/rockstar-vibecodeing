@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.25 — 2026-12-17
+- Prayer Map: the thank you after tapping "I prayed today" now names what they prayed for and where ("Thanks for praying for healing and schools over Sparta, TN today!"), for every place they're covering.
+
 ## v2.24 — 2026-12-16
 - Prayer Map prayer tracking (with Prayer Map Worker v1.2):
   - The "I prayed today" button in the reminder email lands on the map with a gold thank you ("That's day 3 of 7 over Sparta, TN").
