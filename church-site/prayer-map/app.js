@@ -674,7 +674,11 @@
   if (!location.hash) {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
-    window.addEventListener('load', function () { if (window.scrollY > 0 && !location.hash) window.scrollTo(0, 0); });
+    var touched = false;
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { touched = true; }, { passive: true, once: true }); });
+    var backToTop = function () { if (!touched && window.scrollY > 0 && !location.hash) window.scrollTo(0, 0); };
+    window.addEventListener('load', backToTop);
+    [300, 1000, 2500].forEach(function (ms) { setTimeout(backToTop, ms); });
   }
 
   if (params.get('prayed')) { countPrayer(params.get('prayed')); cleanUrl(['prayed']); }

@@ -3,6 +3,10 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.27 — 2026-12-17
+- Mobile menu: when open, the menu itself scrolls (sized to the screen) and the page behind it is locked, including on iPhone Safari. Tapping a link closes it.
+- Prayer Map: the page stays at the very top on arrival; the top reset now also repeats for the first few seconds while the map loads, unless the visitor has already started scrolling.
+
 ## v2.26 — 2026-12-17
 - Prayer Map: ticking Ladies Prayer Night on the form now shows a required ZIP code box (5 mile community pin) and hides the place, length and reminder choices, with a note that the pin appears on the map the night of Dec 29. Needs Prayer Map Worker v1.3.
 
