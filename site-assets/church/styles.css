@@ -2221,6 +2221,9 @@ h1.cut-title {
     .mobile-nav.is-open {
         display: grid;
         gap: 8px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .mobile-nav a {
@@ -3391,4 +3394,11 @@ body:has(.lcg-top) .c-section {
 }
 @media (prefers-reduced-motion: reduce) {
     .pm-pin { animation: none; }
+}
+
+/* Page behind the open mobile menu stays put. */
+html.lcg-menu-open,
+html.lcg-menu-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
 }
