@@ -430,19 +430,23 @@ DROPDOWN_JS = (
     "document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null);});}"
 )
 
-NAV_SCRIPT = '''<script>
-  ''' + DROPDOWN_JS + '''
-  document.addEventListener('DOMContentLoaded', function () {
-    const toggle = document.querySelector('.nav-toggle')
-    const mobileMenu = document.querySelector('.mobile-nav')
+MOBILE_MENU_JS = (
+    "function lcgMobileMenu(root){var t=root.querySelector('.nav-toggle'),m=root.querySelector('.mobile-nav');if(!t||!m)return;"
+    "var h=document.documentElement;"
+    "function fit(){var hd=m.closest('header');if(hd&&hd.getBoundingClientRect().top<-1)hd.scrollIntoView();m.style.maxHeight=Math.max(120,window.innerHeight-Math.max(0,m.getBoundingClientRect().top)-12)+'px';}"
+    "function hold(e){if(!m.contains(e.target))e.preventDefault();}"
+    "function set(o){m.classList.toggle('is-open',o);t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');"
+    "h.classList.toggle('lcg-menu-open',o);"
+    "if(o){fit();document.addEventListener('touchmove',hold,{passive:false});window.addEventListener('resize',fit);}"
+    "else{document.removeEventListener('touchmove',hold);window.removeEventListener('resize',fit);}}"
+    "t.addEventListener('click',function(){set(!m.classList.contains('is-open'));});"
+    "m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});}"
+)
 
-    if (toggle && mobileMenu) {
-      toggle.addEventListener('click', function () {
-        const isOpen = mobileMenu.classList.toggle('is-open')
-        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
-        mobileMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true')
-      })
-    }
+NAV_SCRIPT = '''<script>
+  ''' + DROPDOWN_JS + MOBILE_MENU_JS + '''
+  document.addEventListener('DOMContentLoaded', function () {
+    lcgMobileMenu(document)
     lcgDropdowns(document)
   })
 </script>'''
@@ -536,8 +540,8 @@ def build_loader(meta):
         f"  if(!document.getElementById('lcg-css')){{var l=document.createElement('link');l.id='lcg-css';l.rel='stylesheet';l.href=A+'/styles.css?v={CONFIG['version']}';mount.insertBefore(l,mount.firstChild);}}\n"
         "  var ld=" + json.dumps(schema_json(meta) if has_schema(meta) else "") + ";\n"
         "  if(ld){var s=document.createElement('script');s.type='application/ld+json';s.text=ld;document.head.appendChild(s);}\n"
-        "  var t=mount.querySelector('.nav-toggle'),m=mount.querySelector('.mobile-nav');\n"
-        "  if(t&&m){t.addEventListener('click',function(){var o=m.classList.toggle('is-open');t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');});}\n"
+        "  " + MOBILE_MENU_JS + "\n"
+        "  lcgMobileMenu(mount);\n"
         "  " + DROPDOWN_JS + "\n"
         "  lcgDropdowns(mount);\n"
         "  function add(src){var e=document.createElement('script');e.src=src;e.async=true;document.body.appendChild(e);}\n"
