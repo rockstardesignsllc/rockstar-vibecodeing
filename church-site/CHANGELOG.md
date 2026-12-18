@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.28 — 2026-12-18
+- Fix: on iPhone, opening the mobile menu made the header vanish and froze page scrolling. Removed the page scroll lock. The menu now just scrolls inside itself (sized to the screen) and the page behaves normally.
+
 ## v2.27 — 2026-12-17
 - Mobile menu: when open, the menu itself scrolls (sized to the screen) and the page behind it is locked, including on iPhone Safari. Tapping a link closes it.
 - Prayer Map: the page stays at the very top on arrival; the top reset now also repeats for the first few seconds while the map loads, unless the visitor has already started scrolling.
