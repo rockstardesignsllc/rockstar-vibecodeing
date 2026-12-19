@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.29 — 2026-12-19
+- Hosted the God So Loved Christmas gathering social images (4:5) and TikTok videos (9:16) at /church/email/social/god-so-loved/ for Social Planner.
+
 ## v2.28 — 2026-12-18
 - Fix: on iPhone, opening the mobile menu made the header vanish and froze page scrolling. Removed the page scroll lock. The menu now just scrolls inside itself (sized to the screen) and the page behaves normally.
 
