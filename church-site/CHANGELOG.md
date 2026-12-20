@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.30 — 2026-12-20
+- Homepage message video is now "Devoted: Nobody Stands Alone (Week 8, Series Finale)", hand picked from the Dec 20 gathering.
+
 ## v2.29 — 2026-12-19
 - Hosted the God So Loved Christmas gathering social images (4:5) and TikTok videos (9:16) at /church/email/social/god-so-loved/ for Social Planner.
 
