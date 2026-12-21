@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.32 — 2026-12-21
+- Homepage hero paragraph now reads "Church is a place to slow down, and experience community the way Jesus wanted it to be."
+
 ## v2.31 — 2026-12-21
 - Homepage hero button now reads "Watch this week's message" and scrolls to the Listen section. Listen intro now explains the live stream Sundays at 10:15AM.
 
