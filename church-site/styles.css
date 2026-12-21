@@ -1076,6 +1076,7 @@ h1.cut-title {
 
 /* Weekly message */
 .home-message {
+    scroll-margin-top: 80px;
     position: relative;
     padding: 110px 20px 110px;
     background: var(--navy);
