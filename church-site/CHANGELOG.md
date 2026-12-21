@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.31 — 2026-12-21
+- Homepage hero button now reads "Watch this week's message" and scrolls to the Listen section. Listen intro now explains the live stream Sundays at 10:15AM.
+
 ## v2.30 — 2026-12-20
 - Homepage message video is now "Devoted: Nobody Stands Alone (Week 8, Series Finale)", hand picked from the Dec 20 gathering.
 
