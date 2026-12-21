@@ -1,23 +1,4 @@
 <!--PREPEND-->
-<!-- SEASONAL BANNER — uncomment to show, edit the date, keep all four copies identical -->
-<!-- HIDE UNTIL NEXT MONTH
-<div class="alert-banner alert-banner--green">
-  <div class="alert-banner__track">
-    <span class="alert-banner__item">
-      🍽️ &nbsp; <strong>September 27th</strong> is our Community Meal — click the <a href="https://localchurchgathering.com/meal">Family Meal</a> link on this page to RSVP &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-    </span>
-    <span class="alert-banner__item">
-      🍽️ &nbsp; <strong>September 27th</strong> is our Community Meal — click the <a href="https://localchurchgathering.com/meal">Family Meal</a> link on this page to RSVP &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-    </span>
-    <span class="alert-banner__item">
-      🍽️ &nbsp; <strong>September 27th</strong> is our Community Meal — click the <a href="https://localchurchgathering.com/meal">Family Meal</a> link on this page to RSVP &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-    </span>
-    <span class="alert-banner__item">
-      🍽️ &nbsp; <strong>September 27th</strong> is our Community Meal — click the <a href="https://localchurchgathering.com/meal">Family Meal</a> link on this page to RSVP &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-    </span>
-  </div>
-</div>
--->
 <!--/PREPEND-->
 
   <!-- HERO -->
@@ -34,13 +15,18 @@
         </h1>
 
         <p class="home-hero__lead">
-          Tired, worn out, or burned out on religion? You're in good company. Church is a place to slow down, and experience community the way Jesus wanted it to be.
+          Tired, worn out, or burned out on religion? You're in good company. Church is a place to slow down and experience community the way Jesus wanted it to be.
         </p>
 
         <div class="home-hero__actions">
           <a href="{{SITE_URL}}/contact-us#visit-info" class="btn btn-primary">Plan a visit</a>
-          <a href="#this-weeks-message" class="btn btn-secondary">Watch this week's message</a>
+          <a href="#latest-message" class="btn btn-secondary">Watch the latest message</a>
         </div>
+
+        <a href="{{SITE_URL}}/contact-us#visit-info" class="home-hero__event">
+          <span class="cut-strip cut-strip--gold cut-tilt-l">Christmas Gathering</span>
+          <span class="home-hero__event-detail">Sunday, Dec 27 at 10 AM · 273 Dry Creek Rd, Dowelltown. Come as you are, we saved you a seat.</span>
+        </a>
 
         <a href="#devoted" class="home-hero__nudge">
           <span class="home-hero__nudge-note">here's what drives us</span>
@@ -98,12 +84,12 @@
           <span class="cut-ransom cut-ransom--devoted" role="img" aria-label="Devoted"><span>D</span><span>E</span><span>V</span><span>O</span><span>T</span><span>E</span><span>D</span></span>
           <span class="cut-ransom home-devoted__ref" role="img" aria-label="Acts 2:42"><span>A</span><span>c</span><span>t</span><span>s</span><span>2</span><span>:</span><span>4</span><span>2</span></span>
         </h2>
-        <blockquote class="home-devoted__verse" cite="https://biblehub.com/bsb/acts/2.htm">
-          <p class="home-devoted__lead"><span class="cut-strip cut-strip--white cut-tilt-r">They devoted themselves to</span></p>
+        <blockquote class="home-devoted__verse" cite="https://biblehub.com/nlt/acts/2.htm">
+          <p class="home-devoted__lead"><span class="cut-strip cut-strip--white cut-tilt-r">All the believers devoted themselves to</span></p>
           <ul class="home-devoted__strips">
             <li><span class="cut-strip cut-strip--cream cut-tilt-s">the apostles' teaching</span></li>
             <li><span class="cut-strip cut-strip--red cut-tilt-r">fellowship</span></li>
-            <li><span class="cut-strip cut-strip--gold cut-tilt-l">breaking of bread</span></li>
+            <li><span class="cut-strip cut-strip--gold cut-tilt-l">sharing in meals</span></li>
             <li><span class="cut-strip cut-strip--blue cut-tilt-s">prayer</span></li>
           </ul>
         </blockquote>
@@ -124,7 +110,7 @@
             <p>Real friendships, not just a handshake at the door. People who know your name and notice when you're missing.</p>
           </li>
           <li class="home-devoted__pillar home-devoted__pillar--gold">
-            <h3>Breaking of bread</h3>
+            <h3>Sharing in meals</h3>
             <p>Coffee, tables, and shared meals. Something good happens when we eat together.</p>
           </li>
           <li class="home-devoted__pillar home-devoted__pillar--blue">
@@ -133,21 +119,21 @@
           </li>
         </ol>
 
-        <p class="home-devoted__cite">Acts 2:42 BSB</p>
+        <p class="home-devoted__cite">Acts 2:42 NLT</p>
       </div>
     </div>
   </section>
 
   <!-- WEEKLY MESSAGE (video ID and title come from "latestMessage" in site.config.json, updated weekly by .github/workflows/church-message-weekly.yml) -->
-  <section class="home-message" id="this-weeks-message">
+  <section class="home-message" id="latest-message">
     <div class="home-message__grid">
       <div class="home-message__copy">
-        <p class="home-message__kicker">This week's message ✂</p>
+        <p class="home-message__kicker">Latest message ✂</p>
         <h2 class="home-message__title">
           <span class="cut-ransom cut-ransom--lg" role="img" aria-label="Listen"><span>L</span><span>I</span><span>S</span><span>T</span><span>E</span><span>N</span></span>
           <span class="cut-strip cut-strip--cream cut-tilt-l home-message__strip">to what we're learning together.</span>
         </h2>
-        <p class="home-message__text">We stream the teaching portion of our Sunday Gathering live here and on YouTube Sundays at 10:15AM. Can't join us? Come back here anytime to watch. Start here and stay connected all week.</p>
+        <p class="home-message__text">We stream the teaching portion of our Sunday Gathering live here and on YouTube Sundays at 10:15 AM. Can't join us? Come back here anytime to watch. Start here and stay connected all week.</p>
         <a href="{{SITE_URL}}/past-sermons" class="btn btn-gold">All messages</a>
       </div>
 
@@ -155,7 +141,7 @@
         <div class="home-message__frame">
           <iframe
             src="https://www.youtube-nocookie.com/embed/{{MESSAGE_VIDEO_ID}}"
-            title="This week's message: {{MESSAGE_TITLE}}"
+            title="Latest message: {{MESSAGE_TITLE}}"
             loading="lazy"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowfullscreen>

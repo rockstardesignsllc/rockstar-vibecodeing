@@ -798,6 +798,21 @@ h1.cut-title {
     margin-top: 30px;
 }
 
+.home-hero__event {
+    display: block;
+    margin-top: 26px;
+    max-width: 460px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.home-hero__event-detail {
+    display: block;
+    margin-top: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 .home-hero__nudge {
     display: flex;
     align-items: flex-start;
