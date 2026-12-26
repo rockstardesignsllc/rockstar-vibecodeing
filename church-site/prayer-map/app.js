@@ -371,7 +371,7 @@
   }
 
   function pinLine(p) {
-    return '<li><strong>' + esc(p.name) + '</strong> is praying for <em>' + esc(lower(p.focus)) + '</em><span>' + length(p.days) + ' · ' + left(p) + (p.prayedDays ? ' · ' + prayedText(p, false) : '') + '</span></li>';
+    return '<li><strong>' + esc(p.name) + '</strong> is praying for <em>' + esc(lower(p.focus)) + '</em><span>' + (p.focus.indexOf('Ladies Prayer Night') > -1 ? 'Ladies Prayer Night · Dec 29' : length(p.days) + ' · ' + left(p)) + (p.prayedDays ? ' · ' + prayedText(p, false) : '') + '</span></li>';
   }
 
   function showPop(g, anchor) {
@@ -566,7 +566,7 @@
     $('thanks').hidden = false;
     $('thanks-title').textContent = 'Thank you for praying, ' + body.firstName.trim() + '!';
     $('thanks-text').textContent = ladiesPicked() && !result.held
-      ? 'You’re on the list for Ladies Prayer Night! Your prayers cover about 5 miles around ' + zipInfo.city + ', ' + zipInfo.state + ', and your pin will appear on the map the night of December 29.'
+      ? 'You’re on the list for Ladies Prayer Night! Your prayers cover about 5 miles around ' + zipInfo.city + ', ' + zipInfo.state + ', and your pin stays on the map through the night of December 29.'
       : result.held
       ? 'We got it. Your pin over ' + place + ' will show up on the map shortly.'
       : 'You’re now praying for ' + lower(body.focus) + ' over ' + place + ' for ' + length(body.days) + '.' + (body.reminders ? ' Watch your inbox for a little reminder each morning.' : '');

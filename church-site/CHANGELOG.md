@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.35 — 2026-12-26
+- Prayer Map: Ladies Prayer Night pins show on the map now instead of waiting for Dec 29, and stay up until 6 AM Dec 30. Needs Prayer Map Worker v1.4.
+
 ## v2.34 — 2026-12-26
 - Email images: two Christmas Gathering invite headers in `email/assets/` (`christmas-invite-family.png`, `christmas-invite-guest.png`).
 
