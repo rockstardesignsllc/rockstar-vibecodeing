@@ -28,12 +28,12 @@ export const LADIES_PRAYER_NIGHT_RETIRES_AT = Date.parse('2026-12-30T13:00:00Z')
 export const isRetiredFocus = (focus: Focus, now: number): boolean => focus === 'Ladies Prayer Night' && now >= LADIES_PRAYER_NIGHT_RETIRES_AT;
 
 /**
- * Ladies Prayer Night pins are a surprise for the night itself: always one commitment from 12:01 AM Central Dec 29 to
- * 6 AM Central Dec 30 2026, hidden from the public map until 5 AM Central on Dec 29, and never emailed.
+ * Ladies Prayer Night pins: always one commitment from 12:01 AM Central Dec 29 to 6 AM Central Dec 30 2026, never emailed.
+ * They were hidden until the night, then opened early on Dec 26 (`showsAt`), so signups appear on the map right away.
  */
 export const LADIES_NIGHT = {
 	startsAt: Date.parse('2026-12-29T06:01:00Z'),
-	showsAt: Date.parse('2026-12-29T11:00:00Z'),
+	showsAt: Date.parse('2026-12-26T06:00:00Z'),
 	endsAt: Date.parse('2026-12-30T12:00:00Z')
 } as const;
 export const isLadiesNight = (focus: readonly Focus[]): boolean => focus.includes('Ladies Prayer Night');

@@ -25,9 +25,9 @@ Ladies Prayer Night.
   5 mile circle (`COMMUNITY_RADIUS_MILES`).
 - **Ladies Prayer Night**: stops being a choice at 7 AM Central on Dec 30 2026 (`LADIES_PRAYER_NIGHT_RETIRES_AT` in
   `types.ts`, `LPN_RETIRES_AT` in `app.js`). Pins that already have it keep it.
-- **Ladies Prayer Night pins** are a surprise for the night (`LADIES_NIGHT` in `types.ts`, `src/schedule.ts`): any signup with that
+- **Ladies Prayer Night pins** follow the night (`LADIES_NIGHT` in `types.ts`, `src/schedule.ts`): any signup with that
   focus becomes a 5 mile community pin (ZIP required) running 12:01 AM Dec 29 to 6 AM Dec 30 2026 Central, hidden from the
-  public map until 5 AM Central Dec 29 (`shows_at`), with no reminder or wrap up emails. Pins that already had the focus were
+  public map until `showsAt` (opened early on Dec 26 2026, so they show as soon as they sign up), with no reminder or wrap up emails. Pins that already had the focus were
   moved to the same schedule on first start (idempotent update in the `PrayerMap` constructor); a duplicate signup just lands on the 29th too.
 - **Expiry**: a pin is on the map until `createdAt + days` (24 hours, 7 days, 31 days), then moves to "Past prayers".
 - **Real people only**: emails need a sensible format, no throwaway inbox services, no common typos ("gmial.com"), and a
@@ -80,6 +80,9 @@ Ladies Prayer Night.
 - Run `npm run typecheck` before deploying.
 
 ## Changelog
+
+### v1.4 — 2026-12-26
+- Ladies Prayer Night pins show on the map now instead of at 5 AM Dec 29. They still come down at 6 AM Dec 30.
 
 ### v1.3 — 2026-12-17
 - Ladies Prayer Night pins: forced to a ZIP + 5 mile community, Dec 29 12:01 AM to Dec 30 6 AM Central, hidden until 5 AM Dec 29, no emails. Existing Ladies Prayer Night pins moved to the same schedule.
