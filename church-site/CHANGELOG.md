@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.34 — 2026-12-26
+- Email images: two Christmas Gathering invite headers in `email/assets/` (`christmas-invite-family.png`, `christmas-invite-guest.png`).
+
 ## v2.33 — 2026-12-21
 - Homepage: new gold "Christmas Gathering" strip under the hero buttons (Sunday Dec 27 at 10 AM) linking to Plan a visit.
 - Homepage: Acts 2:42 now uses the NLT (verse strips, "Sharing in meals" pillar, citation).
