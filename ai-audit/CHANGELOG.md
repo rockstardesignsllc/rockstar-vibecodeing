@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.42.1: Sold report headline is the total number of sold buyers
+- The headline counts every sold buyer and the count cards are gone; the lists still split replied to Rex, messaged only, and no Rex message. Widget page v1.3.
+
 ## v1.42: Sold report, and confirmed dealer-CRM sales on the lead source widget
 - Sales confirmed in a dealership's own CRM are listed in `worker/src/leads/sold.ts` (ids and dates only). The lead source widget counts them as sold without changing HighLevel, because marking a deal Won there starts the sold-customer messages.
 - New page `GET /leads/<location>/sold?key=<view key>`: one month of sold buyers with lead date and sold date, split into replied to Rex, Rex messaged only, and no Rex message. Widget page v1.2.

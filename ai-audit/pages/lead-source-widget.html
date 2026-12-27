@@ -1,4 +1,4 @@
-<!-- Rockstar Lead Source widget v1.2 | Updated 2026-12-27 03:30 UTC -->
+<!-- Rockstar Lead Source widget v1.3 | Updated 2026-12-27 03:20 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -72,13 +72,13 @@ tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--soft)}
 .empty{padding:28px 0;text-align:center;color:var(--soft)}
 .tabs[hidden]{display:none}
-.kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sold-view .plate{padding-bottom:18px}
+.sold-view .kpis{display:none}
 .group{margin:0 0 20px}
 .group h3{margin:0 0 2px;font-weight:800;font-size:16px}
 .group p{margin:0 0 6px;font-size:13px;color:var(--soft)}
 .group.quiet{opacity:.75}
 .group td small{display:block;color:var(--soft);font-size:12px}
-@media(max-width:640px){.kpis.three{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.plate{grid-template-columns:minmax(0,1fr);padding-bottom:20px}.ctl{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.logo{width:112px;height:56px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 14px 0}.row{grid-template-columns:minmax(0,1fr) max-content 58px}.row .track{grid-column:1/-1;grid-row:2}.body{padding:16px 14px}table{font-size:13px}th,td{padding:6px 4px}}
 .state{padding:40px 20px;text-align:center;color:var(--soft)}
 .state b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
@@ -121,7 +121,7 @@ const monthName=(m,partial)=>{const[y,mo]=m.split("-").map(Number);return new Da
 const zoneName=tz=>({"America/New_York":"Eastern","America/Detroit":"Eastern","America/Indiana/Indianapolis":"Eastern","America/Chicago":"Central","America/Denver":"Mountain","America/Boise":"Mountain","America/Phoenix":"Arizona","America/Los_Angeles":"Pacific"}[tz]||tz.replace(/^.*\//,"").replace(/_/g," "));
 let view="chart",loaded=false,seq=0;
 const soldView=/\/sold$/.test(base);
-if(soldView){$("h1").textContent="Sold report";$("h2").textContent="Buyers who came in as leads";$("tabs").hidden=true;$("legend").hidden=true;document.title="Sold report";}
+if(soldView){document.body.classList.add("sold-view");$("h1").textContent="Sold report";$("h2").textContent="Buyers who came in as leads";$("tabs").hidden=true;$("legend").hidden=true;document.title="Sold report";}
 const day=d=>d?new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}):"";
 function state(title,text){$("kpis").innerHTML="";$("legend").innerHTML="";$("table").innerHTML="";$("chart").innerHTML=`<div class="state"><b>${esc(title)}</b>${esc(text)}</div>`;}
 function header(d){
@@ -140,9 +140,7 @@ function renderSold(d){
  header(d);
  document.title=`${d.dealer} sold report`;
  const by=k=>d.buyers.filter(b=>b.rex===k),replied=by("replied"),messaged=by("messaged"),none=by("none");
- $("h1").textContent=`${f(replied.length)} sold buyers replied to Rex`;
- $("kpis").className="kpis three";
- $("kpis").innerHTML=[[replied.length,"Replied to Rex","sold"],[messaged.length,"Rex messaged only"],[d.buyers.length,"All sold from our leads"]].map(k=>`<div class="kpi ${k[2]||""}"><div class="n">${f(k[0])}</div><div class="l">${k[1]}</div></div>`).join("");
+ $("h1").textContent=`${f(d.buyers.length)} sold ${d.buyers.length===1?"buyer":"buyers"}`;
  $("chart").className="";
  $("chart").innerHTML=group("Replied to Rex","They talked with Rex before they bought.",replied)+group("Rex messaged only","Rex reached out and they bought, without replying.",messaged)+group("No Rex message","They came in as leads and bought. Not counted for Rex.",none,true);
 }
