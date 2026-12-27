@@ -31,7 +31,7 @@ const FIRST_MINUTE = 10 * 60 + 15;
 const LAST_MINUTE = 21 * 60;
 const STAFF_TAGS = new Set(['staff', 'vendor', 'team', 'lender']);
 /** Replies that need no answer: opt-outs, thanks and message reactions. */
-const NO_REPLY_NEEDED = /^(?:(?:stop(?: texting(?: me)?)?|unsubscribe|cancel|end|quit)|(?:ok(?:ay)?|k|great|thanks?(?: you)?(?: so much)?|thx|ty)|\p{Extended_Pictographic}+)[\s.!]*$|^(?:liked|loved|laughed at|emphasized|removed .+ from) [“"]/iu;
+const NO_REPLY_NEEDED = /^(?:(?:stop(?: texting(?: me)?)?|unsubscribe|cancel|end|quit)|(?:(?:ok(?:ay)?|k|great|thanks?(?: (?:you|u))?(?: so much)?|thx|ty)(?:[\s,.!]+|$))+|\p{Extended_Pictographic}+)[\s.!]*$|^(?:liked|loved|laughed at|emphasized|removed .+ from) [“"]/iu;
 /** A bare number from a sold customer is a review rating. From anyone else it can be a time or a choice. */
 const RATING = /^[1-5][\s.!]*$/;
 
