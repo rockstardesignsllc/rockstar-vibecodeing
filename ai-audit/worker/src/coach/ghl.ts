@@ -341,6 +341,43 @@ export async function contactMessages(dealer: Dealer, contactId: string): Promis
 /** The customer-facing message types: texts, emails, live chat and social messages. Calls, notes and activity entries are left out. */
 export const isConversationMessage = (m: ContactMessage): boolean => CONVERSATION_TYPES.has(m.type);
 
+/** A conversation whose latest entry is a text from the customer. */
+export interface WaitingText {
+	conversationId: string;
+	contactId: string;
+	name: string;
+	phone: string;
+	tags: string[];
+	body: string;
+	at: number;
+}
+
+/**
+ * The newest conversations that end on a customer's text, so no text, call or email has followed it. Newest first, up
+ * to 100.
+ */
+export async function waitingTexts(dealer: Dealer): Promise<WaitingText[]> {
+	const query = new URLSearchParams({
+		locationId: dealer.location_id,
+		lastMessageDirection: 'inbound',
+		lastMessageType: 'TYPE_SMS',
+		sortBy: 'last_message_date',
+		sort: 'desc',
+		limit: String(CONVERSATION_PAGE)
+	});
+	const found = await request(dealer, 'GET', `/conversations/search?${query}`, CONVERSATIONS_VERSION);
+	const conversations = isRecord(found) && Array.isArray(found.conversations) ? found.conversations.filter(isRecord) : [];
+	return conversations.map(c => ({
+		conversationId: str(c.id),
+		contactId: str(c.contactId),
+		name: str(c.fullName) || str(c.contactName),
+		phone: str(c.phone),
+		tags: Array.isArray(c.tags) ? c.tags.map(str) : [],
+		body: str(c.lastMessageBody),
+		at: typeof c.lastMessageDate === 'number' ? c.lastMessageDate : 0
+	}));
+}
+
 /** How many texts, emails and social messages went out to a contact at or after a moment, failed sends included. */
 export async function outboundSince(dealer: Dealer, contactId: string, since: number): Promise<number> {
 	return (await contactMessages(dealer, contactId)).filter(m => m.direction === 'outbound' && isConversationMessage(m) && m.at >= since).length;

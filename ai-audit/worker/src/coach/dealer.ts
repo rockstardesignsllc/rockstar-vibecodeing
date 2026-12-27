@@ -33,6 +33,7 @@ const LAST_CHECK_KEY = 'last_check';
 const LISTED_KEY = 'listed';
 const ATTEMPTS_PREFIX = 'attempts:';
 const PHONE_KEY = 'phone';
+const UNANSWERED_KEY = 'unanswered_texts';
 const CONNECT_KEY = 'connect';
 /** How long a "Connect" click has to come back from the phone system's sign-in. */
 const CONNECT_WINDOW_MS = 30 * 60 * 1000;
@@ -156,6 +157,11 @@ const attributed = (config: DealerConfig, record: CallRecord): CallRecord => {
 const link = (config: DealerConfig): DealerLink => ({ location_id: config.location_id, name: config.name, view_key: config.view_key });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface UnansweredState {
+	since: number;
+	reported: Record<string, number>;
+}
 
 /** The real call a practice code points at, with who to credit when the practice caller is not matched. */
 export interface CodedCall {
@@ -302,6 +308,22 @@ export class DealerCoach extends DurableObject<Env> {
 	async leadWatchAccess(): Promise<Pick<DealerConfig, 'token' | 'location_id'> | null> {
 		const config = await this.config();
 		return config ? { token: config.token, location_id: config.location_id } : null;
+	}
+
+	/** When the unanswered text watch began, and the texts it has already reported, by conversation id and text time. */
+	async unansweredState(now: number): Promise<UnansweredState> {
+		const state = await this.ctx.storage.get<UnansweredState>(UNANSWERED_KEY);
+		if (state) return state;
+		const started = { since: now, reported: {} };
+		await this.ctx.storage.put(UNANSWERED_KEY, started);
+		return started;
+	}
+
+	/** Records reported texts and forgets the ones older than `forgetBefore`. */
+	async markUnanswered(texts: Array<[string, number]>, forgetBefore: number): Promise<void> {
+		const state = await this.unansweredState(Date.now());
+		const reported = Object.fromEntries([...Object.entries(state.reported), ...texts].filter(([, at]) => at >= forgetBefore));
+		await this.ctx.storage.put(UNANSWERED_KEY, { ...state, reported });
 	}
 
 	private phone(): Promise<PhoneLink | undefined> {

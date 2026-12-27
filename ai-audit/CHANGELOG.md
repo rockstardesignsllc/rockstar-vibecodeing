@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.43: Unanswered text alert for Wildcat
+- A customer text with nothing after it for 15 minutes is now emailed to a Wildcat manager, even when the AI agent never saw it. See "Unanswered text alert" in the README.
+
 ## v1.42.2: Sold report shows how we helped
 - "Rex Contacted" lists every sold buyer Rex sent a message to, replied or not, with verified help under the name. The "No Rex message" and separate replied sections are gone; the other buyers are listed as "More sold from your leads". Widget page v1.4.
 
