@@ -6,6 +6,7 @@
  * quiet when the agent never answers (Wildcat, 2026-12-26).
  */
 import type { DealerCoach } from '../coach/dealer';
+import { notifyMat } from '../coachdemo';
 import * as ghl from '../coach/ghl';
 import type { Env } from '../types';
 
@@ -76,8 +77,17 @@ export function alertEmail(watch: Watch, appUrl: string, due: ghl.WaitingText[],
 	};
 }
 
+const coach = (env: Env, watch: Watch): DurableObjectStub<DealerCoach> => env.DEALER_COACH.get(env.DEALER_COACH.idFromName(watch.locationId));
+
+/** A failed check is otherwise silent, so Mat is emailed, once a day for each distinct error. */
+async function reportFailure(env: Env, watch: Watch, message: string, now: number): Promise<void> {
+	console.error(JSON.stringify({ unanswered: 'error', location: watch.locationId, message }));
+	if (!(await coach(env, watch).noteUnansweredFailure(`${new Date(now).toISOString().slice(0, 10)} ${message}`))) return;
+	await notifyMat(env, `${watch.dealership}: the unanswered text alert is failing`, `<p>${escapeHtml(message)}</p>`);
+}
+
 async function sweep(env: Env, watch: Watch, now: number): Promise<void> {
-	const stub: DurableObjectStub<DealerCoach> = env.DEALER_COACH.get(env.DEALER_COACH.idFromName(watch.locationId));
+	const stub = coach(env, watch);
 	const access = await stub.leadWatchAccess();
 	if (!access) throw new Error('not set up in Call Coach, so there is no token for it');
 	const { since, reported } = await stub.unansweredState(now);
@@ -95,7 +105,7 @@ export async function alertUnansweredTexts(env: Env, now = Date.now()): Promise<
 		try {
 			await sweep(env, watch, now);
 		} catch (error) {
-			console.error(JSON.stringify({ unanswered: 'error', location: watch.locationId, message: error instanceof Error ? error.message : String(error) }));
+			await reportFailure(env, watch, error instanceof Error ? error.message : String(error), now);
 		}
 	}
 }

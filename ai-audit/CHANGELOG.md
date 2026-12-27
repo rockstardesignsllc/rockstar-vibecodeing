@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.43.1: Report when the unanswered text alert fails
+- A failed check now emails the error, once a day for each distinct error.
+
 ## v1.43: Unanswered text alert for Wildcat
 - A customer text with nothing after it for 15 minutes is now emailed to a Wildcat manager, even when the AI agent never saw it. See "Unanswered text alert" in the README.
 
