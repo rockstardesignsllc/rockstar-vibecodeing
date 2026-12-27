@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.43.3: "Ok thank you" no longer alerts
+- Closers made of several words ("Ok thank you", "Okay thanks") are skipped like single ones.
+
 ## v1.43.2: Unanswered text alert sends from Rockstar
 - The first alerts were refused because the manager had unsubscribed from email in the dealership sub-account. They now go out from the Rockstar sub-account.
 
