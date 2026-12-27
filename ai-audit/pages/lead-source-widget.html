@@ -1,4 +1,4 @@
-<!-- Rockstar Lead Source widget v1.1 | Updated 2026-12-03 19:29 UTC -->
+<!-- Rockstar Lead Source widget v1.2 | Updated 2026-12-27 03:30 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -71,6 +71,14 @@ tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
 .flag b{color:var(--red)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--soft)}
 .empty{padding:28px 0;text-align:center;color:var(--soft)}
+.tabs[hidden]{display:none}
+.kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.group{margin:0 0 20px}
+.group h3{margin:0 0 2px;font-weight:800;font-size:16px}
+.group p{margin:0 0 6px;font-size:13px;color:var(--soft)}
+.group.quiet{opacity:.75}
+.group td small{display:block;color:var(--soft);font-size:12px}
+@media(max-width:640px){.kpis.three{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.plate{grid-template-columns:minmax(0,1fr);padding-bottom:20px}.ctl{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.logo{width:112px;height:56px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 14px 0}.row{grid-template-columns:minmax(0,1fr) max-content 58px}.row .track{grid-column:1/-1;grid-row:2}.body{padding:16px 14px}table{font-size:13px}th,td{padding:6px 4px}}
 .state{padding:40px 20px;text-align:center;color:var(--soft)}
 .state b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
@@ -92,8 +100,8 @@ tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
     <div class="kpis" id="kpis"></div>
     <div class="body">
       <div id="flag"></div>
-      <div class="bar"><h2>Where the leads came from</h2>
-        <div class="tabs"><button id="tChart" aria-pressed="true">Chart</button><button id="tTable" aria-pressed="false">Table</button></div></div>
+      <div class="bar"><h2 id="h2">Where the leads came from</h2>
+        <div class="tabs" id="tabs"><button id="tChart" aria-pressed="true">Chart</button><button id="tTable" aria-pressed="false">Table</button></div></div>
       <div class="legend" id="legend" style="margin-bottom:12px"></div>
       <div id="chart" class="rows"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
       <div id="table" class="scroll" hidden></div>
@@ -112,15 +120,37 @@ const base=location.pathname.replace(/\/+$/,"");
 const monthName=(m,partial)=>{const[y,mo]=m.split("-").map(Number);return new Date(Date.UTC(y,mo-1,15)).toLocaleString("en-US",{month:"long",year:"numeric",timeZone:"UTC"})+(partial?" (so far)":"")};
 const zoneName=tz=>({"America/New_York":"Eastern","America/Detroit":"Eastern","America/Indiana/Indianapolis":"Eastern","America/Chicago":"Central","America/Denver":"Mountain","America/Boise":"Mountain","America/Phoenix":"Arizona","America/Los_Angeles":"Pacific"}[tz]||tz.replace(/^.*\//,"").replace(/_/g," "));
 let view="chart",loaded=false,seq=0;
+const soldView=/\/sold$/.test(base);
+if(soldView){$("h1").textContent="Sold report";$("h2").textContent="Buyers who came in as leads";$("tabs").hidden=true;$("legend").hidden=true;document.title="Sold report";}
+const day=d=>d?new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}):"";
 function state(title,text){$("kpis").innerHTML="";$("legend").innerHTML="";$("table").innerHTML="";$("chart").innerHTML=`<div class="state"><b>${esc(title)}</b>${esc(text)}</div>`;}
-function render(d){
- const opps=d.mode==="opportunities",T=d.totals,R=d.rows;
+function header(d){
  document.documentElement.style.setProperty("--brand",d.brand);
  $("logo").innerHTML=/^https:\/\//.test(d.logo)?`<img alt="${esc(d.dealer)}" src="${esc(d.logo)}">`:`<div>${esc(d.dealer)}</div>`;
- document.title=`${d.dealer} leads by source`;
  if(!loaded){$("month").innerHTML=d.months.map((m,i)=>`<option value="${m}">${esc(monthName(m,i===0))}</option>`).join("");loaded=true;}
  $("month").value=d.month;
  $("sub").textContent=`${d.dealer} · ${monthName(d.month,false)} · ${zoneName(d.timezone)} time`;
+ $("upd").textContent=`Live from RockstarAI · updated ${new Date(d.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`;
+}
+function group(title,note,buyers,quiet){
+ const body=buyers.length?`<div class="scroll"><table><thead><tr><th>Buyer</th><th>Lead came in</th><th>Sold</th></tr></thead><tbody>${buyers.map(b=>`<tr><td><b>${esc(b.name)}</b><small>${esc(b.source)}${b.household?" · bought under a household member":""}</small></td><td>${day(b.leadOn)}</td><td>${day(b.soldOn)}</td></tr>`).join("")}</tbody></table></div>`:`<p>None this month.</p>`;
+ return `<section class="group${quiet?" quiet":""}"><h3>${title} (${buyers.length})</h3><p>${note}</p>${body}</section>`;
+}
+function renderSold(d){
+ header(d);
+ document.title=`${d.dealer} sold report`;
+ const by=k=>d.buyers.filter(b=>b.rex===k),replied=by("replied"),messaged=by("messaged"),none=by("none");
+ $("h1").textContent=`${f(replied.length)} sold buyers replied to Rex`;
+ $("kpis").className="kpis three";
+ $("kpis").innerHTML=[[replied.length,"Replied to Rex","sold"],[messaged.length,"Rex messaged only"],[d.buyers.length,"All sold from our leads"]].map(k=>`<div class="kpi ${k[2]||""}"><div class="n">${f(k[0])}</div><div class="l">${k[1]}</div></div>`).join("");
+ $("chart").className="";
+ $("chart").innerHTML=group("Replied to Rex","They talked with Rex before they bought.",replied)+group("Rex messaged only","Rex reached out and they bought, without replying.",messaged)+group("No Rex message","They came in as leads and bought. Not counted for Rex.",none,true);
+}
+function render(d){
+ if(soldView){renderSold(d);return;}
+ header(d);
+ const opps=d.mode==="opportunities",T=d.totals,R=d.rows;
+ document.title=`${d.dealer} leads by source`;
  $("h1").textContent=opps?`${f(T.sold)} sold from ${f(T.leads)} leads`:`${f(T.leads)} new leads`;
  const top=R[0];
  $("kpis").innerHTML=(opps?[[f(T.leads),"Leads"],[f(T.sold),"Sold · "+pct(T.sold,T.leads),"sold"],[f(T.open),"Still open"],[f(T.lost),"Lost"]]
@@ -128,7 +158,6 @@ function render(d){
   .map(k=>`<div class="kpi ${k[2]||""}"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("");
  $("flag").innerHTML=d.flag?`<div class="flag">${d.flag}</div>`:"";
  $("legend").innerHTML=(opps?[["var(--red)","Sold"],["var(--open)","Open"],["var(--lost)","Lost"]]:[["var(--open)","Leads"]]).map(l=>`<span><i style="background:${l[0]}"></i>${l[1]}</span>`).join("");
- $("upd").textContent=`Live from RockstarAI · updated ${new Date(d.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`;
  if(!R.length){state("No leads yet",`Nothing has come in for ${monthName(d.month,false)}.`);return;}
  const max=R[0].leads;
  $("chart").innerHTML=R.map(r=>{
@@ -155,7 +184,7 @@ const setView=v=>{view=v;$("chart").hidden=v!=="chart";$("legend").hidden=v!=="c
 $("tChart").onclick=()=>setView("chart");$("tTable").onclick=()=>setView("table");
 $("month").onchange=e=>load(e.target.value);
 load("");
-setInterval(()=>{if(!document.hidden&&$("month").selectedIndex===0)load($("month").value)},10*60*1000);
+setInterval(()=>{if(!document.hidden&&(soldView||$("month").selectedIndex===0))load($("month").value)},10*60*1000);
 }
 </script>
 </body>

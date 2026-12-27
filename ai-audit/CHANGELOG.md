@@ -1,5 +1,10 @@
 # Rockstar AI Audit changelog
 
+## v1.42: Sold report, and confirmed dealer-CRM sales on the lead source widget
+- Sales confirmed in a dealership's own CRM are listed in `worker/src/leads/sold.ts` (ids and dates only). The lead source widget counts them as sold without changing HighLevel, because marking a deal Won there starts the sold-customer messages.
+- New page `GET /leads/<location>/sold?key=<view key>`: one month of sold buyers with lead date and sold date, split into replied to Rex, Rex messaged only, and no Rex message. Widget page v1.2.
+- Jay Hodge Ford: 5 December sales recorded from the eLead sold report through 12/26.
+
 ## v1.41: Call Coach scores calls from RingCentral, GoTo Connect and CallRevu/Calldrip
 - Dealers whose calls are not on HighLevel can feed their own phone system into Call Coach. Each dashboard now links to a new **Help and phone connections** page (`/coach/d/<location>/help?key=`) with step-by-step instructions and Connect buttons.
 - RingCentral and GoTo Connect connect by the dealer's admin signing in once (OAuth, `/coach/connect/<source>/start` and `/callback`). Every 5 minutes the dealer's DealerCoach reads recorded calls from the last 24 hours (RingCentral company call log; GoTo Call Events Report), scores those 5+ minutes after they end, and renews the access token as needed. Both APIs are free to use. Only one sign-in phone system per dealer; connecting another replaces it. Disconnect is on the help page.

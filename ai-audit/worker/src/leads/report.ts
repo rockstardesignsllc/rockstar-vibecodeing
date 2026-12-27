@@ -8,6 +8,7 @@
  */
 import * as ghl from '../coach/ghl';
 import type { DealerConfig } from '../coach/types';
+import { confirmedSales, type RexContact } from './sold';
 
 const PAGE_SIZE = 500;
 const MAX_PAGES = 20;
@@ -184,6 +185,7 @@ const firstMedium = (opportunity: Record<string, unknown>): string => {
 };
 
 async function countOpportunities(access: Access, pipeline: Pipeline, window: { start: number; end: number }, tally: Tally): Promise<void> {
+	const confirmed = new Set(confirmedSales(access.location_id).map(sale => sale.opportunityId));
 	let after: unknown[] | undefined;
 	for (let page = 0; page < MAX_PAGES; page++) {
 		const result = await request(access, 'POST', '/opportunities/search', {
@@ -200,7 +202,7 @@ async function countOpportunities(access: Access, pipeline: Pipeline, window: { 
 		for (const o of items) {
 			const status = str(o.status).toLowerCase();
 			const stage = str(o.pipelineStageId);
-			const outcome = status === 'won' || pipeline.sold.has(stage) ? 'sold' : status === 'lost' || status === 'abandoned' || pipeline.lost.has(stage) ? 'lost' : 'open';
+			const outcome = confirmed.has(str(o.id)) || status === 'won' || pipeline.sold.has(stage) ? 'sold' : status === 'lost' || status === 'abandoned' || pipeline.lost.has(stage) ? 'lost' : 'open';
 			add(tally, leadSource(str(o.source), firstMedium(o)), outcome);
 		}
 		const last = items[items.length - 1];
@@ -239,10 +241,24 @@ function topRows(rows: SourceRow[]): SourceRow[] {
 	return [...sorted.slice(0, MAX_ROWS - 1), other];
 }
 
-export async function buildReport(access: Access, look: DealerLook, month: string | null): Promise<LeadReport> {
+interface Dealership {
+	dealer: string;
+	logo: string;
+	timezone: string;
+}
+
+async function dealership(access: Access): Promise<Dealership> {
 	const location = await request(access, 'GET', `/locations/${encodeURIComponent(access.location_id)}`);
 	const loc = isRecord(location.location) ? location.location : {};
-	const timezone = str(loc.timezone) || 'America/Chicago';
+	return {
+		dealer: str(loc.name),
+		logo: str(loc.logoUrl) || (isRecord(loc.business) ? str(loc.business.logoUrl) : ''),
+		timezone: str(loc.timezone) || 'America/Chicago'
+	};
+}
+
+export async function buildReport(access: Access, look: DealerLook, month: string | null): Promise<LeadReport> {
+	const { dealer, logo, timezone } = await dealership(access);
 	const months = recentMonths(timezone);
 	const current = monthKey(...localYearMonth(timezone));
 	const chosen = month && months.includes(month) ? month : current;
@@ -261,8 +277,8 @@ export async function buildReport(access: Access, look: DealerLook, month: strin
 	const all = [...tally.rows.values()];
 	const totals = all.reduce((t, r) => ({ ...t, leads: t.leads + r.leads, sold: t.sold + r.sold, open: t.open + r.open, lost: t.lost + r.lost }), { name: 'Total', leads: 0, sold: 0, open: 0, lost: 0 });
 	return {
-		dealer: str(loc.name),
-		logo: str(loc.logoUrl) || (isRecord(loc.business) ? str(loc.business.logoUrl) : ''),
+		dealer,
+		logo,
 		brand: look.brand,
 		timezone,
 		mode: look.mode,
@@ -276,4 +292,53 @@ export async function buildReport(access: Access, look: DealerLook, month: strin
 		imported: tally.imported,
 		updated: new Date().toISOString()
 	};
+}
+
+export interface Buyer {
+	name: string;
+	source: string;
+	leadOn: string;
+	soldOn: string;
+	rex: RexContact;
+	household: boolean;
+}
+
+export interface SoldReport {
+	dealer: string;
+	logo: string;
+	brand: string;
+	timezone: string;
+	month: string;
+	months: string[];
+	partial: boolean;
+	buyers: Buyer[];
+	updated: string;
+}
+
+/** The calendar date of an instant in the dealership's zone, YYYY-MM-DD. */
+const localDate = (at: string, timezone: string): string => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));
+
+/** Confirmed sales in one month, newest first, with each lead's name, source and arrival date. */
+export async function buildSoldReport(access: Access, look: DealerLook, month: string | null): Promise<SoldReport> {
+	const { dealer, logo, timezone } = await dealership(access);
+	const months = recentMonths(timezone);
+	const current = monthKey(...localYearMonth(timezone));
+	const sales = confirmedSales(access.location_id);
+	const newest = sales.map(sale => sale.soldOn.slice(0, 7)).sort().pop();
+	const chosen = month && months.includes(month) ? month : newest && months.includes(newest) ? newest : current;
+	const buyers: Buyer[] = [];
+	for (const sale of sales.filter(s => s.soldOn.startsWith(chosen)).sort((a, b) => b.soldOn.localeCompare(a.soldOn))) {
+		const result = await request(access, 'GET', `/opportunities/${encodeURIComponent(sale.opportunityId)}`);
+		const o = isRecord(result.opportunity) ? result.opportunity : {};
+		const contact = isRecord(o.contact) ? o.contact : {};
+		buyers.push({
+			name: str(contact.name) || str(o.name),
+			source: leadSource(str(o.source), firstMedium(o)) ?? 'No source',
+			leadOn: str(o.createdAt) ? localDate(str(o.createdAt), timezone) : '',
+			soldOn: sale.soldOn,
+			rex: sale.rex,
+			household: sale.household ?? false
+		});
+	}
+	return { dealer, logo, brand: look.brand, timezone, month: chosen, months, partial: chosen === current, buyers, updated: new Date().toISOString() };
 }
