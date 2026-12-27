@@ -1,4 +1,4 @@
-<!-- Rockstar Lead Source widget v1.3 | Updated 2026-12-27 03:20 UTC -->
+<!-- Rockstar Lead Source widget v1.4 | Updated 2026-12-27 03:30 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -77,7 +77,7 @@ tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
 .group{margin:0 0 20px}
 .group h3{margin:0 0 2px;font-weight:800;font-size:16px}
 .group p{margin:0 0 6px;font-size:13px;color:var(--soft)}
-.group.quiet{opacity:.75}
+.group td small.help{color:var(--ink);font-weight:600}
 .group td small{display:block;color:var(--soft);font-size:12px}
 @media(max-width:640px){.plate{grid-template-columns:minmax(0,1fr);padding-bottom:20px}.ctl{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.logo{width:112px;height:56px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 14px 0}.row{grid-template-columns:minmax(0,1fr) max-content 58px}.row .track{grid-column:1/-1;grid-row:2}.body{padding:16px 14px}table{font-size:13px}th,td{padding:6px 4px}}
 .state{padding:40px 20px;text-align:center;color:var(--soft)}
@@ -132,17 +132,19 @@ function header(d){
  $("sub").textContent=`${d.dealer} · ${monthName(d.month,false)} · ${zoneName(d.timezone)} time`;
  $("upd").textContent=`Live from RockstarAI · updated ${new Date(d.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`;
 }
-function group(title,note,buyers,quiet){
- const body=buyers.length?`<div class="scroll"><table><thead><tr><th>Buyer</th><th>Lead came in</th><th>Sold</th></tr></thead><tbody>${buyers.map(b=>`<tr><td><b>${esc(b.name)}</b><small>${esc(b.source)}${b.household?" · bought under a household member":""}</small></td><td>${day(b.leadOn)}</td><td>${day(b.soldOn)}</td></tr>`).join("")}</tbody></table></div>`:`<p>None this month.</p>`;
- return `<section class="group${quiet?" quiet":""}"><h3>${title} (${buyers.length})</h3><p>${note}</p>${body}</section>`;
+function group(title,note,buyers){
+ if(!buyers.length)return "";
+ const helped=b=>[b.rex==="replied"?"Replied to Rex":"",...b.help].filter(Boolean).map(h=>`<small class="help">✓ ${esc(h)}</small>`).join("");
+ const body=`<div class="scroll"><table><thead><tr><th>Buyer</th><th>Lead came in</th><th>Sold</th></tr></thead><tbody>${buyers.map(b=>`<tr><td><b>${esc(b.name)}</b><small>${esc(b.source)}${b.household?" · bought under a household member":""}</small>${helped(b)}</td><td>${day(b.leadOn)}</td><td>${day(b.soldOn)}</td></tr>`).join("")}</tbody></table></div>`;
+ return `<section class="group"><h3>${title} (${buyers.length})</h3><p>${note}</p>${body}</section>`;
 }
 function renderSold(d){
  header(d);
  document.title=`${d.dealer} sold report`;
- const by=k=>d.buyers.filter(b=>b.rex===k),replied=by("replied"),messaged=by("messaged"),none=by("none");
+ const contacted=d.buyers.filter(b=>b.rex!=="none"),others=d.buyers.filter(b=>b.rex==="none");
  $("h1").textContent=`${f(d.buyers.length)} sold ${d.buyers.length===1?"buyer":"buyers"}`;
  $("chart").className="";
- $("chart").innerHTML=group("Replied to Rex","They talked with Rex before they bought.",replied)+group("Rex messaged only","Rex reached out and they bought, without replying.",messaged)+group("No Rex message","They came in as leads and bought. Not counted for Rex.",none,true);
+ $("chart").innerHTML=d.buyers.length?group("Rex Contacted","Rex sent them a message to reach out.",contacted)+group("More sold from your leads","They came in as leads and bought.",others):`<div class="state"><b>No sales yet</b>Nothing sold from leads in ${esc(monthName(d.month,false))}.</div>`;
 }
 function render(d){
  if(soldView){renderSold(d);return;}

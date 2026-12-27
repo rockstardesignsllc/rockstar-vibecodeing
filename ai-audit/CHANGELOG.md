@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.42.2: Sold report shows how we helped
+- "Rex Contacted" lists every sold buyer Rex sent a message to, replied or not, with verified help under the name. The "No Rex message" and separate replied sections are gone; the other buyers are listed as "More sold from your leads". Widget page v1.4.
+
 ## v1.42.1: Sold report headline is the total number of sold buyers
 - The headline counts every sold buyer and the count cards are gone; the lists still split replied to Rex, messaged only, and no Rex message. Widget page v1.3.
 

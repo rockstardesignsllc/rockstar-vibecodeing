@@ -301,6 +301,7 @@ export interface Buyer {
 	soldOn: string;
 	rex: RexContact;
 	household: boolean;
+	help: string[];
 }
 
 export interface SoldReport {
@@ -337,7 +338,8 @@ export async function buildSoldReport(access: Access, look: DealerLook, month: s
 			leadOn: str(o.createdAt) ? localDate(str(o.createdAt), timezone) : '',
 			soldOn: sale.soldOn,
 			rex: sale.rex,
-			household: sale.household ?? false
+			household: sale.household ?? false,
+			help: sale.help ?? []
 		});
 	}
 	return { dealer, logo, brand: look.brand, timezone, month: chosen, months, partial: chosen === current, buyers, updated: new Date().toISOString() };
