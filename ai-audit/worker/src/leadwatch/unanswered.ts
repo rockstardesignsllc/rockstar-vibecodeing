@@ -13,12 +13,14 @@ import type { Env } from '../types';
 interface Watch {
 	locationId: string;
 	dealership: string;
-	/** The sub-account contact who gets the alert email. */
-	alertContactId: string;
+	/** The dealership's own contact record for the person alerted, which holds their email address. */
+	recipientContactId: string;
+	/** Their contact record in the Rockstar sub-account, which sends the alert. */
+	senderContactId: string;
 	timeZone: string;
 }
 
-const WATCHES: readonly Watch[] = [{ locationId: '6205zrhddscNmdtODZ0P', dealership: 'Wildcat', alertContactId: 'zzFZT5QG6A8IDlY6TeEf', timeZone: 'America/New_York' }];
+const WATCHES: readonly Watch[] = [{ locationId: '6205zrhddscNmdtODZ0P', dealership: 'Wildcat', recipientContactId: 'zzFZT5QG6A8IDlY6TeEf', senderContactId: 'xPjzRkyHpgA1zyiONpYI', timeZone: 'America/New_York' }];
 
 const MINUTE_MS = 60 * 1000;
 const WAIT_MS = 15 * MINUTE_MS;
@@ -86,6 +88,18 @@ async function reportFailure(env: Env, watch: Watch, message: string, now: numbe
 	await notifyMat(env, `${watch.dealership}: the unanswered text alert is failing`, `<p>${escapeHtml(message)}</p>`);
 }
 
+/**
+ * Sends from the Rockstar sub-account: HighLevel refuses API email to an address that has unsubscribed in the
+ * dealership's sub-account.
+ */
+async function sendAlert(env: Env, watch: Watch, access: ghl.Dealer, email: { subject: string; html: string }): Promise<void> {
+	const rockstar = await env.DEALER_COACH.get(env.DEALER_COACH.idFromName(env.HIGHLEVEL_LOCATION_ID)).leadWatchAccess();
+	if (!rockstar) throw new Error('the Rockstar sub-account is not set up in Call Coach, so there is no token to send with');
+	const recipient = (await ghl.contact(access, watch.recipientContactId)).email;
+	if (!recipient) throw new Error('the person to alert has no email address on their contact');
+	await ghl.sendEmail(rockstar, watch.senderContactId, email.subject, email.html, [], '', recipient);
+}
+
 async function sweep(env: Env, watch: Watch, now: number): Promise<void> {
 	const stub = coach(env, watch);
 	const access = await stub.leadWatchAccess();
@@ -94,7 +108,7 @@ async function sweep(env: Env, watch: Watch, now: number): Promise<void> {
 	const due = dueTexts(await ghl.waitingTexts(access), now, since, reported);
 	if (due.length === 0) return;
 	const email = alertEmail(watch, env.COACH_APP_URL, due, now);
-	await ghl.sendEmail(access, watch.alertContactId, email.subject, email.html, []);
+	await sendAlert(env, watch, access, email);
 	await stub.markUnanswered(due.map(t => [t.conversationId, t.at]), now - MAX_AGE_MS);
 	console.log(JSON.stringify({ unanswered: 'alerted', location: watch.locationId, count: due.length }));
 }
