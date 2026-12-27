@@ -34,6 +34,7 @@ const LISTED_KEY = 'listed';
 const ATTEMPTS_PREFIX = 'attempts:';
 const PHONE_KEY = 'phone';
 const UNANSWERED_KEY = 'unanswered_texts';
+const UNANSWERED_FAILURE_KEY = 'unanswered_texts_failure';
 const CONNECT_KEY = 'connect';
 /** How long a "Connect" click has to come back from the phone system's sign-in. */
 const CONNECT_WINDOW_MS = 30 * 60 * 1000;
@@ -324,6 +325,13 @@ export class DealerCoach extends DurableObject<Env> {
 		const state = await this.unansweredState(Date.now());
 		const reported = Object.fromEntries([...Object.entries(state.reported), ...texts].filter(([, at]) => at >= forgetBefore));
 		await this.ctx.storage.put(UNANSWERED_KEY, { ...state, reported });
+	}
+
+	/** True the first time a failure of the unanswered text watch is seen. */
+	async noteUnansweredFailure(failure: string): Promise<boolean> {
+		if ((await this.ctx.storage.get<string>(UNANSWERED_FAILURE_KEY)) === failure) return false;
+		await this.ctx.storage.put(UNANSWERED_FAILURE_KEY, failure);
+		return true;
 	}
 
 	private phone(): Promise<PhoneLink | undefined> {
