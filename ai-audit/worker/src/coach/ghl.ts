@@ -6,7 +6,7 @@ export const VERSION = '2021-07-28';
 const CONVERSATIONS_VERSION = '2021-04-15';
 const MAX_NOTE_CHARS = 60000;
 
-type Dealer = Pick<DealerConfig, 'token' | 'location_id'>;
+export type Dealer = Pick<DealerConfig, 'token' | 'location_id'>;
 
 const headers = (dealer: Dealer, version: string): Record<string, string> => ({
 	authorization: `Bearer ${dealer.token}`,
@@ -408,14 +408,18 @@ export async function contactForEmail(dealer: Dealer, email: string, first: stri
 	throw new HighLevelError(502, 'HighLevel returned no contact id for an email recipient');
 }
 
-/** Emails a contact through HighLevel. `from` is the sender address (a user of the sub-account); empty uses the location's default. */
-export const sendEmail = (dealer: Dealer, contactId: string, subject: string, html: string, cc: string[], from = ''): Promise<unknown> =>
+/**
+ * Emails a contact through HighLevel. `from` is the sender address (a user of the sub-account); empty uses the location's
+ * default. `to` sends to another of the person's addresses than the contact's main one.
+ */
+export const sendEmail = (dealer: Dealer, contactId: string, subject: string, html: string, cc: string[], from = '', to = ''): Promise<unknown> =>
 	request(dealer, 'POST', '/conversations/messages', CONVERSATIONS_VERSION, {
 		type: 'Email',
 		contactId,
 		subject,
 		html,
 		...(from ? { emailFrom: from } : {}),
+		...(to ? { emailTo: to } : {}),
 		...(cc.length ? { emailCc: cc } : {})
 	});
 

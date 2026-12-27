@@ -257,7 +257,7 @@ Call Coach token, so the dealership must be set up in Call Coach first (scoring 
 Every 10 minutes (`worker/src/leadwatch/unanswered.ts`), from 10:15 AM to 9 PM dealership time, any conversation that has
 ended on a customer's text for 15 minutes or more is emailed to one person at the dealership, so the alert arrives 15 to
 25 minutes after the text. It does not rely on the AI agent. Opt-outs, thanks, review ratings, reactions and staff
-contacts are skipped, each text is reported once, and only texts that arrive after the watch first ran count. Add a
+contacts are skipped, the email is sent from the Rockstar sub-account, each text is reported once, and only texts that arrive after the watch first ran count. Add a
 dealership to `WATCHES` in that file (it must be set up in Call Coach, which holds its token). Watching: Wildcat.
 
 ### Call Coach address
