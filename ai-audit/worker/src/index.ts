@@ -39,6 +39,7 @@ import { DealerCoach } from './coach/dealer';
 import { CoachDirectory } from './coach/directory';
 import { handleCoach } from './coach/routes';
 import { handleLeadWatch } from './leadwatch/routes';
+import { alertUnansweredTexts } from './leadwatch/unanswered';
 import { handleStripe } from './billing/stripe';
 import { handleLeads } from './leads/routes';
 import { InventoryFetcher } from './inventory/fetcher';
@@ -229,6 +230,7 @@ export default {
 			ctx.waitUntil(desk(env).poll());
 			ctx.waitUntil(inventoryDesk(env).catchUp());
 			ctx.waitUntil(routerStub(env).health());
+			ctx.waitUntil(alertUnansweredTexts(env));
 			return;
 		}
 		// The nightly inventory crawl is scheduled at both 06:00 and 07:00 UTC; only the one that is 1 AM in Chicago runs.
