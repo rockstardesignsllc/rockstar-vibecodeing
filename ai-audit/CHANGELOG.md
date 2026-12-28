@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.43.4: First message never promises a contact method
+- A lead with no vehicle and the comment "don't call me" was emailed "we'll keep it to text" although there was no phone number. The AI opener line no longer says how the customer will be contacted: a comment that only states a contact preference gets "What can I get you information on?", and a line that still names a method is replaced with it.
+
 ## v1.43.3: "Ok thank you" no longer alerts
 - Closers made of several words ("Ok thank you", "Okay thanks") are skipped like single ones.
 
