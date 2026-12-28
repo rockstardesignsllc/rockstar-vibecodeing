@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.36 — 2026-12-28
+- Homepage message video: hand picked `Ch5v8IkeVPw` ("With Glad and Sincere Hearts") in place of the Dec 27 video, which had audio trouble. It stays until a newer full length upload.
+
 ## v2.35 — 2026-12-26
 - Prayer Map: Ladies Prayer Night pins show on the map now instead of waiting for Dec 29, and stay up until 6 AM Dec 30. Needs Prayer Map Worker v1.4.
 
