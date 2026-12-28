@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.38 — 2026-12-28
+- Homepage message video: hand picked `kbNiBPFn_xE` ("Why the First Christmas Wasn't Pretty | The Truth About Jesus' Birth"). It stays until a newer full length upload.
+
 ## v2.37 — 2026-12-28
 - Menu: removed the red "Giving Tree" button now that Christmas is over. The /arise-christmas-2026 page itself is unchanged.
 - Removed the white gap above the scrolling banner and along the page sides (GoHighLevel wrapper padding).
