@@ -2822,6 +2822,16 @@ h1.cut-title {
 }
 
 /* ── BLOG: GoHighLevel blog widget (/blog) and blog post template ── */
+/* ── GOHIGHLEVEL PAGE WRAPPERS ───────────────────────────────────── */
+/* The section, row and column around the loader add padding that shows as a gap above the banner. */
+.c-section:has(#lcg-app),
+.c-row:has(#lcg-app),
+.c-column:has(#lcg-app) {
+    padding: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
 /* GoHighLevel styles these elements by element id, so a few rules need !important. */
 body.lcg-auto .c-row:has(.c-nav-menu) {
     display: none !important;
