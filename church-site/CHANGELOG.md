@@ -5,6 +5,7 @@ The current version and date are also stamped at the top of every built page in
 
 ## v2.37 — 2026-12-28
 - Menu: removed the red "Giving Tree" button now that Christmas is over. The /arise-christmas-2026 page itself is unchanged.
+- Removed the white gap above the scrolling banner and along the page sides (GoHighLevel wrapper padding).
 
 ## v2.36 — 2026-12-28
 - Homepage message video: hand picked `Ch5v8IkeVPw` ("With Glad and Sincere Hearts") in place of the Dec 27 video, which had audio trouble. It stays until a newer full length upload.
