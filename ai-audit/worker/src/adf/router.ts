@@ -427,7 +427,7 @@ export class AdfRouter extends DurableObject<Env> {
 		const skipped = skipReason(body, row.subject);
 		if (skipped) return `this email is skipped: ${skipped}`;
 		const lead = await fillFromVins(parsed);
-		const payload = webhookPayload(lead, row.sender, await openerLine(this.env, dealer.name, lead));
+		const payload = webhookPayload(lead, row.sender, await openerLine(this.env, dealer.name, lead), dealer.location_id);
 		this.ctx.storage.sql.exec(
 			`UPDATE leads SET status = 'pending', reason = 'read again from the kept email, waiting to post', attempts = 0, next_at = ?,
 			 customer = ?, provider = ?, email = ?, phone = ?, lead = ?, payload = ?, location_id = ? WHERE id = ?`,
@@ -542,7 +542,7 @@ export class AdfRouter extends DurableObject<Env> {
 			reason: base.xml ? 'waiting to post' : 'read from a plain-text lead email, waiting to post',
 			lead,
 			provider: providerName(lead.provider, from),
-			payload: webhookPayload(lead, from, await openerLine(this.env, dealer.name, lead)),
+			payload: webhookPayload(lead, from, await openerLine(this.env, dealer.name, lead), dealer.location_id),
 			next_at: Date.now()
 		});
 		this.ctx.storage.sql.exec('DELETE FROM quiet_alerts WHERE address = ?', dealer.address);

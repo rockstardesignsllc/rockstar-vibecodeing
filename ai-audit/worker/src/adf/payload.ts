@@ -4,9 +4,13 @@
  * The `adf.leadInfo`, `adf.contact`, `adf.interestVehicle` and `adf.sellVehicle` keys, and their single-space blanks
  * (except interest vehicle year/make/model/trim, sent empty), match what the AWS parser sent, so every dealer's existing intake workflow (source branches, field mapping, "is
  * empty" checks) keeps working unchanged when its address moves here. Everything new sits in extra keys.
+ * Wildcat (`6205zrhddscNmdtODZ0P`) sends trimmed empty `adf.sellVehicle` fields instead of a single space.
  */
 import { legacySource } from './sources';
 import type { AdfLead, AdfVehicle } from './types';
+
+/** Wildcat Used Cars. Its intake workflow treats a single-space trade make/model as a selling lead. */
+export const WILDCAT_LOCATION_ID = '6205zrhddscNmdtODZ0P';
 
 /** The AWS parser sent a single space for every missing value; workflows were built around that. */
 const legacy = (value: string): string => value || ' ';
@@ -20,14 +24,18 @@ const vehicleWord = (value: string): string => value.trim();
 /** Model, or the word "vehicle" when the lead names none, for templates like "Are you still interested in the {{model}}?". */
 const modelOrVehicle = (value: string): string => value.trim() || 'vehicle';
 
+/** Missing trade fields go out trimmed and empty, so HighLevel "is not empty" checks stay false. */
+const tradeBlank = (value: string): string => (value || '').trim();
+
 const emptyVehicle: AdfVehicle = {
 	interest: '', status: '', year: '', make: '', model: '', trim: '', vin: '', stock: '', odometer: '', odometer_units: '', price: '', color: '', comments: ''
 };
 
 /** `opener` is the AI line for no-vehicle openers (see `openerLine`), empty when the lead names a vehicle. */
-export function webhookPayload(lead: AdfLead, from: string, opener = ''): object {
+export function webhookPayload(lead: AdfLead, from: string, opener = '', locationId = ''): object {
 	const v = lead.vehicle ?? emptyVehicle;
 	const t = lead.trade ?? emptyVehicle;
+	const sellBlank = locationId === WILDCAT_LOCATION_ID ? tradeBlank : legacy;
 	return {
 		adf: {
 			leadInfo: {
@@ -66,13 +74,13 @@ export function webhookPayload(lead: AdfLead, from: string, opener = ''): object
 				color: v.color
 			},
 			sellVehicle: {
-				make: legacy(t.make),
-				model: legacy(t.model),
-				year: legacy(t.year),
-				odometer: legacy(t.odometer),
-				trim: legacy(t.trim),
-				vin: legacy(t.vin),
-				comments: legacy(t.comments)
+				make: sellBlank(t.make),
+				model: sellBlank(t.model),
+				year: sellBlank(t.year),
+				odometer: sellBlank(t.odometer),
+				trim: sellBlank(t.trim),
+				vin: sellBlank(t.vin),
+				comments: sellBlank(t.comments)
 			}
 		}
 	};
