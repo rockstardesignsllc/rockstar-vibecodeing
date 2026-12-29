@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.43.5: Wildcat missing trade fields go out empty
+- ADF leads posted to Wildcat (`6205zrhddscNmdtODZ0P`) now send every `adf.sellVehicle` field as a trimmed empty string when the lead has no trade. A single space there was copied into Trade Make / Trade Model, and Wildcat's `ADF/XML Leads AI Conversation Starter` treated it as a selling lead with no vehicle of interest, which turned Alfred AI off for 48 hours. Other dealers still get the single-space fallback. New lead intake, reading a kept email again, and the dashboard dry run all pass the dealer's location id into the payload.
+
 ## v1.43.4: First message never promises a contact method
 - A lead with no vehicle and the comment "don't call me" was emailed "we'll keep it to text" although there was no phone number. The AI opener line no longer says how the customer will be contacted: a comment that only states a contact preference gets "What can I get you information on?" in code, without waiting on the model. A sentence that still promises texting, calling, or a contact preference is dropped; a helpful remainder, such as offering to email a Carfax or an out-the-door price, is kept.
 
