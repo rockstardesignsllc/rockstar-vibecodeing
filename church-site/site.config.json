@@ -1,6 +1,6 @@
 {
   "brand": "Church.",
-  "version": "2.39",
+  "version": "2.40",
   "updated": "2026-12-30",
   "siteUrl": "https://localchurchgathering.com",
   "tagline": "A place to breathe. A place to belong. A place to grow.",
@@ -64,8 +64,7 @@
       { "label": "Community Meal", "href": "https://localchurchgathering.com/meal" }
     ] },
     { "label": "Prayer", "children": [
-      { "label": "Prayer Map", "href": "https://localchurchgathering.com/prayer-map" },
-      { "label": "Ladies Prayer Night", "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262", "external": true }
+      { "label": "Prayer Map", "href": "https://localchurchgathering.com/prayer-map" }
     ] },
     { "label": "Watch", "children": [
       { "label": "Messages", "href": "https://localchurchgathering.com/past-sermons" },

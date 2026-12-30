@@ -1,4 +1,4 @@
-<!-- Local Church Gathering (Church.) — prayer-map — v2.39 · updated 2026-12-30 -->
+<!-- Local Church Gathering (Church.) — prayer-map — v2.40 · updated 2026-12-30 -->
 <!-- HEADER -->
 <header class="site-header">
   <div class="site-header__inner">
@@ -26,7 +26,6 @@
         <button type="button" class="nav-group__btn" aria-expanded="false" aria-controls="nav-menu-2">Prayer<span class="nav-group__caret" aria-hidden="true"></span></button>
         <div class="nav-group__menu" id="nav-menu-2">
           <a href="https://localchurchgathering.com/prayer-map">Prayer Map</a>
-          <a href="https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262" target="_blank" rel="noopener">Ladies Prayer Night</a>
         </div>
       </div>
       <div class="nav-group">
@@ -61,7 +60,6 @@
   <a href="https://localchurchgathering.com/meal">Community Meal</a>
   <p class="mobile-nav__label">Prayer</p>
   <a href="https://localchurchgathering.com/prayer-map">Prayer Map</a>
-  <a href="https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262" target="_blank" rel="noopener">Ladies Prayer Night</a>
   <p class="mobile-nav__label">Watch</p>
   <a href="https://localchurchgathering.com/past-sermons">Messages</a>
   <a href="https://localchurchgathering.com/worship">Worship Lyrics</a>
@@ -481,7 +479,7 @@
   ]
 }
 </script>
-<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.39"></script>
+<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.40"></script>
 
 <script>
   function lcgDropdowns(root){var g=root.querySelectorAll('.nav-group');function shut(x){for(var i=0;i<g.length;i++)if(g[i]!==x){g[i].classList.remove('is-open');g[i].querySelector('.nav-group__btn').setAttribute('aria-expanded','false');}}for(var i=0;i<g.length;i++)(function(n){var b=n.querySelector('.nav-group__btn');b.addEventListener('click',function(e){e.stopPropagation();var o=n.classList.toggle('is-open');b.setAttribute('aria-expanded',o?'true':'false');shut(n);});})(g[i]);document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.nav-group'))shut(null);});document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null);});}function lcgMobileMenu(root){var t=root.querySelector('.nav-toggle'),m=root.querySelector('.mobile-nav');if(!t||!m)return;function set(o){m.classList.toggle('is-open',o);t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');}t.addEventListener('click',function(){set(!m.classList.contains('is-open'));});m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});}
