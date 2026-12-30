@@ -23,8 +23,7 @@ Ladies Prayer Night.
   never leave the Worker except to HighLevel.
 - **Community pins**: `GET /api/zip/:zip` looks up a ZIP code. The pin sits at the ZIP's center and the map draws a
   5 mile circle (`COMMUNITY_RADIUS_MILES`).
-- **Ladies Prayer Night**: stops being a choice at 7 AM Central on Dec 30 2026 (`LADIES_PRAYER_NIGHT_RETIRES_AT` in
-  `types.ts`, `LPN_RETIRES_AT` in `app.js`). Pins that already have it keep it.
+- **Ladies Prayer Night**: no longer a signup choice. Pins that already have it keep it and still load.
 - **Ladies Prayer Night pins** follow the night (`LADIES_NIGHT` in `types.ts`, `src/schedule.ts`): any signup with that
   focus becomes a 5 mile community pin (ZIP required) running 12:01 AM Dec 29 to 6 AM Dec 30 2026 Central, hidden from the
   public map until `showsAt` (opened early on Dec 26 2026, so they show as soon as they sign up), with no reminder or wrap up emails. Pins that already had the focus were
@@ -73,13 +72,16 @@ Ladies Prayer Night.
 ## Changing things
 
 - Focus options and lengths: `FOCUS_OPTIONS` and `DURATIONS` in `worker/src/types.ts`, and the chips in
-  `church-site/pages/prayer-map.html`. Keep the two in step.
+  `church-site/pages/prayer-map.html`. Keep the two in step. `RETIRED_FOCUS_OPTIONS` stays valid on stored pins.
 - Held words: `worker/src/moderation.ts`. Email copy: `worker/src/emails.ts`.
 - Geography: `npm run geo` in `prayer-map/worker` rebuilds `map.json`, the county outlines, `places.json` and `zips.json` from
   `us-atlas` (Census boundaries), the public domain US cities list (kelvins/US-Cities-Database) and the `zipcodes` npm package.
 - Run `npm run typecheck` before deploying.
 
 ## Changelog
+
+### v1.5 — 2026-12-30
+- Ladies Prayer Night is no longer accepted on new signups. Existing pins that already have it still load and display.
 
 ### v1.4 — 2026-12-26
 - Ladies Prayer Night pins show on the map now instead of at 5 AM Dec 29. They still come down at 6 AM Dec 30.
@@ -98,7 +100,7 @@ Ladies Prayer Night.
 - Holds profanity, sexual words, innuendo and prank names, including ones split across first and last name.
 - Checks email (format, typos, throwaway domains, MX lookup) and phone (North American numbering rules) are real.
   Up to 10 running pins per email or phone.
-- Ladies Prayer Night is refused as a focus after Dec 30 2026, 7 AM Central.
+- Ladies Prayer Night is refused as a focus after Dec 30 2026, 7 AM Central. Later removed from new signups entirely in v1.5.
 - "Past prayers" keeps up to 1,000 finished prayers instead of 60, so Ladies Prayer Night ones stay visible.
 
 ### v1.0 — 2026-12-14

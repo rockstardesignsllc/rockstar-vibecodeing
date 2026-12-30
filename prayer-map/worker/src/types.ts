@@ -20,12 +20,12 @@ export interface Env {
 export const PLACE_KINDS = ['state', 'county', 'city', 'community'] as const;
 export type PlaceKind = (typeof PLACE_KINDS)[number];
 
-export const FOCUS_OPTIONS = ['Schools', 'Families', 'Leaders', 'Healing', 'Protection', 'Blessings', 'Ladies Prayer Night'] as const;
-export type Focus = (typeof FOCUS_OPTIONS)[number];
+export const FOCUS_OPTIONS = ['Schools', 'Families', 'Leaders', 'Healing', 'Protection', 'Blessings'] as const;
+/** Kept so pins that already have this focus still load and display. New signups cannot pick it. */
+export const RETIRED_FOCUS_OPTIONS = ['Ladies Prayer Night'] as const;
+export type Focus = (typeof FOCUS_OPTIONS)[number] | (typeof RETIRED_FOCUS_OPTIONS)[number];
 
-/** After Ladies Prayer Night (7 AM Central, Dec 30 2026) new signups can't pick it. Pins that already have it keep it. */
-export const LADIES_PRAYER_NIGHT_RETIRES_AT = Date.parse('2026-12-30T13:00:00Z');
-export const isRetiredFocus = (focus: Focus, now: number): boolean => focus === 'Ladies Prayer Night' && now >= LADIES_PRAYER_NIGHT_RETIRES_AT;
+export const isRetiredFocus = (focus: string): boolean => (RETIRED_FOCUS_OPTIONS as readonly string[]).includes(focus);
 
 /**
  * Ladies Prayer Night pins: always one commitment from 12:01 AM Central Dec 29 to 6 AM Central Dec 30 2026, never emailed.
