@@ -142,7 +142,7 @@
           "name": "How do I report a suspected security issue?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Email security@mg.rockstarinfo.com right away with the affected customer or system, the dates and times involved and a clear description. Never send passwords, verification codes, private keys or unnecessary sensitive data."
+            "text": "Email security@mail.rockstarinfo.com right away with the affected customer or system, the dates and times involved and a clear description. Never send passwords, verification codes, private keys or unnecessary sensitive data."
           }
         }
       ]
