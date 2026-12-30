@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## Audit page v2.0: Rebel Pro redesign (draft, 2026-12-30)
+- pages/audit.html puts the existing Rex chat inside a full Rebel Pro page with a hero, what you get, how it works, customer testimonials, and the matching rockstarinfo.com header and footer. Mobile visitors now start at the top of the page instead of being scrolled to the chat. Chat markup, API calls, saved sessions, and completion redirect are unchanged. See PUBLISH-REBEL-PRO.md.
+
 ## v1.43.6: Short customer acknowledgements no longer alert
 - The unanswered text alert skips a closer such as "Thx you", "Got it, thank you", "Thanks Alfred!", "Will do!", "sounds good", "appreciate it", or an emoji-only reply, including punctuation, casing, and a trailing name. A question or request after the thanks still alerts, at every dealer that uses the watch.
 
