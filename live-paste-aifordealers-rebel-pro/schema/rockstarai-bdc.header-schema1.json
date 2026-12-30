@@ -1,0 +1,143 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aifordealers.com/#website",
+      "url": "https://aifordealers.com/",
+      "name": "RockstarAI for Automotive",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aifordealers.com/rockstarai-bdc#webpage",
+      "url": "https://aifordealers.com/rockstarai-bdc",
+      "name": "RockstarAI BDC",
+      "description": "AI that responds to every internet inquiry in seconds, follows up until they answer and books the appointment.",
+      "isPartOf": {
+        "@id": "https://aifordealers.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aifordealers.com/rockstarai-bdc#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://aifordealers.com/rockstarai-bdc#service"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aifordealers.com/rockstarai-bdc#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aifordealers.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "AI Tools",
+          "item": "https://aifordealers.com/rockstar-tech-page"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RockstarAI BDC",
+          "item": "https://aifordealers.com/rockstarai-bdc"
+        }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aifordealers.com/rockstarai-bdc#service",
+      "name": "RockstarAI BDC",
+      "serviceType": "AI BDC for car dealerships",
+      "description": "AI that responds to every internet inquiry in seconds, follows up until they answer and books the appointment.",
+      "url": "https://aifordealers.com/rockstarai-bdc",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Automotive dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aifordealers.com/rockstarai-bdc#faq",
+      "url": "https://aifordealers.com/rockstarai-bdc",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does this replace my BDC or help it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Either one. Some stores use it for nights, weekends and overflow. Others replace an outsourced BDC completely."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which inquiry sources does it work with?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Third party sites like AutoTrader and Cars.com, your website, Facebook inquiries and more. If it lands in your CRM, RockstarAI can work it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How long does it follow up?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "As long as your process says to. It keeps going until the shopper books, answers or opts out."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it compliant?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Messaging is TCPA aware, every text honors STOP instantly, and it runs on registered A2P 10DLC channels."
+          }
+        }
+      ]
+    }
+  ]
+}

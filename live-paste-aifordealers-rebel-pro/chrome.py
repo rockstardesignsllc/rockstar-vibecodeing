@@ -11,7 +11,7 @@ BOOK = 'https://app.rockstarinfo.com/widget/bookings/rockstarai'
 DEMOS = 'https://aifordealers.com/choose-your-ai-demo'
 CALC = 'https://aifordealers.com/customer-engagement-calculator'
 
-HEAD = '''<!-- Rockstar Rebel Pro v2.0 | aifordealers.com {label} (MOCKUP, not published) -->
+HEAD = '''<!-- Rockstar Rebel Pro v2.0 | aifordealers.com {label} (approved by Mat 2026-12-30, ready to publish) -->
 <link rel="preload" href="https://assets.rockstarinfo.com/fonts/Anton-subset.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="https://assets.rockstarinfo.com/rockstarinfo-rebel.css">
 <link rel="stylesheet" href="https://assets.rockstarinfo.com/aifordealers-rebel.css">

@@ -93,3 +93,57 @@
 @media (max-width:480px){
   .rs-page.rs-page.rs-page.rs-afd .rs-clock li{grid-template-columns:1fr;gap:2px}
 }
+
+/* ---- Inner pages: call poster card, question lists, breadcrumbs, metrics, score card ---- */
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard{text-align:center}
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard .rs-pcard__top{text-align:left}
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard__who{font-family:var(--rs-d);font-weight:400;font-size:40px;line-height:1;text-transform:uppercase;margin-top:6px}
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard__time{font-family:var(--rs-d);font-size:22px;letter-spacing:.1em;color:var(--rs-red);margin-top:4px}
+.rs-page.rs-page.rs-page.rs-afd .rs-wave{display:flex;align-items:center;justify-content:center;gap:5px;height:54px;margin:14px 0}
+.rs-page.rs-page.rs-page.rs-afd .rs-wave i{display:block;width:6px;background:var(--rs-ink);height:14px}
+.rs-page.rs-page.rs-page.rs-afd .rs-wave i:nth-child(3n){height:40px;background:var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-wave i:nth-child(3n+1){height:26px}
+.rs-page.rs-page.rs-page.rs-afd .rs-wave i:nth-child(4n){height:50px}
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard__note{border:3px solid var(--rs-ink);background:#fff;padding:12px 14px;font-weight:600;font-size:15px;text-align:left;line-height:1.45}
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard__note b{color:var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-callcard .rs-pcard__foot{justify-content:center}
+
+.rs-page.rs-page.rs-page.rs-afd .rs-qlist{list-style:none;margin:0;padding:0;display:grid;gap:14px 28px}
+.rs-page.rs-page.rs-page.rs-afd .rs-qlist--2{grid-template-columns:1fr 1fr}
+.rs-page.rs-page.rs-page.rs-afd .rs-qlist li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;border:3px solid var(--rs-cream);background:#141414;padding:14px 18px 12px;font-size:17px;font-weight:600;color:var(--rs-cream)}
+.rs-page.rs-page.rs-page.rs-afd .rs-paper .rs-qlist li,.rs-page.rs-page.rs-page.rs-afd .rs-cream .rs-qlist li{border-color:var(--rs-ink);background:var(--rs-paper);color:var(--rs-ink);box-shadow:6px 6px 0 var(--rs-ink)}
+.rs-page.rs-page.rs-page.rs-afd .rs-qlist li b{font-family:var(--rs-d);font-weight:400;font-size:30px;color:var(--rs-red);line-height:1}
+
+.rs-page.rs-page.rs-page.rs-afd .rs-crumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--rs-d);font-size:16px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 22px;color:#CFC7B8}
+.rs-page.rs-page.rs-page.rs-afd .rs-crumbs a{color:var(--rs-cream);text-decoration:underline;text-underline-offset:3px}
+.rs-page.rs-page.rs-page.rs-afd .rs-crumbs a:hover{color:var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-shero .rs-lead a{color:var(--rs-cream);text-decoration:underline;text-underline-offset:3px}
+
+.rs-page.rs-page.rs-page.rs-afd .rs-about2 .rs-box p{margin:0 0 12px;font-size:16px;line-height:1.55}
+.rs-page.rs-page.rs-page.rs-afd .rs-about2 .rs-box h3{font-size:32px;margin:6px 0 14px}
+.rs-page.rs-page.rs-page.rs-afd .rs-box--us{box-shadow:10px 10px 0 var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-about2 .rs-box__num{font-size:17px}
+
+.rs-page.rs-page.rs-page.rs-afd .rs-metric h3{font-size:30px;margin:4px 0 10px}
+.rs-page.rs-page.rs-page.rs-afd .rs-metric .rs-checks{margin-bottom:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-metric .rs-checks li:first-child{font-weight:600}
+
+.rs-page.rs-page.rs-page.rs-afd .rs-subh{font-size:24px;margin:0 0 12px;letter-spacing:.04em}
+.rs-page.rs-page.rs-page.rs-afd .rs-score{list-style:none;margin:0;padding:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-score li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:2px solid #d7ceb8;font-weight:600;font-size:16px}
+.rs-page.rs-page.rs-page.rs-afd .rs-score li:last-child{border-bottom:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-score b{font-family:var(--rs-d);font-weight:400;font-size:17px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px 1px;border:2px solid var(--rs-ink)}
+.rs-page.rs-page.rs-page.rs-afd .rs-score--ok{background:var(--rs-ink);color:var(--rs-cream)}
+.rs-page.rs-page.rs-page.rs-afd .rs-score--tune{background:var(--rs-red);color:#fff}
+.rs-page.rs-page.rs-page.rs-afd .rs-fine--light{color:#CFC7B8;max-width:900px}
+.rs-page.rs-page.rs-page.rs-afd .rs-faq a{color:var(--rs-red);text-decoration:underline;font-weight:700}
+
+@media (max-width:960px){
+  .rs-page.rs-page.rs-page.rs-afd .rs-qlist--2{grid-template-columns:1fr}
+}
+
+/* Square the call waveform bars (the old master CSS rounds them). */
+.rs-page.rs-page.rs-page.rs-afd .rs-wave i{border-radius:0}
+
+/* Step cards stay cream inside dark sections, so their headings must stay ink. */
+.rs-page.rs-page.rs-page.rs-afd .rs-dark .rs-step h3{color:var(--rs-ink)}
