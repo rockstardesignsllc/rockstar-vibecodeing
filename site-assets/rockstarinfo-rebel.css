@@ -708,3 +708,9 @@ html:has(.rs-page) .hl_page-preview--content .c-section>.inner{max-width:none!im
 }
 /* Dropdown hover: red text, no black box (Mat, Dec 30) */
 .rs-page.rs-page.rs-page .rs-drop li a:hover,.rs-page.rs-page.rs-page .rs-drop li a:focus-visible,.rs-page.rs-page.rs-page .rs-drop a:hover{background:transparent!important;color:var(--rs-red)!important}
+/* Dropdown hover bridge: no dead gap between trigger and menu (Mat, Dec 30) */
+@media (min-width:961px){
+.rs-page .rs-has-drop{position:relative}
+.rs-page .rs-drop::before{content:"";position:absolute;left:-3px;right:-3px;top:-22px;height:22px;background:transparent}
+.rs-page .rs-has-drop:hover>.rs-drop{display:block}
+}
