@@ -1,4 +1,4 @@
-<!-- Local Church Gathering (Church.) — prayer-map — v2.40 · updated 2026-12-30 -->
+<!-- Local Church Gathering (Church.) — prayer-map — v2.41 · updated 2026-12-30 -->
 <!-- HEADER -->
 <header class="site-header">
   <div class="site-header__inner">
@@ -186,8 +186,6 @@
         <label class="pm-chip"><input type="radio" name="kind" value="state"><span>A whole state</span></label>
       </fieldset>
 
-      <p class="pm-again-note" data-pm-ladies-note hidden>🌸 Ladies Prayer Night prayers cover about 5 miles around your ZIP code. Your pin goes on the map right away and stays up through the night of December 29, so you can see everyone who's praying together.</p>
-
       <div class="pm-row" data-pm-zip-field hidden>
         <label class="pm-field"><span>ZIP code</span><input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="38583"><small class="pm-note" data-pm-zip-note>We’ll cover about 5 miles around it.</small></label>
       </div>
@@ -205,7 +203,6 @@
         <label class="pm-chip"><input type="checkbox" name="focus" value="Healing"><span>Healing</span></label>
         <label class="pm-chip"><input type="checkbox" name="focus" value="Protection"><span>Protection</span></label>
         <label class="pm-chip"><input type="checkbox" name="focus" value="Blessings"><span>Blessings</span></label>
-        <label class="pm-chip"><input type="checkbox" name="focus" value="Ladies Prayer Night"><span>Ladies Prayer Night</span></label>
       </fieldset>
 
       <fieldset class="pm-field pm-choices pm-choices--days" data-pm-days-field>
@@ -479,7 +476,7 @@
   ]
 }
 </script>
-<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.40"></script>
+<script src="https://assets.rockstarinfo.com/church/prayer-map/app.js?v=2.41"></script>
 
 <script>
   function lcgDropdowns(root){var g=root.querySelectorAll('.nav-group');function shut(x){for(var i=0;i<g.length;i++)if(g[i]!==x){g[i].classList.remove('is-open');g[i].querySelector('.nav-group__btn').setAttribute('aria-expanded','false');}}for(var i=0;i<g.length;i++)(function(n){var b=n.querySelector('.nav-group__btn');b.addEventListener('click',function(e){e.stopPropagation();var o=n.classList.toggle('is-open');b.setAttribute('aria-expanded',o?'true':'false');shut(n);});})(g[i]);document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.nav-group'))shut(null);});document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null);});}function lcgMobileMenu(root){var t=root.querySelector('.nav-toggle'),m=root.querySelector('.mobile-nav');if(!t||!m)return;function set(o){m.classList.toggle('is-open',o);t.setAttribute('aria-expanded',o?'true':'false');m.setAttribute('aria-hidden',o?'false':'true');}t.addEventListener('click',function(){set(!m.classList.contains('is-open'));});m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});}

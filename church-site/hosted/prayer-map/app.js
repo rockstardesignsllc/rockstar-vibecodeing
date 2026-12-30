@@ -16,9 +16,6 @@
   var SPREAD = { community: COMMUNITY_RADIUS * 0.8, city: 1.1, county: 2.6, state: 7 };
   /** The closest the map zooms in (narrowest view, in map units). */
   var MIN_W = 9;
-  /** Ladies Prayer Night stops being a choice at 7 AM Central, Dec 30 2026. Pins that have it keep it. */
-  var LPN_RETIRES_AT = Date.parse('2026-12-30T13:00:00Z');
-
   var $ = function (sel, scope) { return (scope || document).querySelector('[data-pm-' + sel + ']'); };
   var svg = $('svg'), pinsLayer = $('pins'), pop = $('pop'), stage = $('stage');
   var form = $('form'), errorBox = $('error');
@@ -468,27 +465,6 @@
     }).catch(function () { note.textContent = 'We couldn’t look that up. Check your connection.'; return null; });
   }
 
-  var savedKind = '';
-
-  function ladiesPicked() {
-    var box = form.querySelector('input[name="focus"][value="Ladies Prayer Night"]');
-    return !!box && box.checked;
-  }
-
-  /** Ladies Prayer Night is always a community pin for the night of Dec 29: ZIP required, no length or reminder choices. */
-  function syncLadies() {
-    var on = ladiesPicked();
-    var radio = function (v) { return form.querySelector('input[name="kind"][value="' + v + '"]'); };
-    if (on && !savedKind) savedKind = kind();
-    if (on) radio('community').checked = true;
-    else if (savedKind) { radio(savedKind).checked = true; savedKind = ''; }
-    $('kind-field').hidden = on;
-    $('days-field').hidden = on;
-    $('reminders-field').hidden = on;
-    $('ladies-note').hidden = !on;
-    refreshPlaceField();
-  }
-
   function refreshPlaceField() {
     var k = kind(), abbr = form.state.value, input = form.place, field = $('place-field');
     $('zip-field').hidden = k !== 'community';
@@ -546,7 +522,7 @@
       firstName: form.firstName.value, lastName: form.lastName.value, email: form.email.value, phone: form.phone.value,
       kind: kind(), state: kind() === 'community' ? zipInfo.state : form.state.value,
       place: kind() === 'state' ? '' : kind() === 'community' ? zipInfo.zip : form.place.value,
-      focus: focus, days: ladiesPicked() ? 1 : Number(daysEl ? daysEl.value : 7), reminders: !ladiesPicked() && form.reminders.checked, website: form.website.value
+      focus: focus, days: Number(daysEl ? daysEl.value : 7), reminders: form.reminders.checked, website: form.website.value
     };
     fetch(API + '/api/pins', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -565,9 +541,7 @@
     form.hidden = true;
     $('thanks').hidden = false;
     $('thanks-title').textContent = 'Thank you for praying, ' + body.firstName.trim() + '!';
-    $('thanks-text').textContent = ladiesPicked() && !result.held
-      ? 'You’re on the list for Ladies Prayer Night! Your prayers cover about 5 miles around ' + zipInfo.city + ', ' + zipInfo.state + ', and your pin stays on the map through the night of December 29.'
-      : result.held
+    $('thanks-text').textContent = result.held
       ? 'We got it. Your pin over ' + place + ' will show up on the map shortly.'
       : 'You’re now praying for ' + lower(body.focus) + ' over ' + place + ' for ' + length(body.days) + '.' + (body.reminders ? ' Watch your inbox for a little reminder each morning.' : '');
     if (result.pin) {
@@ -585,10 +559,8 @@
   function again() {
     form.reset();
     zipInfo = null;
-    savedKind = '';
     $('zip-note').textContent = 'We’ll cover about 5 miles around it.';
     form.hidden = false;
-    syncLadies();
     $('thanks').hidden = true;
     refreshPlaceField();
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -651,7 +623,6 @@
     refreshPlaceField();
     if (k === 'community') { form.zip.value = place.replace(/\D/g, '').slice(0, 5); checkZip(); }
     else if (k === 'city' || k === 'county') form.place.value = place;
-    syncLadies();
     if (stateByAbbr[st]) zoomTo(st);
     $('again-note').hidden = false;
     cleanUrl(['again', 'kind', 'state', 'place', 'focus', 'days']);
@@ -688,10 +659,6 @@
   $('zoom-out').addEventListener('click', function (e) { e.stopPropagation(); zoomBy(0.5); });
   $('zoom-home').addEventListener('click', function (e) { e.stopPropagation(); zoomOut(); });
   form.zip.addEventListener('input', function () { clearTimeout(zipTimer); zipTimer = setTimeout(checkZip, 300); });
-  if (Date.now() >= LPN_RETIRES_AT) {
-    var lpn = form.querySelector('input[name="focus"][value="Ladies Prayer Night"]');
-    if (lpn) lpn.closest('label').remove();
-  }
   stage.addEventListener('click', function (e) { if (!pop.contains(e.target)) hidePop(); });
   $('past-btn').addEventListener('click', function (e) { e.stopPropagation(); $('past').hidden = !$('past').hidden; });
   $('past-close').addEventListener('click', function () { $('past').hidden = true; });
@@ -699,7 +666,6 @@
   form.addEventListener('submit', submit);
   form.state.addEventListener('change', function () { form.place.value = ''; refreshPlaceField(); if (form.state.value) zoomTo(form.state.value); });
   Array.prototype.forEach.call(form.querySelectorAll('input[name="kind"]'), function (r) { r.addEventListener('change', function () { form.place.value = ''; refreshPlaceField(); }); });
-  Array.prototype.forEach.call(form.querySelectorAll('input[name="focus"]'), function (box) { box.addEventListener('change', syncLadies); });
   $('again').addEventListener('click', again);
 
   fetch(ASSETS + '/prayer-map/map.json').then(function (r) { return r.json(); }).then(start)
