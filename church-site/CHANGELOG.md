@@ -3,6 +3,9 @@
 The current version and date are also stamped at the top of every built page in
 `dist/` and at the top of `styles.css`.
 
+## v2.40 — 2026-12-30
+- Menu: removed "Ladies Prayer Night" from the Prayer dropdown. Prayer still opens Prayer Map. The event page itself is unchanged.
+
 ## v2.39 — 2026-12-30
 - Removed the site wide "Ladies Prayer Night: Register Here" scrolling banner. The Prayer menu still links to the event page.
 
