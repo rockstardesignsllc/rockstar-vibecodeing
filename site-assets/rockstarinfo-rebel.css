@@ -42,7 +42,7 @@
 .rs-has-drop.is-open .rs-drop{display:block}
 .rs-drop li a{display:block;padding:10px 16px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #dfd6c3}
 .rs-drop li:last-child a{border-bottom:0}
-.rs-drop li a:hover{background:var(--rs-ink);color:var(--rs-cream)}
+.rs-drop li a:hover{background:transparent;color:var(--rs-red)}
 .rs-burger{display:none;width:46px;height:42px;border:3px solid var(--rs-ink);background:none;position:relative;cursor:pointer;flex:none}
 .rs-burger::before,.rs-burger::after,.rs-burger span{content:"";position:absolute;left:9px;right:9px;height:3px;background:var(--rs-ink)}
 .rs-burger::before{top:9px}.rs-burger span{top:17px}.rs-burger::after{bottom:9px}
@@ -392,7 +392,7 @@
 .rs-page.rs-page.rs-page:not(.rs-audit) .rs-has-drop.is-open .rs-drop{display:block}
 .rs-page.rs-page.rs-page:not(.rs-audit) .rs-drop li a{display:block;padding:10px 16px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #dfd6c3}
 .rs-page.rs-page.rs-page:not(.rs-audit) .rs-drop li:last-child a{border-bottom:0}
-.rs-page.rs-page.rs-page:not(.rs-audit) .rs-drop li a:hover{background:var(--rs-ink);color:var(--rs-cream)}
+.rs-page.rs-page.rs-page:not(.rs-audit) .rs-drop li a:hover{background:transparent;color:var(--rs-red)}
 .rs-page.rs-page.rs-page:not(.rs-audit) .rs-burger{display:none;width:46px;height:42px;border:3px solid var(--rs-ink);background:none;position:relative;cursor:pointer;flex:none}
 .rs-page.rs-page.rs-page:not(.rs-audit) .rs-burger::before,.rs-page.rs-page.rs-page:not(.rs-audit) .rs-burger::after,.rs-page.rs-page.rs-page:not(.rs-audit) .rs-burger span{content:"";position:absolute;left:9px;right:9px;height:3px;background:var(--rs-ink)}
 .rs-page.rs-page.rs-page:not(.rs-audit) .rs-burger::before{top:9px}
@@ -706,3 +706,5 @@ html:has(.rs-page) .hl_page-preview--content .c-section>.inner{max-width:none!im
   .rs-page.rs-page.rs-page:not(.rs-audit) .rs-menu>li>a,.rs-page.rs-page.rs-page:not(.rs-audit) .rs-menu>li>button{justify-content:flex-start}
   .rs-page.rs-page.rs-page:not(.rs-audit) .rs-nav .rs-btn,.rs-page.rs-page.rs-page:not(.rs-audit) .rs-menu>li>a.rs-btn{margin-top:0}
 }
+/* Dropdown hover: red text, no black box (Mat, Dec 30) */
+.rs-page.rs-page.rs-page .rs-drop li a:hover,.rs-page.rs-page.rs-page .rs-drop li a:focus-visible,.rs-page.rs-page.rs-page .rs-drop a:hover{background:transparent!important;color:var(--rs-red)!important}
