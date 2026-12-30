@@ -1,0 +1,187 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": [
+        "Rockstar Designs",
+        "RockstarAI"
+      ],
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "@id": "https://rockstarinfo.com/about#mat",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://aifordealers.com",
+        "https://aiforpowersports.com",
+        "https://getrockstarai.com",
+        "https://localchurchgathering.app",
+        "https://rockstartexting.app"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rockstarinfo.com/#website",
+      "url": "https://rockstarinfo.com/",
+      "name": "Rockstar Designs",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://rockstarinfo.com/rockstar-texting#webpage",
+      "url": "https://rockstarinfo.com/rockstar-texting",
+      "name": "Rockstar Texting | White Label SMS Platform for Agencies",
+      "description": "White label texting, CRM and AI replies agencies sell as their own. Bring your own Twilio, Telnyx, SignalWire or Plivo. Zero text markup. Lifetime deal.",
+      "isPartOf": {
+        "@id": "https://rockstarinfo.com/#website"
+      },
+      "author": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://assets.rockstarinfo.com/img/social/rockstarinfo/social-15-rockstar-texting.png",
+        "width": 1200,
+        "height": 630
+      },
+      "inLanguage": "en-US",
+      "datePublished": "2026-12-11",
+      "dateModified": "2026-12-11",
+      "breadcrumb": {
+        "@id": "https://rockstarinfo.com/rockstar-texting#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://rockstarinfo.com/rockstar-texting#software"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://rockstarinfo.com/rockstar-texting#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://rockstarinfo.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Solutions",
+          "item": "https://rockstarinfo.com/solutions"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Rockstar Texting",
+          "item": "https://rockstarinfo.com/rockstar-texting"
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://rockstarinfo.com/rockstar-texting#software",
+      "name": "Rockstar Texting",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web, iOS, Android",
+      "url": "https://rockstartexting.app",
+      "description": "White label SMS marketing platform and CRM for agencies. Bring your own Twilio, Telnyx, SignalWire or Plivo account, pay no text markup, and sell texting to clients under your own brand.",
+      "image": "https://assets.rockstarinfo.com/img/social/rockstarinfo/social-15-rockstar-texting.png",
+      "author": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Marketing agencies"
+      },
+      "offers": {
+        "@type": "AggregateOffer",
+        "priceCurrency": "USD",
+        "lowPrice": "99",
+        "highPrice": "495",
+        "offerCount": "5",
+        "url": "https://appsumo.com/products/rockstar-texting/",
+        "availability": "https://schema.org/InStock",
+        "seller": {
+          "@id": "https://rockstarinfo.com/#organization"
+        }
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://rockstarinfo.com/rockstar-texting#faq",
+      "url": "https://rockstarinfo.com/rockstar-texting",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I pay for texts through you?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You connect your own Twilio, Telnyx, SignalWire or Plivo account and pay them directly, so there is no markup on your texts."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How fast can I get set up?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most agencies are texting the same day. A step by step wizard connects your gateway and sends you a test text. Tier 3 and up also get Setup Copilot: answer 8 questions and it writes your 10DLC answers and builds your opt in form, keyword, HELP reply and welcome drip."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will I pay to text landlines and dead numbers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Every tier gets a free check that finds fake, wrong length and bounced numbers. Tier 3 and up get a deep check that asks your own gateway if each number is a cell, landline or dead, and campaigns skip the bad ones for you."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I really white label it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Every tier includes your own logo, colors and app name. Your own domain and short links come with Tier 5 or as an upgrade on other tiers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work in Spanish and French?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Pick English, Español or Français from the globe at the top of any page. Menus, help docs and Ask AI switch with you, and AI replies answer each customer in the language they text in."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I sell different packages to my clients?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Create client accounts and use feature switches to decide what each package includes. You and your client get an email at 90% and 100% of their monthly texts, which is your upsell moment."
+          }
+        }
+      ]
+    }
+  ]
+}
