@@ -1,12 +1,7 @@
 {
   "brand": "Church.",
-  "version": "2.38",
-  "updated": "2026-12-28",
-  "banner": {
-    "text": "🙏 Ladies Prayer Night: Register Here",
-    "href": "https://link.localchurchgathering.com/events/event-details/6ae253223729f8bd8aab7262",
-    "endsAt": "2026-12-30T07:00:00-06:00"
-  },
+  "version": "2.39",
+  "updated": "2026-12-30",
   "siteUrl": "https://localchurchgathering.com",
   "tagline": "A place to breathe. A place to belong. A place to grow.",
   "serviceTime": "Sundays at 10 AM",
