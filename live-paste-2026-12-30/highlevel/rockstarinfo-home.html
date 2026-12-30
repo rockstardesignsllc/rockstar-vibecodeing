@@ -106,12 +106,75 @@
   </section>
 
   <!-- rs-block:start rockstarinfo/home-texting -->
-  <section class="rs-section" id="products" data-rs-block="rockstarinfo/home-texting" data-rs-v="2.0">
+  <section class="rs-section" id="products" data-rs-block="rockstarinfo/home-texting" data-rs-v="2.1">
+    <style>
+      .rs-page #products .rp-head h2 { text-wrap: balance; }
+      .rs-page #products .rp-heroes { display: grid; gap: 22px; margin-bottom: 22px; }
+      .rs-page #products .rp-hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; padding: 48px; border-radius: 30px; background: radial-gradient(700px 360px at 0% 0%, rgba(215,0,21,.32), transparent 70%), var(--rs-ink); color: var(--rs-white); overflow: hidden; }
+      .rs-page #products .rp-hero--alt { background: radial-gradient(700px 360px at 100% 100%, rgba(215,0,21,.28), transparent 70%), var(--rs-ink); }
+      .rs-page #products .rp-label { display: block; font-size: 13px; line-height: 1.4; font-weight: 800; letter-spacing: .1em; color: #ff6b75; margin-bottom: 14px; }
+      .rs-page #products .rp-hero h3 { font-size: 48px; line-height: 1.04; font-weight: 800; letter-spacing: -.035em; color: var(--rs-white); margin-bottom: 18px; }
+      .rs-page #products .rp-pitch { font-size: 19px; line-height: 1.5; color: #d1d1d6; margin-bottom: 30px; }
+      .rs-page #products .rp-hero .rs-btn { color: var(--rs-white); }
+      .rs-page #products .rp-tools { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+      .rs-page #products .rp-tool { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 22px 20px; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: rgba(255,255,255,.06); color: var(--rs-white); }
+      .rs-page #products .rp-tool:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); }
+      .rs-page #products .rp-tool:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      .rs-page #products .rp-tool__name { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+      .rs-page #products .rp-tool__name span:last-child { color: #ff6b75; }
+      .rs-page #products .rp-tool__desc { font-size: 15px; line-height: 1.4; color: #bcbcc2; }
+      @media (max-width: 900px) {
+        .rs-page #products .rp-hero { grid-template-columns: 1fr; gap: 30px; padding: 36px; }
+      }
+      @media (max-width: 640px) {
+        .rs-page #products .rp-hero { padding: 26px 20px; border-radius: 22px; gap: 24px; }
+        .rs-page #products .rp-hero h3 { font-size: 36px; }
+        .rs-page #products .rp-pitch { font-size: 17px; margin-bottom: 22px; }
+        .rs-page #products .rp-hero .rs-btn-row .rs-btn { width: 100%; }
+        .rs-page #products .rp-tools { gap: 10px; }
+        .rs-page #products .rp-tool { padding: 16px 14px; border-radius: 14px; }
+        .rs-page #products .rp-tool__name { font-size: 17px; gap: 4px; }
+        .rs-page #products .rp-tool__desc { font-size: 13px; }
+      }
+      @media (max-width: 340px) {
+        .rs-page #products .rp-tools { grid-template-columns: 1fr; }
+      }
+    </style>
     <div class="rs-wrap">
-      <div class="rs-head">
+      <div class="rs-head rp-head">
         <span class="rs-eyebrow">More from Rockstar Designs</span>
-        <h2 class="rs-h2">Texting under your brand. One platform for your church.</h2>
-        <p class="rs-lead">Rockstar Texting for businesses and agencies. Gather for Christian churches.</p>
+        <h2 class="rs-h2"><span style="white-space:nowrap">Future-Proof</span> Products Every Business Can Afford</h2>
+        <p class="rs-lead">Communicate better. Book more appointments. Sell more.</p>
+      </div>
+      <div class="rp-heroes">
+        <article class="rp-hero" id="ai-for-dealers">
+          <div class="rp-intro">
+            <span class="rp-label">CAR DEALERSHIPS</span>
+            <h3>AI for Dealers</h3>
+            <p class="rp-pitch">Answer car shoppers, book the appointment and send conversations to your CRM.</p>
+            <div class="rs-btn-row"><a class="rs-btn rs-btn--red" href="https://aifordealers.com" target="_blank" rel="noopener">Visit aifordealers.com</a></div>
+          </div>
+          <div class="rp-tools">
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-sales" target="_blank" rel="noopener" aria-label="AI for Dealers: Sales (opens in a new tab)"><span class="rp-tool__name"><span>Sales</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Answer vehicle questions and book test drives.</span></a>
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-bdc" target="_blank" rel="noopener" aria-label="AI for Dealers: BDC (opens in a new tab)"><span class="rp-tool__name"><span>BDC</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Respond to internet leads and keep following up.</span></a>
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-service" target="_blank" rel="noopener" aria-label="AI for Dealers: Service (opens in a new tab)"><span class="rp-tool__name"><span>Service</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Book service appointments and send reminders.</span></a>
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-reception" target="_blank" rel="noopener" aria-label="AI for Dealers: Reception (opens in a new tab)"><span class="rp-tool__name"><span>Reception</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Pick up inbound calls and route callers.</span></a>
+          </div>
+        </article>
+        <article class="rp-hero rp-hero--alt" id="ai-for-powersports">
+          <div class="rp-intro">
+            <span class="rp-label">POWERSPORTS, MARINE &amp; RV</span>
+            <h3>AI for Powersports</h3>
+            <p class="rp-pitch">Answer weekend buyers, book the appointment and send conversations to your CRM.</p>
+            <div class="rs-btn-row"><a class="rs-btn rs-btn--red" href="https://aiforpowersports.com" target="_blank" rel="noopener">Visit aiforpowersports.com</a></div>
+          </div>
+          <div class="rp-tools">
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-sales" target="_blank" rel="noopener" aria-label="AI for Powersports: Sales (opens in a new tab)"><span class="rp-tool__name"><span>Sales</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Answer unit questions and book test rides.</span></a>
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-bdc" target="_blank" rel="noopener" aria-label="AI for Powersports: BDC (opens in a new tab)"><span class="rp-tool__name"><span>BDC</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Respond to internet leads and keep following up.</span></a>
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-service" target="_blank" rel="noopener" aria-label="AI for Powersports: Service (opens in a new tab)"><span class="rp-tool__name"><span>Service</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Book maintenance, repairs and service appointments.</span></a>
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-reception" target="_blank" rel="noopener" aria-label="AI for Powersports: Reception (opens in a new tab)"><span class="rp-tool__name"><span>Reception</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Answer calls about hours and inventory.</span></a>
+          </div>
+        </article>
       </div>
       <div class="rs-grid rs-grid--2">
         <article class="rs-card" id="texting">
