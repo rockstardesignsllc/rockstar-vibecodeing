@@ -1,5 +1,8 @@
 # Rockstar AI Audit changelog
 
+## v1.43.6: Short customer acknowledgements no longer alert
+- The unanswered text alert skips a closer such as "Thx you", "Got it, thank you", "Thanks Alfred!", "Will do!", "sounds good", "appreciate it", or an emoji-only reply, including punctuation, casing, and a trailing name. A question or request after the thanks still alerts, at every dealer that uses the watch.
+
 ## v1.43.5: Wildcat missing trade fields go out empty
 - ADF leads posted to Wildcat (`6205zrhddscNmdtODZ0P`) now send every `adf.sellVehicle` field as a trimmed empty string when the lead has no trade. A single space there was copied into Trade Make / Trade Model, and Wildcat's `ADF/XML Leads AI Conversation Starter` treated it as a selling lead with no vehicle of interest, which turned Alfred AI off for 48 hours. Other dealers still get the single-space fallback. New lead intake, reading a kept email again, and the dashboard dry run all pass the dealer's location id into the payload.
 
