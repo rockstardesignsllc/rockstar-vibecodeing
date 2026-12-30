@@ -1,12 +1,13 @@
-<!-- Rockstar page v1.3 | Updated 2026-10-27 21:25 UTC -->
+<!-- Rockstar page v2.0 | Rebel Pro | Updated 2026-12-30 -->
 <!--
   Rockstar AI Audit  |  PAGE 1 of 2: THE AUDIT (https://aiaudit.rockstarinfo.com)
   Paste this whole file into a HighLevel "Custom HTML/JS" element on the audit page.
   When the audit ends, Rex sends the prospect to page 2 (CONFIG.completeUrl), pages/audit-complete.html.
   SEO and social sharing settings: ai-audit/SEO.md
 -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="https://assets.rockstarinfo.com/fonts/Anton-subset.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="https://assets.rockstarinfo.com/rockstarinfo-rebel.css">
+<script src="https://assets.rockstarinfo.com/rockstar-shared.js" defer></script>
 <style>
 #rex-audit{--ink:#0b0b0d;--acc:#d70015;--acc-dark:#a80010;--paper:#f5f5f7;--line:#e3e3e8;--steel:#6e6e73;--white:#fff;
 	font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--ink);max-width:720px;margin:0 auto;
@@ -64,7 +65,192 @@
 	#rex-audit .rx-restart{padding:7px 10px}
 }
 </style>
+<style>
+/* Rebel Pro audit page. Additional styles only; the shared design comes from rockstarinfo-rebel.css. */
+.rs-page.rs-audit{overflow-x:clip}
+.rs-audit #audit{scroll-margin-top:100px}
+.rs-audit .au-hero .rs-wrap{grid-template-columns:.86fr 1.14fr;gap:54px;padding:56px 0 68px}
+.rs-audit .au-hero h1{font-size:clamp(64px,6.65vw,96px);margin:0 0 26px;line-height:.91}
+.rs-audit .au-hero .rs-lead{font-size:20px;line-height:1.5;margin-bottom:30px}
+.rs-audit .au-facts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:32px 0 0;padding:22px 0 0;border-top:2px solid var(--rs-ink);list-style:none;font-size:14px;font-weight:700}
+.rs-audit .au-facts li{margin:0;padding:0}
+.rs-audit .au-facts li::before{content:"★ ";color:var(--rs-red)}
+.rs-audit .au-poster{padding:22px;color:var(--rs-cream);min-width:0}
+.rs-audit .au-poster .rs-poster__bar{margin-bottom:18px;align-items:center}
+.rs-audit .au-poster .rs-poster__foot{margin-top:14px}
+.rs-audit .rs-poster__brand img{width:34px;height:auto;aspect-ratio:160/154;object-fit:contain}
+.rs-audit #rex-audit{--ink:#0B0B0B;--acc:#D7000F;--acc-dark:#a8000b;--paper:#F3EAD7;--line:#0B0B0B;--steel:#5A5349;--white:#FBF6EA;font-family:var(--rs-b);max-width:none;width:100%;margin:0;color:var(--rs-ink)}
+.rs-audit #rex-audit .rx-card{height:650px;min-height:0;border:3px solid var(--rs-ink);border-radius:0;box-shadow:6px 6px 0 var(--rs-ink);background:var(--rs-paper)}
+.rs-audit #rex-audit .rx-head{padding:14px 16px;background:var(--rs-ink);border-bottom:3px solid var(--rs-ink)}
+.rs-audit #rex-audit .rx-avatar{width:40px;height:40px;border-radius:0;background:var(--rs-red);box-shadow:none;font:400 27px/1 var(--rs-d);transform:rotate(-3deg)}
+.rs-audit #rex-audit .rx-name{font:400 24px/1 var(--rs-d);letter-spacing:.03em;text-transform:uppercase;margin-bottom:4px}
+.rs-audit #rex-audit .rx-sub{color:#F3EAD7;font-size:12px}
+.rs-audit #rex-audit .rx-dot{width:7px;height:7px;flex:none}
+.rs-audit #rex-audit .rx-restart{border-radius:0;border:2px solid #F3EAD7;font-family:var(--rs-b);font-size:12px;line-height:1;color:#F3EAD7}
+.rs-audit #rex-audit [hidden]{display:none!important}
+.rs-audit #rex-audit .rx-progress{height:6px;flex:none;background:#2b2b2b}
+.rs-audit #rex-audit .rx-log{padding:22px 18px 18px;gap:14px;background-color:#FBF6EA;background-image:radial-gradient(#e5dcc8 1px,transparent 1px);background-size:16px 16px;overscroll-behavior:contain}
+.rs-audit #rex-audit .rx-msg{padding:14px 16px;border-radius:0;font-size:16px;line-height:1.5;flex:none;overflow-wrap:anywhere}
+.rs-audit #rex-audit .rx-rex{background:#fff;border:2px solid var(--rs-ink);border-radius:0;color:var(--rs-ink);box-shadow:3px 3px 0 var(--rs-ink)}
+.rs-audit #rex-audit .rx-me{background:var(--rs-ink);color:var(--rs-cream);border:2px solid var(--rs-ink);border-radius:0}
+.rs-audit #rex-audit a{text-decoration:underline}
+.rs-audit #rex-audit .rx-msg a{color:#B9000D}
+.rs-audit #rex-audit .rx-me a{color:#FFD0CE}
+.rs-audit #rex-audit .rx-typing{border:2px solid var(--rs-ink);border-radius:0;background:#fff;flex:none}
+.rs-audit #rex-audit .rx-typing span{background:var(--rs-ink)}
+.rs-audit #rex-audit .rx-error{border:2px solid #9f1239;border-radius:0;flex-wrap:wrap}
+.rs-audit #rex-audit .rx-error button{border-radius:0;font-family:var(--rs-b)}
+.rs-audit #rex-audit .rx-finish{border:3px solid var(--rs-ink);border-radius:0;flex:none}
+.rs-audit #rex-audit .rx-finish h3{font-size:30px}
+.rs-audit #rex-audit .rx-book{border:3px solid var(--rs-ink);border-radius:0;box-shadow:4px 4px 0 var(--rs-ink);color:#fff;text-decoration:none}
+.rs-audit #rex-audit .rx-form{border-top:3px solid var(--rs-ink);padding:14px;background:var(--rs-paper);margin:0;flex:none}
+.rs-audit #rex-audit .rx-input{width:100%;min-width:0;border:2px solid var(--rs-ink);border-radius:0;background:#fff;font-family:var(--rs-b);font-size:16px;line-height:1.4;color:var(--rs-ink)}
+.rs-audit #rex-audit .rx-input::placeholder{color:#5A5349;opacity:1}
+.rs-audit #rex-audit .rx-send{width:50px;height:50px;border-radius:0;border:2px solid var(--rs-ink);color:#fff}
+.rs-audit #rex-audit .rx-send:disabled{background:#D8CFBD;color:#5A5349;border-color:#5A5349}
+.rs-audit #rex-audit .rx-foot{background:var(--rs-cream);color:var(--rs-ink);border:3px solid var(--rs-ink);border-top:0;text-align:center;font-size:12px;line-height:1.4;padding:9px 12px;margin-top:0}
+.rs-page.rs-audit :focus-visible{outline:3px solid var(--rs-ink);outline-offset:3px;box-shadow:0 0 0 6px #fff}
 
+.rs-audit .au-band{background:var(--rs-ink);color:var(--rs-cream);border-bottom:3px solid var(--rs-ink)}
+.rs-audit .au-band .rs-wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 36px;padding:22px 0;font:400 28px/1 var(--rs-d);letter-spacing:.04em;text-transform:uppercase}
+.rs-audit .au-band i{font-style:normal;color:#FF5A50}
+.rs-audit .au-get{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.rs-audit .au-get .rs-box{display:grid;grid-template-columns:62px 1fr;gap:20px;align-items:start}
+.rs-audit .au-get .rs-box__num{width:58px;height:58px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;font-size:30px}
+.rs-audit .au-topic{margin-top:54px;padding-top:28px;border-top:3px solid var(--rs-ink);display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.rs-audit .au-topic>b{font:400 20px/1.2 var(--rs-d);letter-spacing:.06em;text-transform:uppercase}
+.rs-audit .au-topic ul{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0;flex:1;min-width:0}
+.rs-audit .au-topic li{display:block;list-style:none;margin:0;border:2px solid var(--rs-ink);background:var(--rs-paper);padding:6px 12px 4px;font:400 16px/1.2 var(--rs-d);letter-spacing:.05em;text-transform:uppercase}
+.rs-audit .au-how .rs-steps{align-items:stretch}
+.rs-audit .au-how .rs-step{background:var(--rs-paper);color:var(--rs-ink);border-color:var(--rs-ink);box-shadow:10px 10px 0 var(--rs-red)}
+.rs-audit .au-how .rs-step p{color:#3d3830}
+.rs-audit .au-proof__grid{display:grid;grid-template-columns:.78fr 1.22fr;gap:44px;align-items:start}
+.rs-audit .au-proof h2{font-size:clamp(46px,5vw,70px);margin:0 0 28px}
+.rs-audit .au-speed{background:var(--rs-red);color:#fff;border:4px solid var(--rs-ink);box-shadow:10px 10px 0 var(--rs-ink);padding:28px 26px}
+.rs-audit .au-speed b{display:block;font:400 clamp(90px,10vw,142px)/.9 var(--rs-d);text-transform:uppercase}
+.rs-audit .au-speed h3{font-size:34px;margin:12px 0 16px}
+.rs-audit .au-speed p{margin:0;color:#fff;font-size:16px}
+.rs-audit .au-testis{display:flex;flex-direction:column;gap:26px}
+.rs-audit .au-testis figure{margin:0;background:var(--rs-paper);border:4px solid var(--rs-ink);box-shadow:8px 8px 0 var(--rs-ink);padding:26px 28px}
+.rs-audit .au-testis blockquote{margin:0 0 18px;font-size:21px;line-height:1.4;font-weight:600}
+.rs-audit .au-testis figure.au-long blockquote{font-size:17px;font-weight:400;line-height:1.5}
+.rs-audit .au-cta{padding:76px 0}
+.rs-audit a:hover{text-decoration:none}
+
+@media(max-width:1100px){
+ .rs-audit .au-hero .rs-wrap{gap:32px;grid-template-columns:.9fr 1.1fr}
+ .rs-audit .au-hero h1{font-size:66px}
+ .rs-audit .au-get .rs-box{grid-template-columns:1fr;gap:16px}
+}
+@media(max-width:960px){
+ .rs-audit .au-hero .rs-wrap{grid-template-columns:minmax(0,1fr);gap:40px;padding:40px 0 52px}
+ .rs-audit .au-hero h1{font-size:clamp(60px,12vw,100px)}
+ .rs-audit .au-poster{max-width:720px;width:calc(100% - 8px);margin:0 auto}
+ .rs-audit .au-get,.rs-audit .au-proof__grid{grid-template-columns:minmax(0,1fr)}
+ .rs-audit .au-get .rs-box{grid-template-columns:48px 1fr;gap:16px}
+ .rs-audit .au-get .rs-box__num{width:48px;height:48px;font-size:25px}
+}
+@media(max-width:520px){
+ .rs-audit .rs-wrap{width:calc(100% - 32px)}
+ .rs-audit .au-hero .rs-wrap{padding:32px 0 44px;gap:34px}
+ .rs-audit .au-hero .rs-stamp{margin-bottom:20px}
+ .rs-audit .au-hero h1{font-size:59px;line-height:.94;margin-bottom:20px}
+ .rs-audit .au-hero .rs-lead{font-size:18px;margin-bottom:24px}
+ .rs-audit .au-hero .rs-btns{gap:14px}
+ .rs-audit .au-hero .rs-btns .rs-btn{width:100%;white-space:normal}
+ .rs-audit .au-facts{gap:8px 14px;margin-top:26px;padding-top:18px;font-size:13px}
+ .rs-audit .au-poster{padding:10px;border-width:3px;box-shadow:7px 7px 0 var(--rs-ink);margin-left:0}
+ .rs-audit .au-poster .rs-poster__bar{font-size:13px;letter-spacing:.06em;margin-bottom:10px;padding:2px 2px 10px;gap:6px}
+ .rs-audit .au-poster .rs-poster__foot{font-size:14px;letter-spacing:.04em;margin-top:10px;padding:10px 2px 0;gap:6px}
+ .rs-audit .rs-poster__brand{gap:6px}
+ .rs-audit .rs-poster__brand img{width:25px}
+ .rs-audit #rex-audit .rx-card{height:600px;border-width:2px;box-shadow:4px 4px 0 var(--rs-ink)}
+ .rs-audit #rex-audit .rx-head{padding:12px 10px;gap:9px}
+ .rs-audit #rex-audit .rx-avatar{width:34px;height:34px;font-size:23px}
+ .rs-audit #rex-audit .rx-name{font-size:21px}
+ .rs-audit #rex-audit .rx-sub{font-size:11px;white-space:normal}
+ .rs-audit #rex-audit .rx-log{padding:16px 12px}
+ .rs-audit #rex-audit .rx-msg{max-width:94%;font-size:16px}
+ .rs-audit #rex-audit .rx-form{padding:10px;gap:8px}
+ .rs-audit #rex-audit .rx-input{padding:10px}
+ .rs-audit #rex-audit .rx-foot{font-size:11.5px;padding:8px}
+ .rs-audit .au-band .rs-wrap{font-size:20px;gap:10px 14px;padding:18px 0}
+ .rs-audit .rs-sec{padding:52px 0}
+ .rs-audit .rs-sec-head{margin-bottom:30px}
+ .rs-audit .rs-sec-head h2{font-size:46px}
+ .rs-audit .rs-sec-head p{font-size:17px}
+ .rs-audit .au-get,.rs-audit .au-how .rs-steps{gap:22px}
+ .rs-audit .au-get .rs-box,.rs-audit .au-how .rs-step{padding:22px 18px;border-width:3px;box-shadow:6px 6px 0 var(--rs-ink)}
+ .rs-audit .au-how .rs-step{box-shadow:6px 6px 0 var(--rs-red)}
+ .rs-audit .au-get .rs-box{grid-template-columns:1fr;gap:12px}
+ .rs-audit .au-get .rs-box__num{width:44px;height:40px;font-size:23px}
+ .rs-audit .rs-box h3,.rs-audit .rs-step h3{font-size:32px}
+ .rs-audit .au-topic{margin-top:36px;gap:8px}
+ .rs-audit .au-topic>b{width:100%;margin-bottom:6px}
+ .rs-audit .au-testis figure{padding:22px 18px;border-width:3px;box-shadow:6px 6px 0 var(--rs-ink)}
+ .rs-audit .au-cta{padding:56px 0}
+ .rs-audit .au-cta h2{font-size:52px}
+ .rs-audit .au-cta p{font-size:17px}
+ .rs-audit .au-cta .rs-btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .rs-audit *, .rs-audit *::before,.rs-audit *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+<div class="rs-page rs-audit">
+<div class="rs-topbar">
+  <div class="rs-wrap">
+    <span><span class="rs-tl"><b>Rockstar Designs</b> &middot; </span>Communicate Better.</span>
+    <span><b>&#9733; Average response: 12 seconds</b></span>
+  </div>
+</div>
+<nav class="rs-nav" aria-label="Main" data-rs-part="nav" data-rs-site="rockstarinfo">
+  <div class="rs-wrap rs-nav__inner">
+    <a class="rs-brand" href="https://rockstarinfo.com/">
+      <img src="https://assets.rockstarinfo.com/img/brand/rockstar-designs-star-logo.png" alt="Rockstar Designs star logo" width="160" height="154" decoding="async" style="height:auto">
+      <span><span class="rs-brand__name">Rockstar Designs</span><span class="rs-brand__tag">Communicate Better.</span></span>
+    </a>
+    <button class="rs-burger" type="button" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <ul class="rs-menu">
+      <li class="rs-has-drop">
+        <button type="button" aria-expanded="false">Our Brands</button>
+        <ul class="rs-drop">
+          <li><a href="https://aifordealers.com">Automotive</a></li>
+          <li><a href="https://aiforpowersports.com">Powersports</a></li>
+          <li><a href="https://getrockstarai.com">Business</a></li>
+          <li><a href="https://localchurchgathering.app">Churches</a></li>
+          <li><a href="https://rockstarinfo.com/rockstar-texting">Agency Texting</a></li>
+        </ul>
+      </li>
+      <li><a href="https://rockstarinfo.com/solutions">Solutions</a></li>
+      <li><a href="https://rockstarinfo.com/industries">Industries</a></li>
+      <li><a href="https://rockstarinfo.com/about">About</a></li>
+      <li><a href="https://rockstarinfo.com/speaking">Speaking</a></li>
+      <li><a href="https://rockstarinfo.com/contact">Contact</a></li>
+      <li><a href="https://rockstarinfo.com/blog">Blog</a></li>
+      <li><a class="rs-btn rs-btn--red rs-btn--sm" href="#audit">Start My Free Audit</a></li>
+    </ul>
+  </div>
+</nav>
+<main>
+  <section class="rs-hero au-hero" aria-labelledby="au-title">
+    <div class="rs-wrap">
+      <div>
+        <span class="rs-stamp">Free AI Audit · About 8 minutes</span>
+        <h1 id="au-title">Where are<br>you <span class="rs-red">losing</span><br>customers?</h1>
+        <p class="rs-lead">Leads come in. Calls get missed. Follow-ups never happen. Chat with Rex and find out where your business is leaking money, and what to fix first.</p>
+        <div class="rs-btns">
+          <a class="rs-btn rs-btn--red" href="#audit">Start my free audit →</a>
+          <a class="rs-btn rs-btn--line" href="#how-it-works">See how it works</a>
+        </div>
+        <ul class="au-facts">
+          <li>12 quick questions</li>
+          <li>No website? Still works</li>
+          <li>A real person reviews every audit</li>
+        </ul>
+      </div>
+      <div id="audit" class="rs-poster rs-stripes-red au-poster" role="region" aria-label="Your free AI Audit">
+        <div class="rs-poster__bar"><span>★ Your free AI Audit</span><span>Chat with Rex</span></div>
 <div id="rex-audit">
 	<div class="rx-card">
 		<div class="rx-head">
@@ -86,6 +272,171 @@
 	</div>
 	<div class="rx-foot">Your answers go to the Rockstar team only. Rex is an AI, and a real person reviews every audit.</div>
 </div>
+        <div class="rs-poster__foot">
+          <span class="rs-poster__brand"><img src="https://assets.rockstarinfo.com/img/brand/rockstar-designs-footer-logo.png" alt="" width="160" height="154" decoding="async" style="height:auto"><span>Rockstar Designs</span></span>
+          <span>100% free</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="au-band"><div class="rs-wrap"><span>Leads</span><i aria-hidden="true">★</i><span>Response time</span><i aria-hidden="true">★</i><span>Follow-up</span><i aria-hidden="true">★</i><span>Reviews</span><i aria-hidden="true">★</i><span>Wasted time</span></div></div>
+
+  <section class="rs-sec" id="what-you-get" aria-labelledby="get-title">
+    <div class="rs-wrap">
+      <div class="rs-sec-head">
+        <span class="rs-eyebrow">What you get</span>
+        <h2 id="get-title">Straight answers.<br><span class="rs-red">A clear place to start.</span></h2>
+        <p>Rex uses your answers, and your website if you have one, to work out what fits your business.</p>
+      </div>
+      <div class="au-get">
+        <article class="rs-box"><span class="rs-box__num rs-box__num--red">01</span><div><h3>Your biggest opportunity</h3><p>Rex points to the single biggest opportunity in how you handle customers today: slow replies, after-hours leads, missed follow-ups, or work that eats up your team's time.</p></div></article>
+        <article class="rs-box"><span class="rs-box__num rs-box__num--red">02</span><div><h3>A rough cost</h3><p>When your answers support one, you get a rough estimate of the monthly revenue or time behind that problem, based on the numbers you give Rex.</p></div></article>
+        <article class="rs-box"><span class="rs-box__num rs-box__num--red">03</span><div><h3>The right AI tools</h3><p>A recommended RockstarAI path for your dealership, powersports store, or local business, naming the tools that matter most for you.</p></div></article>
+        <article class="rs-box"><span class="rs-box__num rs-box__num--red">04</span><div><h3>Your next step</h3><p>Book a 20-minute Strategy Call to go over it. Not ready to talk? Say so, and we'll send your full audit results and recommendations within 24 hours.</p></div></article>
+      </div>
+      <div class="au-topic"><b>Rex asks about</b><ul>
+        <li>Where customers come from</li><li>After-hours leads</li><li>Response time</li><li>Leads and sales</li><li>Customer value</li><li>Follow-up</li><li>Google reviews</li><li>Repetitive work</li><li>Your software</li><li>Your priorities</li><li>What's holding you back</li><li>Your timeline</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="rs-sec rs-dark rs-stripes-ink au-how" id="how-it-works" aria-labelledby="how-title">
+    <div class="rs-wrap">
+      <div class="rs-sec-head"><span class="rs-stamp rs-stamp--cream">How it works</span><h2 id="how-title">Three steps.<br>About eight minutes.</h2></div>
+      <div class="rs-steps">
+        <article class="rs-step"><span class="rs-step__num">Step 1</span><h3>Introduce your business</h3><p>Give Rex your name, business, website, mobile number, and email. Rex reads your website so the conversation starts with what you actually do.</p></article>
+        <article class="rs-step"><span class="rs-step__num">Step 2</span><h3>Answer 12 questions</h3><p>Tell Rex how you get customers, how fast you respond, and what slows your team down. One question at a time. Ballpark answers are fine.</p></article>
+        <article class="rs-step"><span class="rs-step__num">Step 3</span><h3>Get your recommendation</h3><p>See your biggest opportunity and the RockstarAI tools Rex recommends. Then pick your next step.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="rs-sec au-proof" aria-labelledby="proof-title">
+    <div class="rs-wrap au-proof__grid">
+      <div>
+        <span class="rs-eyebrow">Real customers</span>
+        <h2 id="proof-title">Customers don't wait.<br><span class="rs-red">Neither do we.</span></h2>
+        <div class="au-speed"><b>12 sec</b><h3>Average response</h3></div>
+      </div>
+      <div class="au-testis">
+        <figure class=""><blockquote>&ldquo;We started small and I can say I wish we had jumped both feet in even sooner! Rockstar has completely transformed the way we handle customer communications!&rdquo;</blockquote><div class="rs-who"><div><b>Mike Phillips</b><small>Leadership Team, McCloskey Motors, CO</small></div></div></figure>
+        <figure class="au-long"><blockquote>&ldquo;This has truly been a life saver! The company is great and makes feeling like you're living in the future easier than coloring in the lines. It has saved so much time and money with our automated answering service and scheduling. Time saved= money saved= happy family because we are all able to have more family time. Even on those pesky &ldquo;on call days&rdquo; 10 out of 10 recommend and we would definitely give more than 5 stars if we could!&rdquo;</blockquote><div class="rs-who">
+            <img src="https://assets.rockstarinfo.com/img/rockstarinfo/review-iom-plumbing.jpg" alt="IOM Plumbing LLC" width="160" height="160" loading="lazy" decoding="async">
+            <div><b>IOM Plumbing LLC</b><small>Plumbing &middot; Google review</small></div>
+          </div></figure>
+        <figure class=""><blockquote>&ldquo;Mat has been just the best of people to work with.&rdquo;</blockquote><div class="rs-who">
+            <img src="https://assets.rockstarinfo.com/img/rockstarinfo/review-seven-davis.jpg" alt="Seven Davis" width="160" height="160" loading="lazy" decoding="async">
+            <div><b>Seven Davis</b><small>Owner, Roustabout Tattoo &amp; Piercing &middot; Google review</small></div>
+          </div></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="rs-cta rs-stripes-red au-cta" aria-labelledby="cta-title">
+    <div class="rs-wrap">
+      <h2 id="cta-title">Find the leak.<br>Fix it first.</h2>
+      <p>Eight minutes with Rex. Free. See where to start.</p>
+      <div class="rs-btns"><a class="rs-btn rs-btn--cream" href="#audit">Start my free audit →</a></div>
+    </div>
+  </section>
+</main>
+<footer class="rs-footer" data-rs-part="footer" data-rs-site="rockstarinfo">
+  <div class="rs-wrap">
+    <div class="rs-fgrid">
+      <div>
+        <img class="rs-footer__logo" src="https://assets.rockstarinfo.com/img/brand/rockstar-designs-footer-logo.png" alt="Rockstar Designs" width="160" height="154" loading="lazy" decoding="async" style="height:auto">
+        <div class="rs-d" style="font-size:26px;letter-spacing:.03em">Communicate Better.</div>
+        <p style="color:#9F988B;font-size:14px;margin:8px 0 0">Rockstar Designs LLC. Home of RockstarAI.</p>
+      </div>
+      <div>
+        <h4>Our Brands</h4>
+        <ul>
+          <li><a href="https://aifordealers.com">Automotive</a></li>
+          <li><a href="https://aiforpowersports.com">Powersports</a></li>
+          <li><a href="https://getrockstarai.com">Business</a></li>
+          <li><a href="https://localchurchgathering.app">Churches</a></li>
+          <li><a href="https://rockstarinfo.com/rockstar-texting">Rockstar Texting</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="https://rockstarinfo.com/">Home</a></li>
+          <li><a href="https://rockstarinfo.com/solutions">Solutions</a></li>
+          <li><a href="https://rockstarinfo.com/industries">Industries</a></li>
+          <li><a href="https://rockstarinfo.com/about">About</a></li>
+          <li><a href="https://rockstarinfo.com/speaking">Speaking</a></li>
+          <li><a href="https://rockstarinfo.com/contact">Contact</a></li>
+          <li><a href="https://rockstarinfo.com/blog" target="_blank" rel="noopener">Rockstar Blog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li>2222 W Grand River Ave,<br>STE A, Okemos, MI 48864</li>
+          <li><a href="tel:18665213366">866.521.3366</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rs-fbot">
+      <div>&copy; <span class="rs-year">2026</span> Rockstar Designs LLC. All rights reserved.</div>
+      <div>
+        <a href="https://rockstarinfo.com/privacy-policy">Privacy Policy</a> &middot;
+        <a href="https://rockstarinfo.com/tos">Terms of Service</a> &middot;
+        <a href="https://rockstarinfo.com/eula">End User License</a> &middot;
+        <a href="https://rockstarinfo.com/disclaimer">Legal Disclaimer</a> &middot;
+        <a href="https://rockstarinfo.com/cookie-compliance-policy">Cookie Compliance</a> &middot;
+        <a href="https://rockstarinfo.com/isp">Security</a>
+      </div>
+    </div>
+    <p class="rs-disc">Standard messaging and data rates may apply when using SMS and voice services. Promotional pricing discounts are for new customers only and may be extended to returning customers at the sole discretion of Rockstar Designs LLC.</p>
+  </div>
+</footer>
+<button class="rs-top" type="button" aria-label="Back to top">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+</div>
+<script>
+(function () {
+  var page = document.querySelector('.rs-page');
+  if (!page) return;
+  var nav = page.querySelector('.rs-nav');
+  var burger = page.querySelector('.rs-burger');
+  var drops = page.querySelectorAll('.rs-has-drop');
+  if (burger && nav) {
+    burger.addEventListener('click', function () {
+      var open = nav.classList.toggle('is-open');
+      burger.setAttribute('aria-expanded', open);
+    });
+  }
+  drops.forEach(function (d) {
+    var btn = d.querySelector('button');
+    if (!btn) return;
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasOpen = d.classList.contains('is-open');
+      drops.forEach(function (x) { x.classList.remove('is-open'); var b = x.querySelector('button'); if (b) b.setAttribute('aria-expanded', 'false'); });
+      if (!wasOpen) { d.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); }
+    });
+    d.addEventListener('mouseenter', function () { if (window.innerWidth > 960) d.classList.add('is-open'); });
+    d.addEventListener('mouseleave', function () { if (window.innerWidth > 960) d.classList.remove('is-open'); });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.rs-has-drop')) drops.forEach(function (x) { x.classList.remove('is-open'); });
+  });
+  page.querySelectorAll('.rs-menu a').forEach(function (a) {
+    a.addEventListener('click', function () { if (nav) nav.classList.remove('is-open'); });
+  });
+  var top = page.querySelector('.rs-top');
+  if (top) {
+    window.addEventListener('scroll', function () { top.classList.toggle('is-visible', window.scrollY > 700); }, { passive: true });
+    top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
+  var y = page.querySelector('.rs-year');
+  if (y) y.textContent = new Date().getFullYear();
+})();
+</script>
 
 <script>
 (function () {
@@ -133,15 +484,12 @@
 	var foot = root.querySelector('.rx-foot');
 	var fitted = false;
 	function fit() {
+		/* The redesigned page opens on the hero. Keep visitors there on mobile until they choose to start,
+		   and size the chat to fit a phone screen once they scroll to it. */
 		if (window.innerWidth > 520) { card.style.height = ''; return; }
 		if (document.activeElement === input) return; /* the keyboard is open; leave the layout alone */
 		var screenH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-		var top = card.getBoundingClientRect().top + (window.pageYOffset || 0);
-		var room = screenH - foot.offsetHeight - 8;
-		var nearTop = top <= screenH * 0.3;
-		card.style.height = Math.max(340, Math.round(nearTop ? room - top : room - 8)) + 'px';
-		if (!nearTop && !fitted) window.scrollTo(0, top - 8);
-		fitted = true;
+		card.style.height = Math.max(420, Math.min(600, Math.round(screenH - 280))) + 'px';
 		scroll();
 	}
 	fit();
