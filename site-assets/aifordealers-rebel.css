@@ -1,0 +1,93 @@
+/* aifordealers.com additions for Rebel Pro. Everything is scoped under .rs-afd so rockstarinfo.com is untouched.
+   Load after rockstarinfo-rebel.css. */
+.rs-page.rs-page.rs-page.rs-afd .rs-creds{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:30px}
+.rs-page.rs-page.rs-page.rs-afd .rs-creds span{border:2px solid var(--rs-ink);background:var(--rs-paper);padding:5px 11px 3px;font-family:var(--rs-d);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.rs-page.rs-page.rs-page.rs-afd .rs-shero .rs-creds span{border-color:var(--rs-cream);background:transparent;color:var(--rs-cream)}
+
+/* Two-store timeline comparison */
+.rs-page.rs-page.rs-page.rs-afd .rs-vs{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__col{background:var(--rs-paper);color:var(--rs-ink);border:4px solid var(--rs-ink);box-shadow:10px 10px 0 var(--rs-ink);padding:28px 28px 24px}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__col--win{box-shadow:10px 10px 0 var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__col--lose{background:#E6DECB}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__top h3{font-size:22px;margin:0;letter-spacing:.06em}
+.rs-page.rs-page.rs-page.rs-afd .rs-badge{font-family:var(--rs-d);font-size:15px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px 2px;border:2px solid var(--rs-ink)}
+.rs-page.rs-page.rs-page.rs-afd .rs-badge--red{background:var(--rs-red);color:#fff}
+.rs-page.rs-page.rs-page.rs-afd .rs-badge--gray{background:var(--rs-ink);color:var(--rs-cream)}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__result{font-family:var(--rs-d);font-weight:400;font-size:clamp(32px,3.4vw,46px);line-height:.95;text-transform:uppercase;margin:14px 0 18px}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__col--win .rs-vs__result{color:var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-clock{list-style:none;margin:0;padding:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-clock li{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:13px 0;border-top:2px solid #d7ceb8;font-size:16px;line-height:1.45}
+.rs-page.rs-page.rs-page.rs-afd .rs-clock li b:first-child{font-family:var(--rs-d);font-weight:400;font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__col--lose .rs-clock li b:first-child{color:var(--rs-ink)}
+.rs-page.rs-page.rs-page.rs-afd .rs-clock strong{display:block}
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__note{margin:14px 0 0;font-size:14px;color:var(--rs-mute);font-weight:600}
+.rs-page.rs-page.rs-page.rs-afd .rs-punch{margin:52px auto 34px;text-align:center;font-family:var(--rs-d);font-size:clamp(30px,3.8vw,52px);line-height:1.02;text-transform:uppercase;max-width:1000px}
+.rs-page.rs-page.rs-page.rs-afd .rs-center-btns{justify-content:center}
+
+/* Check list */
+.rs-page.rs-page.rs-page.rs-afd .rs-checks{list-style:none;margin:0 0 30px;padding:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-checks li{padding:12px 0 12px 30px;position:relative;border-top:2px solid #d7ceb8;font-size:17px;color:#2e2a24}
+.rs-page.rs-page.rs-page.rs-afd .rs-checks li::before{content:"\2605";color:var(--rs-red);position:absolute;left:0;top:12px}
+.rs-page.rs-page.rs-page.rs-afd .rs-dark .rs-checks li{border-color:#2b2b2b;color:#DCD4C4}
+
+/* Integration chips */
+.rs-page.rs-page.rs-page.rs-afd .rs-chips{display:flex;flex-wrap:wrap;gap:14px}
+.rs-page.rs-page.rs-page.rs-afd .rs-chips span{border:3px solid var(--rs-ink);background:var(--rs-paper);box-shadow:5px 5px 0 var(--rs-ink);padding:12px 18px 9px;font-family:var(--rs-d);font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+
+/* Big 24/7 band */
+.rs-page.rs-page.rs-page.rs-afd .rs-mega{font-family:var(--rs-d);font-size:clamp(120px,18vw,240px);line-height:.85;color:var(--rs-red);margin:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-mega-line{font-family:var(--rs-d);font-size:clamp(28px,3.4vw,44px);text-transform:uppercase;margin:18px 0 0;line-height:1}
+.rs-page.rs-page.rs-page.rs-afd .rs-megaq{margin:26px auto 0;max-width:640px;font-size:21px;font-style:italic;color:#CFC7B8}
+.rs-page.rs-page.rs-page.rs-afd .rs-megaq cite{display:block;font-size:14px;font-style:normal;margin-top:8px;color:#9F988B;letter-spacing:.08em;text-transform:uppercase;font-family:var(--rs-d)}
+.rs-page.rs-page.rs-page.rs-afd .rs-mid{text-align:center}
+
+/* Tool cards (4 across) reuse rs-box */
+.rs-page.rs-page.rs-page.rs-afd .rs-box .rs-more{display:inline-block;margin-top:18px;font-family:var(--rs-d);font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-box .rs-more::after{content:" \2192"}
+.rs-page.rs-page.rs-page.rs-afd a.rs-box{display:block;transition:transform .1s ease}
+.rs-page.rs-page.rs-page.rs-afd a.rs-box:hover{transform:translate(-2px,-2px);box-shadow:12px 12px 0 var(--rs-red)}
+.rs-page.rs-page.rs-page.rs-afd .rs-box__num--lbl{font-size:17px}
+
+/* Three quote cards in a row */
+.rs-page.rs-page.rs-page.rs-afd .rs-q3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.rs-page.rs-page.rs-page.rs-afd .rs-q3 .rs-qcard{display:flex;flex-direction:column}
+.rs-page.rs-page.rs-page.rs-afd .rs-q3 .rs-who{margin-top:auto}
+.rs-page.rs-page.rs-page.rs-afd .rs-qstat{font-family:var(--rs-d);font-weight:400;font-size:54px;line-height:.9;color:var(--rs-red);margin-bottom:12px;text-transform:uppercase}
+.rs-page.rs-page.rs-page.rs-afd .rs-qstat small{display:block;font-size:16px;letter-spacing:.1em;color:var(--rs-ink);margin-top:4px}
+
+@media (max-width:960px){
+  .rs-page.rs-page.rs-page.rs-afd .rs-vs,.rs-page.rs-page.rs-page.rs-afd .rs-q3{grid-template-columns:1fr;gap:28px}
+}
+@media (max-width:480px){
+  .rs-page.rs-page.rs-page.rs-afd .rs-vs__col{padding:22px 18px 18px}
+  .rs-page.rs-page.rs-page.rs-afd .rs-clock li{grid-template-columns:76px 1fr;gap:10px}
+  .rs-page.rs-page.rs-page.rs-afd .rs-chips span{font-size:18px;padding:9px 13px 7px}
+}
+
+/* Square corners: the old master template in the aifordealers funnel Custom CSS rounds these shared class names,
+   and the rockstarinfo override block does not cover them. */
+.rs-page.rs-page.rs-page.rs-afd .rs-faq details,
+.rs-page.rs-page.rs-page.rs-afd .rs-tile,
+.rs-page.rs-page.rs-page.rs-afd .rs-vs__col,
+.rs-page.rs-page.rs-page.rs-afd .rs-badge,
+.rs-page.rs-page.rs-page.rs-afd .rs-creds span,
+.rs-page.rs-page.rs-page.rs-afd .rs-chips span,
+.rs-page.rs-page.rs-page.rs-afd .rs-tags span{border-radius:0}
+.rs-page.rs-page.rs-page.rs-afd .rs-creds span{padding:5px 11px 3px;font-size:14px;font-weight:400}
+.rs-page.rs-page.rs-page.rs-afd .rs-chips span{border:3px solid var(--rs-ink);font-weight:400}
+.rs-page.rs-page.rs-page.rs-afd .rs-tile{text-align:left}
+
+/* Mobile nav: "RockstarAI for Automotive" is wider than the rockstarinfo brand, which pushed the menu button off screen. */
+@media (max-width:600px){
+  .rs-page.rs-page.rs-page.rs-afd .rs-brand{min-width:0;gap:9px}
+  .rs-page.rs-page.rs-page.rs-afd .rs-brand img{width:42px}
+  .rs-page.rs-page.rs-page.rs-afd .rs-brand__name{font-size:21px}
+  .rs-page.rs-page.rs-page.rs-afd .rs-burger{margin-left:auto}
+}
+@media (max-width:360px){
+  .rs-page.rs-page.rs-page.rs-afd .rs-brand__name{font-size:18px}
+}
+
+/* Keep timeline stamps like OVERNIGHT on one line on phones. */
+.rs-page.rs-page.rs-page.rs-afd .rs-clock li b:first-child{white-space:nowrap}
