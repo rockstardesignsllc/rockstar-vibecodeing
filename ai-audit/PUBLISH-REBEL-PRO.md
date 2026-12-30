@@ -29,3 +29,11 @@ The public audit page returned a Cloudflare challenge to automated requests, so 
 7. Verify that Rex opens, resumes a saved conversation, and completes to https://aiaudit.rockstarinfo.com/audit-complete. Opening the page creates an audit session.
 
 No Cloudflare Worker deployment, DNS change, or CORS change is needed. Leave Audit Complete as it is unless a matching redesign is approved separately. Rolling back means pasting the saved previous Custom HTML into the same element.
+
+## Live HighLevel shell check (Dec 30, 2026)
+
+The live audit page shell was fetched successfully. It does **not** contain the old master template CSS, unlike rockstarinfo.com. Two HighLevel layout settings still affected it: the section inner is limited to `max-width: 1170px`, and the section, row, and column have padding. Together these squeezed the page into a narrower column, which made the nav wrap and stacked the hero buttons.
+
+The updated `rockstarinfo-rebel.css` on the `rockstarinfo-rebel-pro` branch fixes this. It makes the section full width, removes the wrapper padding, and sets a cream page background, only when a Rebel `.rs-page` is on the page. **Deploy that CSS to `site-assets` before pasting this page.** No HighLevel setting change is required, but setting the section to full width with no padding is still fine.
+
+The Rebel nav and footer now use `data-rs-rebel-part` instead of `data-rs-part`, so `rockstar-shared.js` leaves them alone. Rex was tested in the harness served from the real https://aiaudit.rockstarinfo.com origin: the session started (HTTP 200) and Rex asked its first question. Loaded from a local file or localhost, Rex shows "Failed to fetch" because the audit API only allows the aiaudit.rockstarinfo.com origin.
