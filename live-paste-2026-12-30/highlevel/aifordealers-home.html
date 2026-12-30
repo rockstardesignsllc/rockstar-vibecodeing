@@ -73,7 +73,7 @@
             width="420" height="525"
             decoding="async"
             alt="Mat Koenig, Founder of RockstarAI"
-            style="width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 38%;display:block;" />
+            style="height:auto;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 38%;display:block;" />
         </div>
       </div>
     </div>
@@ -858,7 +858,7 @@ window.RSD_CONFIG = {
     var svgBatt = '<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#fff" stroke-opacity=".5"/><rect x="2" y="2" width="19" height="9" rx="2" fill="#fff"/><path d="M24.5 4.5v4a2 2 0 0 0 0-4z" fill="#fff" fill-opacity=".5"/></svg>';
     var svgMic = '<svg width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="#8e8e93" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="1" width="7" height="12" rx="3.5"/><path d="M1.5 9.5a6.5 6.5 0 0 0 13 0M8 16v4M5 20h6"/></svg>';
     var svgUp = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V2M2.5 6.5L7 2l4.5 4.5"/></svg>';
-    root.innerHTML = '<div class="rsd-stage"><div class="rsd-phone"><div class="rsd-island"><i></i></div><div class="rsd-status"><span>'+C.clock+'</span><span class="rsd-icons">'+svgSignal+svgWifi+svgBatt+'</span></div><div class="rsd-header"><div class="rsd-hbtn">'+svgBack+'</div><div class="rsd-contact"><div class="rsd-avatar"><img alt="" width="58" height="58" decoding="async" src="'+C.logo+'"><b style="display:none">'+C.logoFallback+'</b></div><div class="rsd-name">'+fill(C.dealership)+' <span>&#8250;</span></div></div><div class="rsd-hbtn">'+svgVideo+'</div></div><div class="rsd-thread"></div><div class="rsd-inputbar"><div class="rsd-plus">+</div><div class="rsd-field"><span class="rsd-typed"><span class="rsd-ph">iMessage</span></span><span class="rsd-mic">'+svgMic+'</span><span class="rsd-send">'+svgUp+'</span></div></div><div class="rsd-homebar"><i></i></div></div></div>';
+    root.innerHTML = '<div class="rsd-stage"><div class="rsd-phone"><div class="rsd-island"><i></i></div><div class="rsd-status"><span>'+C.clock+'</span><span class="rsd-icons">'+svgSignal+svgWifi+svgBatt+'</span></div><div class="rsd-header"><div class="rsd-hbtn">'+svgBack+'</div><div class="rsd-contact"><div class="rsd-avatar"><img alt="" width="58" height="58" decoding="async" src="'+C.logo+'" style="height:auto"><b style="display:none">'+C.logoFallback+'</b></div><div class="rsd-name">'+fill(C.dealership)+' <span>&#8250;</span></div></div><div class="rsd-hbtn">'+svgVideo+'</div></div><div class="rsd-thread"></div><div class="rsd-inputbar"><div class="rsd-plus">+</div><div class="rsd-field"><span class="rsd-typed"><span class="rsd-ph">iMessage</span></span><span class="rsd-mic">'+svgMic+'</span><span class="rsd-send">'+svgUp+'</span></div></div><div class="rsd-homebar"><i></i></div></div></div>';
     var phone = root.querySelector('.rsd-phone');
     var thread = root.querySelector('.rsd-thread');
     var stage = root.querySelector('.rsd-stage');
