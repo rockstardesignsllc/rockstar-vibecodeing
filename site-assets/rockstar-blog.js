@@ -10,7 +10,7 @@
 (function () {
 	'use strict';
 
-	var VERSION = '1.0.0';
+	var VERSION = '2.0.0';
 	var BASE = 'https://assets.rockstarinfo.com';
 	var PATHS = /^\/(blog|post|posts)(\/|$)/i;
 
@@ -75,7 +75,7 @@
 
 	function run() {
 		if (document.querySelector('[data-rs-part="nav"]')) return;
-		addOnce('link', 'href', BASE + '/rockstar-master.css');
+		addOnce('link', 'href', BASE + '/rockstarinfo-rebel.css');
 		addOnce('script', 'src', BASE + '/rockstar-shared.js');
 		var style = document.createElement('style');
 		style.textContent = CSS;
