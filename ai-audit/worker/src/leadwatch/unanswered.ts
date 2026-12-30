@@ -30,15 +30,204 @@ const MAX_AGE_MS = 18 * 60 * MINUTE_MS;
 const FIRST_MINUTE = 10 * 60 + 15;
 const LAST_MINUTE = 21 * 60;
 const STAFF_TAGS = new Set(['staff', 'vendor', 'team', 'lender']);
-/** Replies that need no answer: opt-outs, thanks and message reactions. */
-const NO_REPLY_NEEDED = /^(?:(?:stop(?: texting(?: me)?)?|unsubscribe|cancel|end|quit)|(?:(?:ok(?:ay)?|k|great|thanks?(?: (?:you|u))?(?: so much)?|thx|ty)(?:[\s,.!]+|$))+|\p{Extended_Pictographic}+)[\s.!]*$|^(?:liked|loved|laughed at|emphasized|removed .+ from) [“"]/iu;
+/** Opt-outs, matched on the normalized text so punctuation and casing do not matter. */
+const OPT_OUT = /^(?:stop(?: texting(?: me)?)?|unsubscribe|cancel|end|quit)$/;
+/** iPhone tapbacks and similar reactions quoted from the earlier message. */
+const REACTION = /^(?:liked|loved|laughed at|emphasized|removed .+ from) [“"]/iu;
+const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D/u;
+const EMOJI_GLOBAL = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D/gu;
+/** A closer longer than this is treated as a real message. */
+const MAX_ACK_TOKENS = 10;
+/**
+ * Short acknowledgements and closers. Longest phrases are tried first so "thank you" wins over "thank".
+ * A leftover request word keeps the alert on, so "thanks, what time Saturday?" still alerts.
+ */
+const ACK_PHRASES: readonly string[][] = [
+	'thank you so much',
+	'thanks so much',
+	'much appreciated',
+	'i appreciate it',
+	'i appreciate you',
+	'appreciate it',
+	'appreciate you',
+	'sounds good',
+	'sounds great',
+	'sound good',
+	'got it',
+	'will do',
+	'no problem',
+	'no worries',
+	'you too',
+	'see you',
+	'see ya',
+	'talk soon',
+	'talk later',
+	'thumbs up',
+	'thank you',
+	'thank u',
+	'thank ya',
+	'thanks you',
+	'thx you',
+	'thx u',
+	'thankyou',
+	'gotcha',
+	'alrighty',
+	'all right',
+	'thanks',
+	'thank',
+	'thx',
+	'ty',
+	'tysm',
+	'tyvm',
+	'appreciated',
+	'okay',
+	'okey',
+	'okie',
+	'ok',
+	'kk',
+	'kay',
+	'k',
+	'great',
+	'perfect',
+	'awesome',
+	'cool',
+	'noted',
+	'understood',
+	'alright',
+	'cheers'
+]
+	.map(phrase => phrase.split(' '))
+	.sort((a, b) => b.length - a.length || b.join('').length - a.join('').length);
+/** Words that can sit between acknowledgements without adding a request. */
+const ACK_FILLERS = new Set(['so', 'much', 'very', 'really', 'too', 'again', 'a', 'lot', 'man', 'bro', 'dude', 'sir', 'guys']);
+/**
+ * Tokens that look like a trailing name but are a day, a question, or a request. "Thanks Saturday" still alerts.
+ */
+const NOT_A_NAME = new Set([
+	'what',
+	'when',
+	'where',
+	'why',
+	'how',
+	'who',
+	'which',
+	'can',
+	'could',
+	'would',
+	'will',
+	'please',
+	'need',
+	'needs',
+	'want',
+	'wants',
+	'send',
+	'call',
+	'text',
+	'come',
+	'coming',
+	'pics',
+	'pic',
+	'pictures',
+	'picture',
+	'photo',
+	'photos',
+	'price',
+	'quote',
+	'time',
+	'address',
+	'appointment',
+	'reschedule',
+	'but',
+	'and',
+	'if',
+	'or',
+	'i',
+	'me',
+	'my',
+	'we',
+	'you',
+	'u',
+	'yes',
+	'no',
+	'yep',
+	'nope',
+	'sure',
+	'today',
+	'tomorrow',
+	'tonight',
+	'weekend',
+	'monday',
+	'tuesday',
+	'wednesday',
+	'thursday',
+	'friday',
+	'saturday',
+	'sunday',
+	'morning',
+	'afternoon',
+	'evening'
+]);
 /** A bare number from a sold customer is a review rating. From anyone else it can be a time or a choice. */
 const RATING = /^[1-5][\s.!]*$/;
 
-const needsReply = (text: ghl.WaitingText): boolean => {
+/** Lowercase, drop emoji, and turn punctuation into spaces so "Got it, thank you!" matches "got it thank you". */
+export function normalizeReply(body: string): string {
+	return body
+		.normalize('NFKC')
+		.toLowerCase()
+		.replace(EMOJI_GLOBAL, ' ')
+		.replace(/[''`]/g, '')
+		.replace(/[^\p{L}\p{N}\s]/gu, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+const tokensOf = (normalized: string): string[] => (normalized ? normalized.split(' ') : []);
+
+const matchPhrase = (tokens: string[], index: number, phrase: string[]): boolean => phrase.every((word, offset) => tokens[index + offset] === word);
+
+const isNameToken = (token: string): boolean => /^[a-z]{2,20}$/.test(token) && !NOT_A_NAME.has(token) && !ACK_FILLERS.has(token);
+
+/**
+ * True when the customer's last text is only a short acknowledgement or closer, such as "Thanks Alfred!" or "Will do!".
+ * A question mark, a request, or any leftover content word still needs a reply.
+ */
+export function isClosingAcknowledgement(body: string): boolean {
+	const trimmed = body.trim();
+	if (!trimmed) return false;
+	if (/[?？]/.test(trimmed)) return false;
+	const normalized = normalizeReply(trimmed);
+	if (!normalized) return EMOJI.test(trimmed);
+	const tokens = tokensOf(normalized);
+	if (tokens.length === 0 || tokens.length > MAX_ACK_TOKENS) return false;
+	let index = 0;
+	let acknowledgements = 0;
+	while (index < tokens.length) {
+		const phrase = ACK_PHRASES.find(candidate => matchPhrase(tokens, index, candidate));
+		if (phrase) {
+			index += phrase.length;
+			acknowledgements += 1;
+			continue;
+		}
+		if (ACK_FILLERS.has(tokens[index] ?? '')) {
+			index += 1;
+			continue;
+		}
+		break;
+	}
+	if (acknowledgements === 0) return false;
+	const leftover = tokens.slice(index);
+	if (leftover.length === 0) return true;
+	return leftover.length <= 2 && leftover.every(isNameToken);
+}
+
+export const needsReply = (text: ghl.WaitingText): boolean => {
 	const body = text.body.trim();
 	const tags = text.tags.map(tag => tag.toLowerCase());
-	return !tags.some(tag => STAFF_TAGS.has(tag)) && !NO_REPLY_NEEDED.test(body) && !(tags.includes('sold') && RATING.test(body));
+	if (tags.some(tag => STAFF_TAGS.has(tag))) return false;
+	if (REACTION.test(body) || OPT_OUT.test(normalizeReply(body))) return false;
+	if (isClosingAcknowledgement(body)) return false;
+	return !(tags.includes('sold') && RATING.test(body));
 };
 
 /** Minutes past midnight in a time zone. */
