@@ -77,3 +77,27 @@ Wait ~60 seconds for Cloudflare Pages / `assets.rockstarinfo.com` to propagate, 
 - [ ] `/disclaimer` displays Mat's approved Legal Disclaimer text word for word.
 - [ ] `/blog` renders the new Rebel Pro header and footer.
 - [ ] Spot-check `aifordealers.com`, `aiforpowersports.com`, and `getrockstarai.com` to confirm zero visual changes on the other 3 sites.
+
+---
+
+## Live-rendering fix (Dec 30, 2026): old master template leaking into Rebel Pro
+
+**What happened:** the Rebel Pro homepage was pasted and published, and it rendered with a gray background, rounded pill buttons, the old white nav styling, and the top-bar text stacked on two lines. It was then rolled back.
+
+**Root cause:** HighLevel has the old master template (**rockstar-master v1.2**) saved in the rockstarinfo.com funnel/site **Custom CSS**. HighLevel inlines that CSS in the `<head>` of every rockstarinfo.com funnel page. It is *not* in the tracking code: the funnel head tracking code only has Google tag and Proofly, the body tracking code loads `rockstar-blog.js` and the chat widget, and the page header/footer code has only meta tags. `rockstar-shared.js` does not load any CSS.
+
+The master rules are scoped like `.rs-page .rs-btn`, `.rs-page .rs-nav`, and `.rs-page .rs-hero`. Most Rebel rules were plain class selectors like `.rs-btn` and `.rs-nav`, so the master rules won on specificity even though `rockstarinfo-rebel.css` loads later. Master also sets properties the Rebel rules never set, such as `border-radius: 999px` on buttons, `opacity: 0` on the dropdown, and `--rs-paper: #f5f5f7` on `.rs-page`. The top bar stacked because Rebel uses `rs-tl` for part of the top-bar text, and master styles `.rs-page .rs-tl` as a grid (it was a timeline list in the old design).
+
+`rockstar-shared.js` did **not** swap the nav. Its `PARTS` list is empty, and the harness showed the Rebel nav markup unchanged. The nav only *looked* like the old nav because master CSS restyled it.
+
+**Fix:**
+- `site-assets/rockstarinfo-rebel.css` now ends with an override block. It repeats every Rebel rule scoped to `.rs-page.rs-page.rs-page:not(.rs-audit)`, which beats the master selectors, and adds resets for master-only properties: button and card radius, dropdown opacity, wrap max-width, hero padding, proof dots, step counters, founder grid, CTA decoration, footer alignment and logo, calculator, embeds, and the mobile menu. It also sets a full-bleed cream background with `html:has(.rs-page)`, and removes the HighLevel section, row, and column padding and the section `max-width` on Rebel pages only.
+- The AI Audit page (`rs-audit`) is excluded from the override rules so its own inline overrides keep working. It gets the full-bleed and padding fixes only.
+- All 13 paste files and the blog header and footer blocks now mark the Rebel nav and footer with `data-rs-rebel-part` instead of `data-rs-part`. `rockstar-shared.js` only touches `[data-rs-part]`, so it can never swap or add links to the Rebel nav and footer, even if `PARTS` is filled in later. `rockstar-shared.js` itself is unchanged. `data-rs-cta` still sets the labels and links: AI Audit goes to https://aiaudit.rockstarinfo.com in a new tab, and Book a Meeting goes to the calendar in a new tab.
+
+**Before republishing:**
+1. Push the updated `site-assets/rockstarinfo-rebel.css` to `site-assets`, or merge it there, and wait about 1 minute. Confirm https://assets.rockstarinfo.com/rockstarinfo-rebel.css returns the new file, which is about 70.7 KB and contains the `HL-MASTER OVERRIDE` comment. If the pages are pasted before the CSS deploys, they show the broken mix again until the CSS arrives.
+2. No HighLevel setting has to change. Leave the master Custom CSS in place: the current live pages, which still use the old design, depend on it, and the new Rebel CSS overrides it. Removing it later is optional cleanup, and only safe after every rockstarinfo.com page and the blog are on Rebel Pro.
+3. Then paste the 13 files as in Stage 2 and switch the blog as in Stage 3.
+
+**Effect on current live pages:** none. The current rockstarinfo.com pages and the other three sites do not load `rockstarinfo-rebel.css`. The current blog loads `rockstar-master.css` through `rockstar-blog.js` v1. `rockstar-master.css` and `rockstar-shared.js` are unchanged.
