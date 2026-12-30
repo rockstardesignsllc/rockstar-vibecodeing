@@ -1,0 +1,171 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": [
+        "Rockstar Designs",
+        "RockstarAI"
+      ],
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "@id": "https://rockstarinfo.com/about#mat",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://aifordealers.com",
+        "https://aiforpowersports.com",
+        "https://getrockstarai.com",
+        "https://localchurchgathering.app",
+        "https://rockstartexting.app"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rockstarinfo.com/#website",
+      "url": "https://rockstarinfo.com/",
+      "name": "Rockstar Designs",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://rockstarinfo.com/#webpage",
+      "url": "https://rockstarinfo.com/",
+      "name": "Rockstar Designs | Home of RockstarAI | Communicate Better.",
+      "description": "Rockstar Designs builds RockstarAI, the AI workforce that answers every call, text and lead in seconds and books the appointment.",
+      "isPartOf": {
+        "@id": "https://rockstarinfo.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US"
+    },
+    {
+      "@type": "OfferCatalog",
+      "@id": "https://rockstarinfo.com/#catalog",
+      "name": "Rockstar Designs Solutions",
+      "itemListElement": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "RockstarAI for Car Dealers",
+            "url": "https://aifordealers.com",
+            "provider": {
+              "@id": "https://rockstarinfo.com/#organization"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "RockstarAI for Powersports",
+            "url": "https://aiforpowersports.com",
+            "provider": {
+              "@id": "https://rockstarinfo.com/#organization"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "RockstarAI for Business",
+            "url": "https://getrockstarai.com",
+            "provider": {
+              "@id": "https://rockstarinfo.com/#organization"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Engagement Calculator",
+            "url": "https://aifordealers.com/customer-engagement-calculator",
+            "provider": {
+              "@id": "https://rockstarinfo.com/#organization"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Gather",
+            "url": "https://localchurchgathering.app",
+            "provider": {
+              "@id": "https://rockstarinfo.com/#organization"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Rockstar Texting",
+            "url": "https://rockstartexting.app",
+            "provider": {
+              "@id": "https://rockstarinfo.com/#organization"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://rockstarinfo.com/#faq",
+      "url": "https://rockstarinfo.com/",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What's the difference between Rockstar Designs and RockstarAI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Rockstar Designs is the company. RockstarAI is the product: the AI workforce that answers, follows up and books for you."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which site is right for me?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Car dealers go to aifordealers.com, powersports stores to aiforpowersports.com, local businesses to getrockstarai.com and churches to localchurchgathering.app. Not sure? Book a free AI audit and we'll point you in the right direction."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it the same AI on every site?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Same engine, same team and same standards. Each site is built around the words, tools and workflow of that industry."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How fast can we go live?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most clients are live in 14 days. We build it around your business, then test it before it talks to a customer."
+          }
+        }
+      ]
+    }
+  ]
+}

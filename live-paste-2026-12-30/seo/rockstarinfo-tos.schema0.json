@@ -1,0 +1,79 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": [
+        "Rockstar Designs",
+        "RockstarAI"
+      ],
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "@id": "https://rockstarinfo.com/about#mat",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://aifordealers.com",
+        "https://aiforpowersports.com",
+        "https://getrockstarai.com",
+        "https://localchurchgathering.app"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rockstarinfo.com/#website",
+      "url": "https://rockstarinfo.com/",
+      "name": "Rockstar Designs",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://rockstarinfo.com/tos#webpage",
+      "url": "https://rockstarinfo.com/tos",
+      "name": "Terms of Service | Rockstar Designs",
+      "description": "Read the Rockstar Designs LLC terms of service.",
+      "isPartOf": {
+        "@id": "https://rockstarinfo.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://rockstarinfo.com/tos#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://rockstarinfo.com/tos#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://rockstarinfo.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Terms of Service",
+          "item": "https://rockstarinfo.com/tos"
+        }
+      ]
+    }
+  ]
+}

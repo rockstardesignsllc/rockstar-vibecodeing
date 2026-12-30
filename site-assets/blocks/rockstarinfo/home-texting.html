@@ -1,11 +1,101 @@
-<!-- rockstarinfo/home-texting v1.0, copied from pages-2027/rockstarinfo/01-home.html by build-blocks.py -->
-  <section class="rs-section rs-section--dark rs-section--tight" id="texting" data-rs-block="rockstarinfo/home-texting" data-rs-v="1.0">
+<!-- rockstarinfo/home-texting v2.1, products section draft, 2026-12-30 -->
+<!-- rs-block:start rockstarinfo/home-texting -->
+  <section class="rs-section" id="products" data-rs-block="rockstarinfo/home-texting" data-rs-v="2.1">
+    <style>
+      .rs-page #products .rp-head h2 { text-wrap: balance; }
+      .rs-page #products .rp-heroes { display: grid; gap: 22px; margin-bottom: 22px; }
+      .rs-page #products .rp-hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; padding: 48px; border-radius: 30px; background: radial-gradient(700px 360px at 0% 0%, rgba(215,0,21,.32), transparent 70%), var(--rs-ink); color: var(--rs-white); overflow: hidden; }
+      .rs-page #products .rp-hero--alt { background: radial-gradient(700px 360px at 100% 100%, rgba(215,0,21,.28), transparent 70%), var(--rs-ink); }
+      .rs-page #products .rp-label { display: block; font-size: 13px; line-height: 1.4; font-weight: 800; letter-spacing: .1em; color: #ff6b75; margin-bottom: 14px; }
+      .rs-page #products .rp-hero h3 { font-size: 48px; line-height: 1.04; font-weight: 800; letter-spacing: -.035em; color: var(--rs-white); margin-bottom: 18px; }
+      .rs-page #products .rp-pitch { font-size: 19px; line-height: 1.5; color: #d1d1d6; margin-bottom: 30px; }
+      .rs-page #products .rp-hero .rs-btn { color: var(--rs-white); }
+      .rs-page #products .rp-tools { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+      .rs-page #products .rp-tool { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 22px 20px; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: rgba(255,255,255,.06); color: var(--rs-white); }
+      .rs-page #products .rp-tool:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); }
+      .rs-page #products .rp-tool:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      .rs-page #products .rp-tool__name { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+      .rs-page #products .rp-tool__name span:last-child { color: #ff6b75; }
+      .rs-page #products .rp-tool__desc { font-size: 15px; line-height: 1.4; color: #bcbcc2; }
+      @media (max-width: 900px) {
+        .rs-page #products .rp-hero { grid-template-columns: 1fr; gap: 30px; padding: 36px; }
+      }
+      @media (max-width: 640px) {
+        .rs-page #products .rp-hero { padding: 26px 20px; border-radius: 22px; gap: 24px; }
+        .rs-page #products .rp-hero h3 { font-size: 36px; }
+        .rs-page #products .rp-pitch { font-size: 17px; margin-bottom: 22px; }
+        .rs-page #products .rp-hero .rs-btn-row .rs-btn { width: 100%; }
+        .rs-page #products .rp-tools { gap: 10px; }
+        .rs-page #products .rp-tool { padding: 16px 14px; border-radius: 14px; }
+        .rs-page #products .rp-tool__name { font-size: 17px; gap: 4px; }
+        .rs-page #products .rp-tool__desc { font-size: 13px; }
+      }
+      @media (max-width: 340px) {
+        .rs-page #products .rp-tools { grid-template-columns: 1fr; }
+      }
+    </style>
     <div class="rs-wrap">
-      <div class="rs-head">
-        <span class="rs-eyebrow">For agencies &middot; Rockstar Texting</span>
-        <h2 class="rs-h2">Run an agency? Sell text marketing as your own.</h2>
-        <p class="rs-lead">Rockstar Texting is a white label texting platform, CRM and AI reply tool with your logo, colors and app name on it. Bring your own Twilio, Telnyx, SignalWire or Plivo, pay zero text markup and charge your clients every month. Built for new agencies and agencies adding text marketing to their tech stack.</p>
-        <div class="rs-btn-row" style="justify-content:center"><a class="rs-btn rs-btn--red" href="https://rockstarinfo.com/rockstar-texting">See Rockstar Texting</a><a class="rs-btn rs-btn--ghost" href="https://appsumo.com/products/rockstar-texting/" target="_blank" rel="noopener">Lifetime Deal on AppSumo</a></div>
+      <div class="rs-head rp-head">
+        <span class="rs-eyebrow">More from Rockstar Designs</span>
+        <h2 class="rs-h2"><span style="white-space:nowrap">Future-Proof</span> Products Every Business Can Afford</h2>
+        <p class="rs-lead">Communicate better. Book more appointments. Sell more.</p>
+      </div>
+      <div class="rp-heroes">
+        <article class="rp-hero" id="ai-for-dealers">
+          <div class="rp-intro">
+            <span class="rp-label">CAR DEALERSHIPS</span>
+            <h3>AI for Dealers</h3>
+            <p class="rp-pitch">Answer car shoppers, book the appointment and send conversations to your CRM.</p>
+            <div class="rs-btn-row"><a class="rs-btn rs-btn--red" href="https://aifordealers.com" target="_blank" rel="noopener">Visit aifordealers.com</a></div>
+          </div>
+          <div class="rp-tools">
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-sales" target="_blank" rel="noopener" aria-label="AI for Dealers: Sales (opens in a new tab)"><span class="rp-tool__name"><span>Sales</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Answer vehicle questions and book test drives.</span></a>
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-bdc" target="_blank" rel="noopener" aria-label="AI for Dealers: BDC (opens in a new tab)"><span class="rp-tool__name"><span>BDC</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Respond to internet leads and keep following up.</span></a>
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-service" target="_blank" rel="noopener" aria-label="AI for Dealers: Service (opens in a new tab)"><span class="rp-tool__name"><span>Service</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Book service appointments and send reminders.</span></a>
+            <a class="rp-tool" href="https://aifordealers.com/rockstarai-reception" target="_blank" rel="noopener" aria-label="AI for Dealers: Reception (opens in a new tab)"><span class="rp-tool__name"><span>Reception</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Pick up inbound calls and route callers.</span></a>
+          </div>
+        </article>
+        <article class="rp-hero rp-hero--alt" id="ai-for-powersports">
+          <div class="rp-intro">
+            <span class="rp-label">POWERSPORTS, MARINE &amp; RV</span>
+            <h3>AI for Powersports</h3>
+            <p class="rp-pitch">Answer weekend buyers, book the appointment and send conversations to your CRM.</p>
+            <div class="rs-btn-row"><a class="rs-btn rs-btn--red" href="https://aiforpowersports.com" target="_blank" rel="noopener">Visit aiforpowersports.com</a></div>
+          </div>
+          <div class="rp-tools">
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-sales" target="_blank" rel="noopener" aria-label="AI for Powersports: Sales (opens in a new tab)"><span class="rp-tool__name"><span>Sales</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Answer unit questions and book test rides.</span></a>
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-bdc" target="_blank" rel="noopener" aria-label="AI for Powersports: BDC (opens in a new tab)"><span class="rp-tool__name"><span>BDC</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Respond to internet leads and keep following up.</span></a>
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-service" target="_blank" rel="noopener" aria-label="AI for Powersports: Service (opens in a new tab)"><span class="rp-tool__name"><span>Service</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Book maintenance, repairs and service appointments.</span></a>
+            <a class="rp-tool" href="https://aiforpowersports.com/rockstarai-reception" target="_blank" rel="noopener" aria-label="AI for Powersports: Reception (opens in a new tab)"><span class="rp-tool__name"><span>Reception</span><span aria-hidden="true">↗</span></span><span class="rp-tool__desc">Answer calls about hours and inventory.</span></a>
+          </div>
+        </article>
+      </div>
+      <div class="rs-grid rs-grid--2">
+        <article class="rs-card" id="texting">
+          <span class="rs-num">ROCKSTAR TEXTING</span>
+          <h3 class="rs-h3" style="font-size:32px;line-height:1.15">Your name on it. No markup on every text.</h3>
+          <p>Put your own brand on your text messaging. Rockstar Texting gives small business owners and agencies white-label texting with no per-text markup.</p>
+          <ul class="rs-checks" style="margin:10px 0 20px;font-size:16px">
+            <li>White-label text messaging under your own brand</li>
+            <li>Built for small business owners and agencies</li>
+            <li>No per-text markup</li>
+            <li>Available to agencies through AppSumo</li>
+          </ul>
+          <div class="rs-btn-row" style="margin-top:auto"><a class="rs-btn rs-btn--red" href="https://rockstartexting.app">See Rockstar Texting</a></div>
+        </article>
+        <article class="rs-card" id="gather">
+          <span class="rs-num">GATHER</span>
+          <h3 class="rs-h3" style="font-size:32px;line-height:1.15">Run your church in one place.</h3>
+          <p>Gather is the all-in-one platform for Christian churches. Manage your people, plan your services, lead worship and message your congregation without switching between separate tools.</p>
+          <ul class="rs-checks" style="margin:10px 0 20px;font-size:16px">
+            <li>People: keep your church members in one place</li>
+            <li>Services: plan and organize church services</li>
+            <li>Music stand and presenting for worship</li>
+            <li>Messaging to stay in touch with your church</li>
+          </ul>
+          <div class="rs-btn-row" style="margin-top:auto"><a class="rs-btn rs-btn--red" href="https://localchurchgathering.app">See Gather</a></div>
+        </article>
       </div>
     </div>
   </section>
+  <!-- rs-block:end -->

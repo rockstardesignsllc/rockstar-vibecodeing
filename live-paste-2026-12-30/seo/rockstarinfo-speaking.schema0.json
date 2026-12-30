@@ -1,0 +1,114 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": [
+        "Rockstar Designs",
+        "RockstarAI"
+      ],
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "@id": "https://rockstarinfo.com/about#mat",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://aifordealers.com",
+        "https://aiforpowersports.com",
+        "https://getrockstarai.com",
+        "https://localchurchgathering.app"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rockstarinfo.com/#website",
+      "url": "https://rockstarinfo.com/",
+      "name": "Rockstar Designs",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://rockstarinfo.com/speaking#webpage",
+      "url": "https://rockstarinfo.com/speaking",
+      "name": "Mat Koenig Keynote Speaker | AI, Sales and Follow Up",
+      "description": "Book Mat Koenig, NADA, Digital Dealer and NPDA speaker and founder of the Rockstar Auto Conference, for keynotes and workshops on AI, sales and follow up.",
+      "isPartOf": {
+        "@id": "https://rockstarinfo.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://rockstarinfo.com/speaking#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://rockstarinfo.com/about#mat"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://rockstarinfo.com/speaking#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://rockstarinfo.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Speaking",
+          "item": "https://rockstarinfo.com/speaking"
+        }
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://rockstarinfo.com/about#mat",
+      "name": "Mat Koenig",
+      "jobTitle": "Founder",
+      "worksFor": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "url": "https://rockstarinfo.com/about",
+      "description": "30 year sales veteran, national sales trainer, NADA, Digital Dealer and NPDA speaker, and founder of the Rockstar Auto Conference.",
+      "knowsAbout": [
+        "Artificial intelligence",
+        "Sales training",
+        "Automotive retail",
+        "Lead follow up",
+        "Customer communication"
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://rockstarinfo.com/speaking#service",
+      "name": "Keynote speaking by Mat Koenig",
+      "serviceType": "Keynote and workshop speaking on AI, sales and follow up",
+      "provider": {
+        "@id": "https://rockstarinfo.com/about#mat"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "url": "https://rockstarinfo.com/speaking"
+    }
+  ]
+}
