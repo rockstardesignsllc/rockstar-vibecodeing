@@ -89,5 +89,7 @@
   .rs-page.rs-page.rs-page.rs-afd .rs-brand__name{font-size:18px}
 }
 
-/* Keep timeline stamps like OVERNIGHT on one line on phones. */
-.rs-page.rs-page.rs-page.rs-afd .rs-clock li b:first-child{white-space:nowrap}
+/* Phones: put the timeline stamp above the text so OVERNIGHT never collides with it. */
+@media (max-width:480px){
+  .rs-page.rs-page.rs-page.rs-afd .rs-clock li{grid-template-columns:1fr;gap:2px}
+}
