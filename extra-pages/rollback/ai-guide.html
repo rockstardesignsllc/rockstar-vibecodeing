@@ -1,0 +1,1303 @@
+<!--
+  AI for Dealers /ai-guide
+  Paste this file into a GoHighLevel Custom HTML/JS element.
+  CSS is supplied separately in ai-guide.css.
+-->
+<main class="afd-guide" id="afd-main">
+  <a class="afd-skip" href="#afd-guide-content">Skip to guide</a>
+
+  <header class="afd-hero">
+    <div class="afd-shell afd-hero-grid">
+      <div>
+        <p class="afd-eyebrow">The complete guide to dealership AI</p>
+        <h1>Stop renting AI tools. Own your <span class="afd-highlight">dealership workforce.</span></h1>
+        <p class="afd-lead">Dealership AI should not be another dashboard your team ignores. It should answer calls, respond to leads, understand inventory questions, schedule appointments, recover missed opportunities, support sales and service, and keep your CRM moving. This guide explains what dealership AI actually is, where it creates value, how to implement it responsibly, and why automotive experience matters.</p>
+        <div class="afd-actions">
+          <a class="afd-button afd-button-primary" href="https://app.rockstarinfo.com/widget/bookings/rockstarai">Book a dealership AI call</a>
+          <a class="afd-button" href="https://aifordealers.com/choose-your-ai-demo">Try the AI demos</a>
+        </div>
+      </div>
+
+      <aside class="afd-role-card" aria-label="What this dealership AI guide covers">
+        <p class="afd-eyebrow">Built for the showroom and service drive</p>
+        <h2>What you will understand</h2>
+        <ul>
+          <li>What dealership AI really is</li>
+          <li>How Voice, Text, and Web AI work together</li>
+          <li>Which dealership roles AI can support</li>
+          <li>What to automate in sales and service</li>
+          <li>How to protect the customer experience</li>
+          <li>How to measure appointments and ROI</li>
+        </ul>
+      </aside>
+    </div>
+  </header>
+
+  <div class="afd-trust" aria-label="AI for Dealers overview">
+    <div class="afd-shell afd-trust-grid">
+      <div class="afd-trust-item"><strong>30+ years</strong>Automotive experience</div>
+      <div class="afd-trust-item"><strong>Voice + Text + Web</strong>One connected workforce</div>
+      <div class="afd-trust-item"><strong>Sales + Service</strong>Built across departments</div>
+      <div class="afd-trust-item"><strong>Your process</strong>Custom store rules and voice</div>
+    </div>
+  </div>
+
+  <section class="afd-section" aria-labelledby="afd-contents-title">
+    <div class="afd-shell">
+      <nav class="afd-toc" aria-label="Guide contents">
+        <h2 id="afd-contents-title">Inside this guide</h2>
+        <ol>
+          <li><a href="#dealership-ai">What dealership AI actually is</a></li>
+          <li><a href="#why-now">Why dealership communication breaks</a></li>
+          <li><a href="#ai-workforce">The dealership AI workforce</a></li>
+          <li><a href="#channels">Voice, Text, Web, and CRM</a></li>
+          <li><a href="#departments">AI by dealership department</a></li>
+          <li><a href="#use-cases">High-value dealership use cases</a></li>
+          <li><a href="#dealer-types">Solutions by dealership type</a></li>
+          <li><a href="#implementation">How implementation works</a></li>
+          <li><a href="#quality">Accuracy, safety, and handoff</a></li>
+          <li><a href="#metrics">Metrics and dealership ROI</a></li>
+          <li><a href="#ownership">Ownership versus rented AI</a></li>
+          <li><a href="#provider">Choosing a dealership AI provider</a></li>
+          <li><a href="#rockstar">Why AI for Dealers</a></li>
+          <li><a href="#glossary">Dealership AI glossary</a></li>
+          <li><a href="#faq">Frequently asked questions</a></li>
+        </ol>
+      </nav>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="afd-guide-content" aria-labelledby="afd-intro-title">
+    <div class="afd-shell afd-section-head">
+      <div>
+        <p class="afd-eyebrow">Start with the truth</p>
+        <h2 id="afd-intro-title">Your dealership does not need more AI hype.</h2>
+      </div>
+      <div>
+        <p class="afd-intro">It needs every legitimate shopper and customer to receive a fast, accurate response with a clear next step—even when the showroom is busy, the service drive is stacked, the BDC is short-handed, or everybody has gone home.</p>
+        <p>Dealers already own plenty of software. The problem is rarely a lack of tools. The problem is that calls still reach voicemail, internet leads still wait, salespeople still cherry-pick, unsold traffic still disappears, service customers still play phone tag, and managers still discover missing follow-up after the opportunity is cold.</p>
+        <p>Artificial intelligence can help, but only when it is built around the way a dealership actually operates. A generic chatbot may sound polished in a demo and fall apart the first time a customer asks whether a specific unit is available, wants an out-the-door figure, mentions negative equity, asks about a recall, or switches from sales to service in the middle of the conversation.</p>
+        <p>AI for Dealers is the dealership-focused division of Rockstar Designs LLC. We build custom AI employees for automotive and powersports operations using Voice AI, conversational text messaging, website chat, CRM automation, scheduling, lead follow-up, reactivation, and connected workflows. The mission is simple: help dealerships communicate better.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="dealership-ai" aria-labelledby="dealership-ai-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">01 — The foundation</p>
+          <h2 id="dealership-ai-title">What dealership AI actually is</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Dealership AI is software that can understand shopper or customer intent, communicate naturally, use approved dealership information, follow defined business rules, and complete useful actions inside the dealership’s sales, service, BDC, reception, parts, or customer-care process.</p>
+          <p>The words “dealership AI” are used for everything from email writing assistants to inventory merchandising tools. Those may all use artificial intelligence, but they do not perform the same job. A photo-enhancement tool, a pricing model, a call-summary feature, and an AI BDC agent solve completely different problems.</p>
+        </div>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Conversation is only the front end</h3>
+        <p>The visible part of conversational AI is the call, text, or chat. The valuable part is what happens next. A dealership agent should not merely tell a shopper that the store is open Saturday. It should be able to identify the vehicle of interest, collect the right details, offer an approved appointment, create or update the customer record, assign ownership, notify the correct employee, and trigger confirmation or follow-up.</p>
+        <p>A friendly answer without an operational next step can still lose the deal. The best dealership AI connects natural conversation to dealership execution.</p>
+
+        <h3>Traditional automation versus AI</h3>
+        <p>Traditional automation follows predictable rules. If a lead form is submitted, send a message. If the customer books, send a reminder. If the opportunity changes stages, start a different workflow. Those rules remain useful because they are consistent and auditable.</p>
+        <p>AI adds the ability to interpret language that does not arrive in a neat form. A customer may say, “I saw the black Tahoe online. Is it really there?” or “My truck is shaking when I stop, and I need it looked at after work.” AI can recognize inventory interest or a service scheduling need, extract important details, and select the appropriate approved workflow.</p>
+        <p>The strongest dealership systems combine both. AI understands the conversation. Structured automation handles actions that should not be improvised.</p>
+
+        <h3>A language model is not a dealership employee</h3>
+        <p>A large language model can understand and generate language. It does not automatically know your inventory, hours, managers, service policies, appointment rules, finance disclosures, incentives, trade process, or CRM stages. It does not know which promises your dealership allows or when a customer must speak to a qualified employee.</p>
+        <p>Turning a model into a dealership AI employee requires a defined role, current knowledge, integrations, guardrails, handoff rules, testing, monitoring, and coaching. A raw model is an engine. The dealership still needs the rest of the vehicle.</p>
+
+        <h3>What dealership AI is good at</h3>
+        <p>AI performs well when work is repetitive, language-heavy, time-sensitive, and guided by repeatable rules. That includes answering common questions, identifying the customer’s department, collecting lead or service details, responding after hours, confirming intent, scheduling approved appointments, summarizing conversations, and continuing follow-up consistently.</p>
+        <p>It is also useful for preparing the human team. A salesperson can begin with the vehicle, trade, timing, objections, and appointment already documented. A service advisor can receive the vehicle and concern instead of a blank callback task. A manager can see the history without reading twenty text messages.</p>
+
+        <h3>What dealership AI should not do alone</h3>
+        <p>AI should not have unlimited authority to quote binding terms, promise unavailable inventory, make credit decisions, provide legal advice, diagnose a vehicle with false certainty, authorize repairs, negotiate outside approved rules, or hide a serious customer complaint from management.</p>
+        <p>Every role needs boundaries. The system should know what it can answer, what it can verify, what action it can take, what it must avoid, and when a person needs to take over.</p>
+
+        <blockquote class="afd-quote">The goal is not to build a bot that can talk about dealerships. The goal is to build an AI employee that can perform a specific dealership job.</blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="why-now" aria-labelledby="why-now-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">02 — The communication gap</p>
+          <h2 id="why-now-title">Why dealership communication breaks</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Dealership teams usually do not lose opportunities because they do not care. They lose them because customer demand arrives unevenly, departments operate in separate systems, employees are pulled in five directions, and follow-up depends on somebody remembering the next step.</p>
+          <p>A shopper may submit a lead at night, call the next morning, and then text from a different source. If those moments are not connected, three employees can treat one customer like three separate opportunities. The customer repeats the story, the CRM gets messy, and nobody knows who owns the next move.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-3">
+        <article class="afd-card">
+          <span class="afd-card-number">1</span>
+          <h3>The phone rings at the wrong time</h3>
+          <p>Calls arrive during meetings, while salespeople are with customers, during lunch, after closing, or while advisors are managing the drive. Voicemail becomes the accidental receptionist.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">2</span>
+          <h3>Lead response depends on availability</h3>
+          <p>The best rep may be on a test drive. The BDC may be working yesterday’s list. A lead is assigned, but assignment is not the same thing as a conversation.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">3</span>
+          <h3>Follow-up becomes optional</h3>
+          <p>New leads feel urgent. Older opportunities disappear down the list. When the process depends on memory and motivation, consistency loses.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">4</span>
+          <h3>Departments operate separately</h3>
+          <p>Sales, service, parts, reception, and accounting may use different phones, calendars, queues, and rules. The customer experiences one dealership, but the dealership behaves like several companies.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">5</span>
+          <h3>Data is incomplete or stale</h3>
+          <p>Inventory changes, hours change, staff changes, and offers expire. AI cannot provide dependable dealership answers from information nobody maintains.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">6</span>
+          <h3>Managers see activity, not outcomes</h3>
+          <p>A dashboard may show calls and messages without revealing whether the customer was qualified, booked, shown, sold, rescheduled, or abandoned.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>The customer’s clock starts immediately</h3>
+        <p>When a shopper asks about a vehicle, the dealership may see a lead record. The shopper sees a decision already in motion. They may be comparing several units, talking with another store, checking payments, or coordinating with a spouse. A fast first response does not guarantee a sale, but a slow response gives momentum away.</p>
+        <p>The same is true in service. A customer with a warning light, a strange noise, or transportation problem wants clarity. If the call is unanswered and the next shop responds, convenience may decide where the repair order goes.</p>
+
+        <h3>Coverage is not the same as pressure</h3>
+        <p>Always-on communication should not mean relentless communication. AI should make the dealership available, not obnoxious. The system should respond while interest is active, ask a useful question, respect the customer’s channel and timing, and stop or change direction when the customer replies, books, opts out, or requests a person.</p>
+        <p>Good dealership AI creates continuity. Bad automation creates more noise.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="ai-workforce" aria-labelledby="workforce-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">03 — The better model</p>
+          <h2 id="workforce-title">The dealership AI workforce</h2>
+        </div>
+        <div>
+          <p class="afd-intro">A dealership AI workforce is a coordinated group of specialized AI roles, communication channels, business rules, knowledge sources, and CRM workflows built around the customer journey.</p>
+          <p>One giant bot should not try to be the receptionist, BDC representative, salesperson, service advisor, parts counter, finance manager, and customer-relations manager at the same time. Those jobs require different information, questions, tone, permissions, outcomes, and escalation rules.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-3">
+        <article class="afd-card">
+          <h3>Defined dealership role</h3>
+          <p>The agent has a real job description: answer inbound sales calls, recover missed calls, follow new internet leads, schedule service, or reactivate unsold traffic. “Help customers” is too vague to manage.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Store-specific knowledge</h3>
+          <p>The agent uses approved information about inventory, departments, hours, brands, locations, services, policies, offers, qualification rules, and appointment processes.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Connected dealership tools</h3>
+          <p>The role connects only to the systems it needs, such as a calendar, CRM, inventory feed, phone flow, website chat, messaging, or notification channel.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Guardrails and permissions</h3>
+          <p>The agent knows which questions it can answer, which statements require verification, which promises are prohibited, and which actions require employee approval.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Context-rich handoff</h3>
+          <p>When a human takes over, the employee receives the customer, vehicle or service need, conversation summary, urgency, objections, appointment status, and requested next step.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Dealership scorecard</h3>
+          <p>The role is measured by real outcomes such as conversations, qualified opportunities, appointments, shows, handoffs, service requests, and recovered customers—not how impressive the demo sounded.</p>
+        </article>
+      </div>
+
+      <div class="afd-callout">
+        <p class="afd-eyebrow">AI for Dealers philosophy</p>
+        <h3>Own the workforce built around your store—not a pile of generic AI subscriptions.</h3>
+        <p>The underlying technology will always include outside platforms, models, carriers, and integrations. Ownership means your dealership understands the system, controls its data and business logic where practical, maintains access to the work built for the store, and is not trapped inside a mystery account with no clear exit.</p>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Specialized roles are easier to manage</h3>
+        <p>A sales lead agent can focus on vehicle interest, trade, timing, appointment, and handoff. A service agent can focus on vehicle details, symptoms, maintenance, scheduling, transportation needs, and safety escalation. A receptionist can identify the department, answer basic questions, route the call, or capture a complete message.</p>
+        <p>Specialization keeps instructions cleaner, knowledge more relevant, permissions narrower, and reporting more meaningful. The dealership can improve one role without accidentally changing another department’s behavior.</p>
+
+        <h3>AI expands capacity</h3>
+        <p>The most practical way to think about AI is capacity. It gives the dealership more ability to answer, follow up, organize, and document without adding the same amount of manual work. It covers the first response while the human team handles the higher-value conversation.</p>
+        <p>AI does not make a weak offer stronger, repair a broken calendar, fix an inaccurate inventory feed, or force a salesperson to complete the human follow-up. It removes excuses around speed and consistency. The dealership still has to operate.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="channels" aria-labelledby="channels-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">04 — One customer, every channel</p>
+          <h2 id="channels-title">Voice, Text, Web, and CRM working together</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Customers do not care which dealership software owns the conversation. They call, text, click, reply, and expect the store to remember what they already said.</p>
+          <p>The value of dealership AI is not having a phone bot, a text bot, and a website bot. The value is one connected customer journey in which every channel recognizes intent, records useful context, and moves the opportunity toward the right next action.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-2">
+        <article class="afd-card">
+          <p class="afd-eyebrow">Phone</p>
+          <h3>Dealership Voice AI</h3>
+          <p>Voice AI can answer inbound calls, identify sales, service, parts, accounting, or general inquiries, provide approved answers, collect vehicle or customer details, schedule eligible appointments, route calls, and send follow-up by text.</p>
+          <p>It can provide after-hours and overflow coverage without sending every caller into voicemail. Outbound calls may also be supported when the dealership has the appropriate consent, policy, and compliance process.</p>
+          <span class="afd-tag">Best for urgency and coverage</span>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Mobile</p>
+          <h3>Conversational Text AI</h3>
+          <p>Text AI can respond to new leads, continue missed-call conversations, answer common questions, identify a specific vehicle, qualify interest, offer appointments, confirm details, reactivate older opportunities, and alert a person when the customer raises a hand.</p>
+          <p>Useful texting feels like a conversation. It should not blast the same paragraph regardless of the customer’s reply.</p>
+          <span class="afd-tag">Best for follow-up and reactivation</span>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Website</p>
+          <h3>Dealership Website AI</h3>
+          <p>Website AI can greet active visitors, understand inventory and department questions, capture lead information naturally, guide shoppers toward the correct vehicle or next step, schedule an appointment, and continue by text when the customer leaves the page.</p>
+          <p>The best chat agent asks one useful question at a time. It should not turn a simple availability question into a ten-field interrogation.</p>
+          <span class="afd-tag">Best for active shopping intent</span>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">System of record</p>
+          <h3>CRM and Pipeline Automation</h3>
+          <p>The CRM should store the customer, source, vehicle, conversation, status, assigned employee, appointment, and next task. AI can turn a natural conversation into structured fields, summaries, tags, assignments, tasks, and pipeline changes.</p>
+          <p>Without clean records and ownership, the dealership may answer quickly and still fail to follow through.</p>
+          <span class="afd-tag">Best for accountability</span>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>What a connected conversation looks like</h3>
+        <p>A shopper calls after hours about a used truck. Voice AI answers, identifies the stock number or description, verifies what information is available, asks about a trade, and offers a morning appointment. The shopper is not ready to commit, so the agent sends a text with the dealership’s information and continues the conversation there.</p>
+        <p>The next morning, the assigned salesperson sees the call summary, vehicle, trade status, customer questions, and text history. When the customer replies, the store does not restart from zero. That continuity is the difference between isolated AI features and a dealership AI workforce.</p>
+
+        <h3>Channel choice should follow customer intent</h3>
+        <p>Phone is strong for urgency, complexity, and customers who want to talk. Text is strong for quick follow-up, confirmations, reminders, and conversations that continue over time. Website chat is strong while the shopper is actively browsing. Email is useful for longer information and nurture. The CRM connects the history and responsibility.</p>
+        <p>The dealership should not force every customer into the channel the software vendor prefers. The system should make it easy to continue where the customer is comfortable while preserving context across the journey.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="departments" aria-labelledby="departments-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">05 — Role by role</p>
+          <h2 id="departments-title">AI by dealership department</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Dealership AI becomes easier to evaluate when it is attached to a real department, a real job, and a real scorecard.</p>
+          <p>Not every task should be automated. The right role depends on the dealership’s process, data, systems, customer expectations, compliance requirements, and the consequence of an error.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-3">
+        <article class="afd-card">
+          <p class="afd-eyebrow">Reception</p>
+          <h3>AI Dealership Receptionist</h3>
+          <p>Answers routine inbound calls, identifies the correct department, provides approved hours and directions, captures messages, routes urgent needs, sends links by text, and schedules eligible appointments. It can cover overflow, after-hours, lunch, meetings, and call spikes.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">BDC</p>
+          <h3>AI BDC Agent</h3>
+          <p>Responds to new leads, asks qualification questions, confirms vehicle interest, handles common early objections, schedules appointments, follows up consistently, works unsold traffic, and alerts the team when a customer is ready.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Sales</p>
+          <h3>AI Sales Assistant</h3>
+          <p>Supports salespeople by gathering the customer’s vehicle, trade, timing, preferred contact method, and questions. It can continue routine follow-up while the salesperson focuses on appointments, demonstrations, negotiations, and closing.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Service</p>
+          <h3>AI Service Coordinator</h3>
+          <p>Collects vehicle and concern details, answers approved process questions, identifies safety or urgency triggers, schedules eligible appointments, confirms preparation, sends reminders, handles rescheduling, and routes status requests.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Parts</p>
+          <h3>AI Parts Intake Assistant</h3>
+          <p>Captures vehicle identification details, requested part, urgency, contact information, and preferred pickup or installation need. It can answer routine hours and process questions while routing price and availability verification to the parts team.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Customer care</p>
+          <h3>AI Customer Response Agent</h3>
+          <p>Receives general questions, identifies complaints or sensitive situations, organizes the history, creates a case or task, and escalates to the correct manager. Its purpose is faster ownership, not hiding the customer behind automation.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Marketing</p>
+          <h3>AI Reactivation Agent</h3>
+          <p>Starts relevant conversations with eligible unsold leads, orphan owners, past customers, declined service, or event audiences. It interprets responses and routes renewed interest without requiring the team to manually work every record.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Management</p>
+          <h3>AI Conversation Analyst</h3>
+          <p>Summarizes calls and messages, identifies missed opportunities, groups common objections, surfaces process failures, and helps managers coach from evidence. Analysis should support judgment rather than replace management accountability.</p>
+        </article>
+        <article class="afd-card">
+          <p class="afd-eyebrow">Operations</p>
+          <h3>AI Workflow Coordinator</h3>
+          <p>Updates records, assigns tasks, routes requests, checks whether required information is missing, sends internal alerts, and keeps approved follow-up moving. This behind-the-scenes role often creates the cleanest operational gains.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Let humans do the human work</h3>
+        <p>People are strongest when the interaction requires trust, empathy, negotiation, accountability, judgment, or leadership. AI is strongest when availability, speed, repetition, recall, and consistency matter. The dealership wins when each side handles the work it is best equipped to perform.</p>
+        <p>AI can answer the lead, gather the details, and secure the appointment. The salesperson can build value, demonstrate the vehicle, work the deal, and earn the relationship. AI can collect the service concern and schedule. The advisor can inspect, explain, recommend, and take responsibility for the customer’s experience.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="use-cases" aria-labelledby="use-cases-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">06 — Start where revenue leaks</p>
+          <h2 id="use-cases-title">High-value dealership AI use cases</h2>
+        </div>
+        <div>
+          <p class="afd-intro">The best first dealership AI project is usually the painful, frequent, measurable communication problem everybody already knows exists.</p>
+          <p>Look for work with enough volume to matter, a clear desired outcome, and a process that suffers when response or follow-up is slow. If the dealership can define the rules and measure the result, it has a strong starting point.</p>
+        </div>
+      </div>
+
+      <div class="afd-table-wrap">
+        <table class="afd-table">
+          <thead>
+            <tr>
+              <th>Dealership problem</th>
+              <th>AI response</th>
+              <th>Useful outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Missed and after-hours calls</td>
+              <td>Answer or recover immediately, identify department and intent, collect details, schedule, route, or create a follow-up task.</td>
+              <td>Fewer sales and service callers lost to voicemail.</td>
+            </tr>
+            <tr>
+              <td>Slow response to internet leads</td>
+              <td>Respond on the customer’s channel, confirm vehicle interest, ask focused questions, offer an appointment, and alert the assigned employee.</td>
+              <td>More conversations while shopping intent is active.</td>
+            </tr>
+            <tr>
+              <td>Inconsistent BDC follow-up</td>
+              <td>Run an approved multi-step sequence that adapts when the shopper replies, changes vehicles, books, buys, or opts out.</td>
+              <td>Every eligible lead receives a complete follow-up process.</td>
+            </tr>
+            <tr>
+              <td>Generic inventory answers</td>
+              <td>Identify the unit or requested criteria, check an approved inventory source where available, and move toward confirmation or an alternative.</td>
+              <td>Specific help instead of “Come in and see what we have.”</td>
+            </tr>
+            <tr>
+              <td>Unsold showroom traffic disappears</td>
+              <td>Continue approved follow-up based on vehicle, trade, timing, objection, and salesperson ownership.</td>
+              <td>More opportunities preserved after the customer leaves.</td>
+            </tr>
+            <tr>
+              <td>Old leads sit untouched</td>
+              <td>Start relevant, permission-aware reactivation conversations and route positive intent or questions.</td>
+              <td>Recover opportunity from leads already acquired.</td>
+            </tr>
+            <tr>
+              <td>Service calls stack up</td>
+              <td>Collect vehicle and concern, identify urgency, answer approved questions, schedule eligible work, or route the request.</td>
+              <td>Faster intake and less phone tag.</td>
+            </tr>
+            <tr>
+              <td>No-shows and forgotten appointments</td>
+              <td>Confirm, remind, answer preparation questions, and make rescheduling easy.</td>
+              <td>Better calendar utilization and customer convenience.</td>
+            </tr>
+            <tr>
+              <td>Incomplete CRM records</td>
+              <td>Summarize interactions, populate approved fields, assign ownership, create tasks, and update stages.</td>
+              <td>Cleaner records and clearer accountability.</td>
+            </tr>
+            <tr>
+              <td>Cross-department confusion</td>
+              <td>Identify sales, service, parts, accounting, or customer-care intent and carry context to the correct team.</td>
+              <td>Fewer transfers, dropped requests, and repeated stories.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Missed-call recovery</h3>
+        <p>A missed dealership call should not end with voicemail and hope. The system can immediately send a short message identifying the dealership and asking what the caller needs. AI can interpret the reply, identify the department, answer routine questions, gather the appropriate details, schedule where allowed, and alert the right employee.</p>
+        <p>The workflow should recognize when an employee takes over and stop conflicting automation. It should also avoid pretending that every missed call is a sales lead. A service-status request, parts question, accounting issue, vendor call, and vehicle shopper need different routing.</p>
+
+        <h3>New internet lead response</h3>
+        <p>When a lead arrives from the website, marketplace, manufacturer, advertisement, or listing source, AI can respond quickly with a message tied to the actual inquiry. It can confirm whether the customer is asking about a particular unit, gather trade and timing information, answer approved questions, and offer the appropriate next step.</p>
+        <p>The first message should not dump every qualification question at once. Strong AI asks one useful question, listens, and adapts. The purpose is to begin a real conversation, not disguise a lead form as a text exchange.</p>
+
+        <h3>Inventory conversations</h3>
+        <p>Vehicle shoppers ask specific questions: Is this still available? What color is the interior? Does it have the towing package? Are there similar units? Can I see it tomorrow? The agent should use current, approved inventory information where a dependable source is connected and be clear when a detail must be verified by the team.</p>
+        <p>Inventory changes quickly. The system should never turn stale data into a confident promise. “The feed currently shows it available, and I can have the team confirm” may be more accurate than pretending a unit on the website is physically ready for delivery.</p>
+
+        <h3>Trade-in conversations</h3>
+        <p>AI can collect year, make, model, mileage, condition, payoff status, and timing, then guide the customer toward an appraisal or appointment. It should not promise a final trade value without the dealership’s approved appraisal process.</p>
+        <p>The best workflow keeps the conversation moving without creating false certainty. It captures enough information to prepare the team and explains that a physical or verified appraisal may be needed.</p>
+
+        <h3>Finance and payment questions</h3>
+        <p>Shoppers often begin with a payment, down payment, credit, or approval question. AI can explain the dealership’s general process, provide approved links, collect limited information, and route the customer to a qualified employee. It should not make credit decisions, guarantee approval, invent rates, or create misleading payment expectations.</p>
+        <p>Finance-related language requires careful review. Disclosures, eligibility, privacy, and advertising requirements vary. The AI should follow the dealership’s approved compliance process and hand off when the conversation becomes specific or consequential.</p>
+
+        <h3>Appointment setting and confirmation</h3>
+        <p>AI can offer approved times, collect required details, create the appointment, notify the assigned employee, send confirmation, and continue with reminders. Sales appointments may include the vehicle and trade. Service appointments may include vehicle, concern, transportation need, and visit instructions.</p>
+        <p>Booking is not the finish line. The dealership should measure whether the appointment was valid, confirmed, shown, rescheduled, sold, or completed. An AI system that fills the calendar with poorly qualified appointments creates activity, not value.</p>
+
+        <h3>Unsold showroom follow-up</h3>
+        <p>When a shopper leaves without buying, the follow-up should reflect what actually happened. Vehicle, trade, decision timeline, objection, competing option, and promised next step all matter. AI can continue the approved process, but the CRM needs accurate notes and ownership.</p>
+        <p>The agent can check whether the customer has additional questions, offer an update or alternative, and alert the salesperson when intent returns. It should support the relationship instead of sending generic “still interested?” messages forever.</p>
+
+        <h3>Aged lead reactivation</h3>
+        <p>Older leads may include shoppers who postponed, bought elsewhere, never connected, changed vehicles, or simply fell out of follow-up. A segmented campaign can restart conversations around a relevant inventory update, buying need, service opportunity, trade request, or dealership event.</p>
+        <p>AI is valuable because it can sort varied responses. Interested shoppers move into qualification. Questions receive approved answers. Wrong numbers and opt-outs are handled. Customers who already purchased are not treated like fresh prospects. Data quality and consent still determine which records are appropriate to contact.</p>
+
+        <h3>Service scheduling and intake</h3>
+        <p>Service AI can collect vehicle information, mileage, symptoms, warning indicators, timing, transportation need, and preferred visit. It can answer approved questions about hours, drop-off, shuttle, loaner policy, maintenance, and scheduling process.</p>
+        <p>It should not diagnose a vehicle with confidence it does not have. Safety-related descriptions should trigger approved language and human escalation. Some work can be scheduled directly; other work may require advisor review, diagnostic time, parts verification, or a different appointment type.</p>
+
+        <h3>Declined service and maintenance reminders</h3>
+        <p>Customers who declined recommended work or are due for maintenance can receive relevant follow-up when the dealership has the correct data and communication permission. AI can answer routine questions, offer an appointment, and bring an advisor into the conversation when the customer wants more detail.</p>
+        <p>Timing and context matter. A useful reminder identifies the reason for contact and makes the next step easy. A vague blast makes the dealership look like it does not know the customer.</p>
+
+        <h3>Reviews and reputation follow-up</h3>
+        <p>After a completed sale or service visit, automation can request feedback and make it easy to reach the dealership if something needs attention. AI can identify negative or unresolved sentiment and route it internally before the relationship gets worse.</p>
+        <p>The system should not manipulate reviews or create fake feedback. Its job is to make honest customer response easier and ensure concerns reach a person who can act.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="dealer-types" aria-labelledby="dealer-types-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">07 — Fit the operation</p>
+          <h2 id="dealer-types-title">AI for different dealership types</h2>
+        </div>
+        <div>
+          <p class="afd-intro">The communication foundation may be shared, but a franchise rooftop, independent used-car store, powersports dealership, RV center, and multi-store group do not need the same build.</p>
+          <p>The agent’s knowledge, workflows, departments, seasonality, inventory structure, appointment types, integrations, and reporting should match the operation.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-3">
+        <article class="afd-card">
+          <h3>Franchise automotive dealers</h3>
+          <p>Franchise stores may need new and used vehicle logic, manufacturer lead handling, department routing, service scheduling, model and trim knowledge, incentive boundaries, and coordination with established CRM and DMS processes.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Independent used-car dealers</h3>
+          <p>Independent stores often need fast inventory response, trade and financing intake, missed-call recovery, appointment setting, follow-up discipline, and a system that can adapt to a smaller team wearing multiple hats.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Dealer groups</h3>
+          <p>Groups need centralized standards with store-specific inventory, hours, brands, calendars, phone routing, ownership, and reporting. Governance prevents one rooftop’s data or rules from leaking into another.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Powersports dealerships</h3>
+          <p>Powersports leads may be brand-specific, seasonal, geographically broader, and connected to riding style, experience, trade, accessories, and service. AI can support motorcycle, ATV, UTV, personal watercraft, and related categories.</p>
+        </article>
+        <article class="afd-card">
+          <h3>RV and marine dealers</h3>
+          <p>RV and marine shopping often involves longer research, detailed product questions, travel distance, trade complexity, walkthroughs, financing, storage, service, and seasonal demand. The agent should collect the right context before routing.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Buy-here-pay-here operations</h3>
+          <p>BHPH stores may need carefully approved finance-process explanations, inventory and appointment conversations, payment or account routing, privacy boundaries, and clear separation between general intake and decisions made by qualified employees.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Single-store simplicity versus group governance</h3>
+        <p>A single rooftop may value a straightforward agent that answers every call, works leads, and routes sales or service. A dealer group needs more structure: store identification, brand rules, geographic routing, shared or separate BDC ownership, location-specific calendars, reporting by rooftop, and controlled knowledge updates.</p>
+        <p>Templates can speed a group rollout, but every rooftop still needs verified hours, contacts, inventory source, appointment rules, departments, and escalation paths. Copying a system is easy. Confirming local accuracy is the real work.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="implementation" aria-labelledby="implementation-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">08 — From audit to live</p>
+          <h2 id="implementation-title">How dealership AI implementation works</h2>
+        </div>
+        <div>
+          <p class="afd-intro">A successful implementation begins with the customer journey, not a model comparison. First identify the leak. Then define the role, dealership rules, data, actions, ownership, handoffs, and scorecard.</p>
+          <p>AI for Dealers uses a practical build process designed around real dealership operations. Timing depends on complexity, integrations, source quality, approvals, and how quickly the dealership can make decisions.</p>
+        </div>
+      </div>
+
+      <div class="afd-process">
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 1</div>
+          <div>
+            <h3>Audit calls, leads, and customer flow</h3>
+            <p>We map lead sources, phone routing, website entry points, departments, CRM ownership, appointment calendars, after-hours behavior, follow-up processes, service intake, and the places opportunities become stuck or invisible.</p>
+          </div>
+        </article>
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 2</div>
+          <div>
+            <h3>Define one dealership role</h3>
+            <p>We document the agent’s trigger, audience, questions, approved answers, actions, permissions, handoffs, and success measures. The role may be a receptionist, BDC agent, missed-call recovery agent, service coordinator, or another focused job.</p>
+          </div>
+        </article>
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 3</div>
+          <div>
+            <h3>Prepare dealership knowledge</h3>
+            <p>We organize current information about inventory sources, departments, hours, locations, brands, offers, appointment rules, trade process, finance boundaries, service policies, common questions, and escalation contacts.</p>
+          </div>
+        </article>
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 4</div>
+          <div>
+            <h3>Build conversations and workflows</h3>
+            <p>We configure tone, questions, actions, CRM logic, calendars, call routing, text follow-up, internal alerts, summaries, and stop conditions. The conversation feels natural while the workflow remains structured.</p>
+          </div>
+        </article>
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 5</div>
+          <div>
+            <h3>Test dealership reality</h3>
+            <p>Testing includes vague inventory descriptions, interruptions, multiple vehicles, negative equity, unavailable units, service safety concerns, transfer failures, frustrated customers, unsupported questions, appointment conflicts, and requests for a human.</p>
+          </div>
+        </article>
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 6</div>
+          <div>
+            <h3>Launch with visibility</h3>
+            <p>Employees know what the agent handles, where records appear, how to take over, and who owns problems. Production conversations are monitored so the dealership can see outcomes and correct the edges quickly.</p>
+          </div>
+        </article>
+        <article class="afd-process-step">
+          <div class="afd-process-label">Step 7</div>
+          <div>
+            <h3>Coach from real conversations</h3>
+            <p>Unanswered questions become knowledge updates. Weak appointments become qualification improvements. Failed handoffs become workflow fixes. Common objections become coaching information for both the AI and the human team.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>What the dealership needs to provide</h3>
+        <p>The dealership should provide an accountable project owner, current hours and contacts, accurate appointment rules, service and sales processes, brand guidance, approved answers, offer details, escalation paths, access to relevant systems, and employees who can review realistic conversations.</p>
+        <p>The dealership also has to resolve internal disagreements. If managers give different rules for appointment ownership, pricing statements, or service scheduling, the AI cannot invent the official policy. Implementation often exposes process ambiguity. That is useful, but leadership still needs to make the decision.</p>
+
+        <h3>Inventory and data connections</h3>
+        <p>Inventory answers are only as current as the connected source. The implementation should define which system is authoritative, how often it updates, what details are dependable, and how the agent responds when a unit cannot be verified.</p>
+        <p>CRM and DMS integrations vary. Some platforms provide robust APIs and webhooks. Others limit data or actions. A responsible provider evaluates what can be connected rather than promising a magical integration with every system.</p>
+
+        <h3>Start with the smallest complete system</h3>
+        <p>A dealership does not need to automate the entire operation on day one. Start with one role that creates measurable value and includes the complete path from customer contact to dealership outcome. A missed-call project is incomplete if it sends a text but never assigns or records the response. A lead-response project is incomplete if it talks but cannot book or alert the team.</p>
+        <p>Once the first role is dependable, the dealership can expand into additional channels, departments, and campaigns with less risk.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="quality" aria-labelledby="quality-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">09 — Trust is the product</p>
+          <h2 id="quality-title">Accuracy, safety, compliance, and human handoff</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Dealership AI earns trust by being accurate, transparent about its limits, careful with customer information, and easy to escape when a person is needed.</p>
+          <p>Voice quality and clever wording matter, but they are not the complete standard. A natural-sounding agent that invents availability, loses a transfer, or creates the wrong appointment is not production quality.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-2">
+        <article class="afd-card">
+          <h3>Verified dealership knowledge</h3>
+          <p>Business-specific answers should come from approved information and current connected sources. Pricing, incentives, availability, policies, credit, and service details require the right level of verification.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Limited permissions</h3>
+          <p>The agent should have only the access required for its role. Scheduling sales appointments does not require authority to change every service calendar or view unrelated customer information.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Clear escalation triggers</h3>
+          <p>Requests for a person, safety issues, legal or credit questions, strong frustration, repeated misunderstanding, complaints, VIP opportunities, or situations outside policy should trigger the approved handoff.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Honest expectations</h3>
+          <p>The agent should not promise that a manager will call in five minutes unless the process can support it. It can schedule a callback, explain business hours, or offer the correct next channel.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Communication compliance</h3>
+          <p>Calls, texts, and emails must follow the dealership’s consent, identification, opt-out, recording, retention, outreach, and advertising requirements. AI does not cancel existing rules.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Reviewable performance</h3>
+          <p>Someone should own production monitoring. Conversation history, summaries, appointments, errors, handoffs, and customer feedback need to be visible enough to improve the system.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Hallucination and confident mistakes</h3>
+        <p>Generative AI can sometimes create a plausible answer that is unsupported or wrong. This is commonly called hallucination. In a dealership, that could mean inventing a vehicle feature, misrepresenting availability, guessing a policy, or speaking too confidently about financing or service.</p>
+        <p>Risk is reduced through specialized roles, approved knowledge, current sources, explicit boundaries, structured actions, validation, refusal behavior, and human escalation. No responsible provider should promise that a generative system will never make an error. Ask how errors are prevented, detected, contained, and corrected.</p>
+
+        <h3>Handoff should preserve the deal</h3>
+        <p>A bad handoff transfers a customer blindly and makes the person repeat everything. A good handoff carries the customer’s name, vehicle or concern, trade, timing, questions, sentiment, appointment status, and the reason a human is needed.</p>
+        <p>If a live transfer fails, the system needs a fallback. That may include returning to the AI, scheduling a callback, sending a text, creating a task, or escalating to another person. Dead air is not a strategy.</p>
+
+        <h3>Finance and credit boundaries</h3>
+        <p>AI can explain the general process, collect approved intake information, provide official links, and schedule a conversation. It should not make credit decisions, guarantee approval, invent rates or payments, or present a hypothetical outcome as a commitment.</p>
+        <p>Finance advertising, disclosures, privacy, and data-handling rules can be complex and location-specific. The dealership should have qualified legal and compliance professionals review high-risk workflows.</p>
+
+        <h3>Service and safety boundaries</h3>
+        <p>An AI service agent can organize symptoms and urgency but should not pretend to inspect or diagnose the vehicle. Approved safety language is important when a customer mentions brakes, smoke, overheating, fuel, electrical problems, warning lights, or other potentially dangerous conditions.</p>
+        <p>The agent should follow dealership policy, advise the appropriate safe next step, and bring a qualified person into the conversation when needed.</p>
+
+        <h3>Privacy through data minimization</h3>
+        <p>The simplest way to reduce data risk is to avoid collecting or exposing information the role does not need. A sales appointment agent may need identity, contact method, vehicle, trade, and preferred time. It does not need unrestricted access to every accounting record or deal document.</p>
+        <p>Dealers should understand where information is stored, which vendors process it, who can access it, how long it is retained, and how incidents or customer requests are handled.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="metrics" aria-labelledby="metrics-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">10 — Measure dealership outcomes</p>
+          <h2 id="metrics-title">Metrics and dealership AI ROI</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Dealership AI should be measured by the outcomes it creates, not the number of messages it sends or minutes it talks.</p>
+          <p>A busy bot can still be useless. The scorecard should connect AI activity to response, qualification, appointments, shows, sales, repair orders, recovered opportunities, customer experience, and employee capacity.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-3">
+        <article class="afd-card">
+          <h3>Coverage</h3>
+          <p>Calls answered, missed calls recovered, after-hours conversations, web visitors engaged, eligible leads contacted, and abandoned interactions.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Speed</h3>
+          <p>Time to first response, time to qualification, time to appointment, time to human handoff, and time to department ownership.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Sales conversion</h3>
+          <p>Qualified opportunities, appointments booked, confirmations, show rate, write-ups, sales, reactivated leads, and gross where reliable attribution exists.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Service conversion</h3>
+          <p>Service requests captured, appointments scheduled, appointments shown, declined work recovered, maintenance visits, and repair-order value where measurable.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Quality</h3>
+          <p>Answer accuracy, correct routing, successful actions, appropriate escalation, opt-outs, complaints, customer sentiment, and employee corrections.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Efficiency</h3>
+          <p>Repetitive calls handled, phone tag reduced, administrative time returned, cleaner CRM records, and cost per completed outcome.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Capture the baseline</h3>
+        <p>Before launch, measure the current workflow. How many calls are missed? What happens after hours? How long does a new lead wait? How many follow-up attempts are completed? What percentage of appointments show? How many records have no next task? How much advisor or salesperson time is spent on repetitive intake?</p>
+        <p>Without a baseline, improvement becomes a story. The data may not be perfect, but the dealership needs an honest starting point.</p>
+
+        <h3>Follow the whole funnel</h3>
+        <p>More appointments are not automatically better if qualification is weak or show rate drops. Faster response is not automatically better if the customer receives inaccurate information. More messages are not better if opt-outs and complaints increase.</p>
+        <p>Measure the path from inquiry to outcome. For sales, that may be lead, response, conversation, qualification, appointment, confirmation, show, write-up, and sold. For service, it may be request, intake, appointment, show, repair order, recommendation, approval, completion, and retention.</p>
+
+        <h3>Attribute honestly</h3>
+        <p>If AI handled the first response and a salesperson closed the deal, the sale was AI-assisted rather than magically produced by software. If AI saved ten hours of repetitive work, that does not automatically mean ten hours of payroll disappeared. The value may be increased capacity for calls, appointments, coaching, or customer care.</p>
+        <p>Honest attribution builds confidence. Inflated math may sell the first month and destroy trust by the third.</p>
+
+        <h3>Calculate the full cost</h3>
+        <p>Include implementation, platform, usage, phone or messaging, integrations, support, maintenance, and internal management. Compare those costs with recovered opportunities, improved conversion, additional coverage, reduced outsourcing, employee capacity, and other measurable value.</p>
+        <p>The cheapest tool is not the best value if it creates bad appointments, inaccurate answers, or more management work. The most expensive system is not automatically the best either. The right investment is the one that solves the defined problem with dependable economics.</p>
+
+        <h3>Set guardrails with the goal</h3>
+        <p>Every improvement target should have a quality guardrail. Increase appointment volume while maintaining show rate. Reduce response time without increasing opt-outs. Handle more service calls without increasing incorrect appointment types. Reactivate old leads without contacting ineligible records.</p>
+        <p>Growth without control becomes cleanup.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="ownership" aria-labelledby="ownership-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">11 — Stop renting the result</p>
+          <h2 id="ownership-title">What it means to own your AI workforce</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Dealerships should not build a critical customer communication operation on vague promises, hidden accounts, and workflows nobody can explain.</p>
+          <p>Ownership is not a claim that every underlying model, carrier, CRM, or cloud service belongs to the dealership. Modern software depends on third-party platforms. Ownership means clarity and control over the system created for the store.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-2">
+        <article class="afd-card">
+          <h3>Business logic</h3>
+          <p>The dealership should understand the agent’s role, rules, approved actions, qualification standards, routing, handoffs, and measurement. The operation should not be a black box.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Dealership data</h3>
+          <p>The dealership should know what information is collected, where it goes, who can access it, which system is authoritative, and what happens to records if the provider relationship changes.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Knowledge and brand voice</h3>
+          <p>Store-specific knowledge, approved answers, conversation rules, and brand guidance should remain identifiable and maintainable rather than disappearing inside one vendor employee’s memory.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Accounts and assets</h3>
+          <p>Phone numbers, domains, CRM data, calendars, workflows, custom code, integrations, and provider accounts should have clearly documented ownership, access, and transition expectations.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Portability</h3>
+          <p>Not every component can move unchanged between platforms, but the dealership should understand what can be exported, recreated, transferred, or retained if technology or business needs change.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Ongoing choice</h3>
+          <p>The dealership should know which support, optimization, platform, or usage services are optional, required, or tied to third-party costs. Surprises are not a retention strategy.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Buying software versus building a capability</h3>
+        <p>A generic AI subscription gives the dealership access to features. A custom AI workforce gives the dealership an operating capability built around its process. The difference is not only customization. It is responsibility for the complete outcome: knowledge, actions, routing, records, handoff, measurement, and ongoing improvement.</p>
+        <p>Some stores need a standard product with light configuration. Others need deeper integration and custom workflows. The provider should explain which approach is being sold and why it fits.</p>
+
+        <h3>Ownership requires maintenance</h3>
+        <p>Control does not eliminate upkeep. Inventory sources change, staff changes, offers expire, policies change, calendars change, and customer questions reveal gaps. Someone must own knowledge and workflow maintenance even when the dealership owns the assets.</p>
+        <p>A race car in the garage is still yours. It also still needs a crew.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="provider" aria-labelledby="provider-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">12 — Buy the build, not the demo</p>
+          <h2 id="provider-title">How to choose a dealership AI provider</h2>
+        </div>
+        <div>
+          <p class="afd-intro">A good provider can explain your dealership workflow in plain English, show how the AI takes action, define where it stops, and connect the investment to a measurable store outcome.</p>
+          <p>Do not confuse a scripted demo with a production system. Real shoppers interrupt, change vehicles, ask incomplete questions, have trades, mention credit, switch departments, request a manager, and expect the dealership to remember the history.</p>
+        </div>
+      </div>
+
+      <div class="afd-table-wrap">
+        <table class="afd-table">
+          <thead>
+            <tr>
+              <th>What to ask</th>
+              <th>Strong answer</th>
+              <th>Warning sign</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>What dealership outcome are we solving?</td>
+              <td>A specific workflow, baseline, target, owner, and measurement plan.</td>
+              <td>“AI transformation” without a sales or service result.</td>
+            </tr>
+            <tr>
+              <td>What does the agent actually do?</td>
+              <td>Clear questions, actions, systems, permissions, and stop conditions.</td>
+              <td>Feature lists without operational detail.</td>
+            </tr>
+            <tr>
+              <td>How does it know our inventory and process?</td>
+              <td>Verified sources, update cadence, business knowledge, and fallback behavior.</td>
+              <td>The model is expected to know the dealership automatically.</td>
+            </tr>
+            <tr>
+              <td>How does human handoff work?</td>
+              <td>Defined triggers, context, routing, alerts, ownership, and failure fallback.</td>
+              <td>“The AI handles everything.”</td>
+            </tr>
+            <tr>
+              <td>How is it tested?</td>
+              <td>Dealership-specific scenarios, edge cases, action checks, and failure conditions.</td>
+              <td>Only a polished happy-path demo.</td>
+            </tr>
+            <tr>
+              <td>What integrates with our systems?</td>
+              <td>A specific review of APIs, webhooks, exports, permissions, and limitations.</td>
+              <td>“We integrate with anything” before seeing the systems.</td>
+            </tr>
+            <tr>
+              <td>Who owns and maintains the system?</td>
+              <td>Clear access, asset, data, support, knowledge, and transition terms.</td>
+              <td>Important components are hidden in accounts the dealer cannot identify.</td>
+            </tr>
+            <tr>
+              <td>How does pricing work?</td>
+              <td>Build, platform, usage, communication, integration, support, and change costs are explained.</td>
+              <td>A low headline price with undefined usage or setup charges.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Choose automotive competence</h3>
+        <p>The provider should understand how a dealership actually works: lead sources, inventory, BDC ownership, desking boundaries, trades, appointments, unsold traffic, service intake, parts, phone routing, CRM stages, and manager accountability. Technical skill is required, but technology without dealership understanding often automates the wrong thing.</p>
+        <p>Ask the provider to map one real customer journey from inquiry to outcome. If the provider cannot describe the current process, failure points, future process, human responsibilities, and scorecard, the system is not ready to buy.</p>
+
+        <h3>Custom should not mean starting from zero</h3>
+        <p>A strong provider reuses proven architecture, testing methods, and dealership workflow patterns while tailoring the role, knowledge, rules, channels, integrations, and customer experience. Starting every project from a blank screen wastes time. Forcing every dealership into the same template creates a bad fit.</p>
+        <p>The right approach uses a proven foundation and adapts the parts that make the store unique.</p>
+
+        <h3>Demand realistic testing</h3>
+        <p>Ask to test more than “Is the RAV4 available?” Try a vague description, two vehicles, an unavailable unit, a trade with a payoff, a credit question, a complaint, a safety concern, a request for a person, an appointment conflict, and a failed transfer. Ask where the information appears after the conversation.</p>
+        <p>The goal is not to trick the AI. It is to see whether the provider designed for the dealership customers who will actually use it.</p>
+
+        <h3>Watch for impossible promises</h3>
+        <p>Be cautious when a vendor guarantees the AI will replace the entire BDC immediately, never make a mistake, close every lead, integrate with every CRM, require no management, or deliver a fixed revenue number without examining the dealership.</p>
+        <p>Dependable AI is powerful without fantasy. It can improve coverage, response, consistency, appointment opportunities, and employee capacity. It does not need carnival-barker promises to create value.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section" id="rockstar" aria-labelledby="rockstar-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">13 — Built by dealership people</p>
+          <h2 id="rockstar-title">Why AI for Dealers by Rockstar Designs</h2>
+        </div>
+        <div>
+          <p class="afd-intro">AI for Dealers is the automotive and powersports AI division of Rockstar Designs LLC, a software company focused on helping businesses communicate better.</p>
+          <p>Our dealership systems are informed by more than 30 years of automotive sales, leadership, and training experience. We understand that a lead is not a conversation, an appointment is not a show, activity is not accountability, and a tool that nobody uses is not a solution.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-3">
+        <article class="afd-card">
+          <h3>Dealership first</h3>
+          <p>We start with the store’s customer journey, process, leak, and result. The technology is selected after the job is clear.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Custom store fit</h3>
+          <p>We build around the dealership’s inventory, departments, offers, rules, voice, calendars, follow-up, and escalation paths.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Connected action</h3>
+          <p>We focus on conversations that create the correct appointment, record, assignment, task, alert, or follow-up—not bots that merely sound clever.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Sales and service</h3>
+          <p>The customer relationship extends beyond the showroom. Our approach covers reception, BDC, sales, service, parts intake, reactivation, and customer care.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Human-aware design</h3>
+          <p>We build handoffs with context. The AI supports dealership people and protects access to a real person when judgment or relationship matters.</p>
+        </article>
+        <article class="afd-card">
+          <h3>Clear business language</h3>
+          <p>We explain what the system does, where it fits, what it costs, and what it needs. If AI is not the right solution, we would rather say so.</p>
+        </article>
+      </div>
+
+      <div class="afd-callout">
+        <p class="afd-eyebrow">Our point of view</p>
+        <h3>AI should make the dealership more human where being human matters.</h3>
+        <p>When repetitive response, intake, follow-up, and recordkeeping are handled well, your people have more time to demonstrate vehicles, advise customers, build trust, solve problems, coach the team, and close. Technology protects room for relationship.</p>
+        <div class="afd-actions">
+          <a class="afd-button afd-button-primary" href="https://app.rockstarinfo.com/widget/bookings/rockstarai">Book your dealership AI call</a>
+          <a class="afd-button" href="https://aifordealers.com/choose-your-ai-demo">Experience the demos</a>
+        </div>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Dealership AI Workforce</h3>
+        <p>Our AI Workforce approach creates specialized dealership roles around the customer journey. Depending on the need, that may include an AI receptionist, Voice AI agent, Text AI agent, website agent, AI BDC representative, sales assistant, service coordinator, reactivation agent, and behind-the-scenes CRM workflow automation.</p>
+        <p>The goal is not to sell the biggest possible bundle. It is to build the smallest complete system that owns the defined outcome. A store losing after-hours calls may begin with Voice AI and missed-call recovery. A group with aged leads may begin with reactivation. A service department with phone congestion may begin with intake and scheduling.</p>
+
+        <h3>Built around your inventory, process, and store</h3>
+        <p>A generic agent can describe a generic dealership. A useful dealership agent understands the store it represents. We organize current business knowledge, connect relevant systems where practical, define the role’s authority, and test the conversations that happen on a real sales floor and service drive.</p>
+        <p>That dealership context is the difference between a technology demonstration and an operational employee.</p>
+
+        <h3>Rockstar Designs LLC</h3>
+        <p>Rockstar Designs builds AI voice agents, conversational messaging, website chat, CRM automation, and custom AI employees for automotive, powersports, and other businesses where communication directly affects revenue and customer experience. AI for Dealers is the dedicated industry experience for car, truck, motorcycle, powersports, RV, marine, franchise, independent, and multi-location dealership operations.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" id="glossary" aria-labelledby="glossary-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">14 — Plain-English definitions</p>
+          <h2 id="glossary-title">Dealership AI glossary</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Automotive and AI language can both get complicated. Put them together and suddenly everybody is selling “omnichannel agentic engagement orchestration.” Easy, professor.</p>
+          <p>These definitions explain the terms dealership leaders are most likely to encounter.</p>
+        </div>
+      </div>
+
+      <dl class="afd-prose afd-prose-wide">
+        <div class="afd-definition"><dt>AI agent</dt><dd>A software system designed to pursue a defined goal by understanding information, making limited decisions, and using approved tools or actions.</dd></div>
+        <div class="afd-definition"><dt>AI BDC</dt><dd>An AI role that supports business development center work such as new-lead response, qualification, follow-up, appointment setting, confirmation, reactivation, and handoff.</dd></div>
+        <div class="afd-definition"><dt>AI employee</dt><dd>A business term for an AI agent configured around a specific dealership role. It does not carry the legal or human meaning of employment.</dd></div>
+        <div class="afd-definition"><dt>AI workforce</dt><dd>A coordinated system of specialized AI roles, automations, knowledge sources, communication channels, and integrations that handles defined portions of dealership work.</dd></div>
+        <div class="afd-definition"><dt>Automation</dt><dd>Technology that performs a process or action with limited manual effort. Traditional automation follows exact rules; AI-enabled automation can interpret less structured input before triggering those rules.</dd></div>
+        <div class="afd-definition"><dt>Conversational AI</dt><dd>Technology that communicates using natural language through voice, chat, text, or related channels and may take approved business actions.</dd></div>
+        <div class="afd-definition"><dt>CRM</dt><dd>Customer relationship management software used to store contacts, track conversations and opportunities, assign ownership, manage pipeline stages, and organize follow-up.</dd></div>
+        <div class="afd-definition"><dt>DMS</dt><dd>A dealership management system used for core dealership operational and transactional records. Available integrations and data access vary by provider.</dd></div>
+        <div class="afd-definition"><dt>Generative AI</dt><dd>AI that creates new content such as text, audio, summaries, images, or code based on instructions and context.</dd></div>
+        <div class="afd-definition"><dt>Guardrail</dt><dd>A rule, instruction, permission boundary, validation, or escalation condition designed to keep an AI system inside its approved role.</dd></div>
+        <div class="afd-definition"><dt>Hallucination</dt><dd>An output that sounds plausible but is unsupported, incorrect, or invented. Verified sources and guardrails reduce the risk.</dd></div>
+        <div class="afd-definition"><dt>Human handoff</dt><dd>The process of transferring a conversation or task from AI to a dealership employee with the relevant customer context attached.</dd></div>
+        <div class="afd-definition"><dt>Integration</dt><dd>A connection that allows systems to exchange information or trigger actions, such as checking a calendar or creating a CRM opportunity.</dd></div>
+        <div class="afd-definition"><dt>Knowledge base</dt><dd>An organized collection of approved dealership information the AI can use when answering questions. It should be current, relevant, clearly written, and maintained.</dd></div>
+        <div class="afd-definition"><dt>Large language model</dt><dd>A type of AI model trained on large amounts of language data to understand and generate text. It often provides the language capability inside an AI agent.</dd></div>
+        <div class="afd-definition"><dt>Lead reactivation</dt><dd>A process for restarting relevant conversations with eligible older opportunities, past customers, or other approved segments.</dd></div>
+        <div class="afd-definition"><dt>Prompt</dt><dd>An instruction or context provided to an AI model. Production agents typically use structured instructions, rules, examples, current data, and workflow logic rather than one simple prompt.</dd></div>
+        <div class="afd-definition"><dt>Retrieval-augmented generation</dt><dd>A method that retrieves relevant information from an approved source and supplies it to a model when forming an answer.</dd></div>
+        <div class="afd-definition"><dt>Speed to lead</dt><dd>The time between a new inquiry and the dealership’s first meaningful response or conversation attempt.</dd></div>
+        <div class="afd-definition"><dt>Voice AI</dt><dd>Technology that listens to speech, interprets intent, generates a response, speaks back, and may use tools for routing, scheduling, messaging, or record updates.</dd></div>
+        <div class="afd-definition"><dt>Workflow</dt><dd>A defined sequence of triggers, decisions, actions, delays, and handoffs that moves dealership work toward an outcome.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="afd-section" id="faq" aria-labelledby="faq-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">15 — Questions dealers ask</p>
+          <h2 id="faq-title">Frequently asked questions about dealership AI</h2>
+        </div>
+        <div>
+          <p class="afd-intro">Direct answers to common questions about dealership Voice AI, Text AI, website chat, AI BDC, inventory conversations, integrations, appointments, ownership, safety, and implementation.</p>
+        </div>
+      </div>
+
+      <div class="afd-faq-list">
+        <details class="afd-faq">
+          <summary>What is dealership AI?</summary>
+          <div class="afd-faq-answer"><p>Dealership AI is software configured to understand shopper or customer intent, communicate naturally, use approved dealership information, follow business rules, and complete actions inside sales, service, BDC, reception, parts, customer care, or workflow processes.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>What is a dealership AI employee?</summary>
+          <div class="afd-faq-answer"><p>A dealership AI employee is a business term for an AI agent built around a specific role, such as receptionist, BDC representative, sales assistant, service coordinator, or reactivation agent. It should have a clear job, verified knowledge, limited permissions, a scorecard, and a human handoff path.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>What is a dealership AI workforce?</summary>
+          <div class="afd-faq-answer"><p>A dealership AI workforce is a coordinated group of specialized AI roles, communication channels, CRM workflows, knowledge sources, and integrations. Each agent handles a defined portion of the customer journey and works with the human team.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Is dealership AI just a chatbot?</summary>
+          <div class="afd-faq-answer"><p>No. Website chat may be one part of the system. A complete dealership AI role may use phone, text, website conversations, calendars, CRM records, inventory data, assignments, internal notifications, and automated follow-up.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI answer dealership phone calls?</summary>
+          <div class="afd-faq-answer"><p>Yes. Dealership Voice AI can answer inbound calls, identify sales, service, parts, accounting, or general intent, ask questions, provide approved information, collect details, schedule eligible appointments, route calls, and trigger follow-up.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Does dealership Voice AI sound human?</summary>
+          <div class="afd-faq-answer"><p>Modern Voice AI can sound natural and responsive. Voice quality is only part of the experience. Knowledge, timing, interruption handling, correct actions, routing, and fallback determine whether the call is actually useful.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI respond to internet leads?</summary>
+          <div class="afd-faq-answer"><p>Yes. AI can respond to eligible leads, confirm the vehicle or need, ask focused questions, answer approved early-stage questions, offer an appointment, and alert the assigned employee. The exact workflow depends on the lead source, CRM, consent, and dealership process.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI text dealership customers?</summary>
+          <div class="afd-faq-answer"><p>Yes. Conversational Text AI can send and receive messages, interpret replies, answer routine questions, qualify interest, schedule, remind, reactivate, and hand off. The dealership must follow applicable consent, identification, opt-out, frequency, and communication requirements.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI answer inventory questions?</summary>
+          <div class="afd-faq-answer"><p>Yes, when the system has access to a dependable inventory source and clear fallback rules. It can identify a unit, discuss verified details, check current feed status, suggest alternatives, and schedule a visit. It should not promise physical availability when the information cannot be confirmed.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI recommend similar vehicles?</summary>
+          <div class="afd-faq-answer"><p>Yes. When connected inventory data supports it, AI can use criteria such as type, price range, brand, model, features, condition, and use case to identify possible alternatives. Final availability and exact specifications should be verified.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI handle trade-in questions?</summary>
+          <div class="afd-faq-answer"><p>AI can collect year, make, model, mileage, condition, payoff status, and timing, then guide the customer toward an appraisal. It should not promise a final trade value outside the dealership’s approved appraisal process.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI discuss financing or payments?</summary>
+          <div class="afd-faq-answer"><p>AI can explain the general dealership process, provide approved links, collect limited intake information, and schedule a qualified employee. It should not guarantee approval, make credit decisions, invent rates, or present hypothetical terms as a commitment.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI schedule test drives and sales appointments?</summary>
+          <div class="afd-faq-answer"><p>Yes. AI can collect the customer, vehicle, trade, timing, and preferred appointment, check connected availability, book an eligible time, notify ownership, and send confirmations or reminders.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI schedule service appointments?</summary>
+          <div class="afd-faq-answer"><p>Yes, for appointment types and rules the dealership approves. The agent can collect the vehicle, concern, timing, transportation need, and required details. Complex work may require advisor review, diagnostic time, parts verification, or a callback instead of direct booking.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI diagnose a vehicle?</summary>
+          <div class="afd-faq-answer"><p>It should not claim to diagnose a vehicle without proper inspection. AI can organize symptoms, identify possible urgency, follow approved safety language, and route the customer to service. Diagnosis and repair recommendations belong with qualified professionals.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI recover missed dealership calls?</summary>
+          <div class="afd-faq-answer"><p>Yes. A workflow can immediately text an eligible missed caller, ask what department or help is needed, continue the conversation, schedule or route, and create the correct dealership record or task.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI work after hours?</summary>
+          <div class="afd-faq-answer"><p>Yes. After-hours phone, text, and website coverage is one of the clearest dealership use cases. AI can answer, gather information, set expectations, schedule approved times, and route urgent or sensitive situations according to dealership policy.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI reactivate old dealership leads?</summary>
+          <div class="afd-faq-answer"><p>Yes, when the dealership has an appropriate and permission-aware contact process. AI can interpret interested replies, questions, objections, wrong numbers, prior purchases, and opt-outs, then route renewed opportunities.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI follow up with unsold showroom traffic?</summary>
+          <div class="afd-faq-answer"><p>Yes. The best workflow uses accurate notes about vehicle, trade, timing, objection, ownership, and promised next step. AI can continue routine follow-up and alert the salesperson when the customer re-engages.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Will dealership AI replace our BDC?</summary>
+          <div class="afd-faq-answer"><p>AI can replace or reduce specific BDC tasks and may change staffing needs, but the right operating model depends on the store. Many dealerships use AI for first response, repetitive follow-up, qualification, confirmation, and reactivation while people handle judgment, complex conversations, coaching, and relationship.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Will AI replace our salespeople?</summary>
+          <div class="afd-faq-answer"><p>No system should pretend that conversation automation replaces the complete work of a good salesperson. AI can create coverage and consistency. Salespeople still build trust, demonstrate vehicles, negotiate, solve problems, and close.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>What happens when AI does not know an answer?</summary>
+          <div class="afd-faq-answer"><p>It should say that it cannot verify the answer and use the approved fallback. That may mean asking a clarifying question, transferring, creating a task, scheduling a callback, or having an employee confirm the detail. It should not invent an answer.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can a customer ask for a human?</summary>
+          <div class="afd-faq-answer"><p>Yes. A clear request for a person should trigger the dealership’s approved handoff. The employee should receive the conversation context so the customer does not need to start over.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI integrate with our CRM?</summary>
+          <div class="afd-faq-answer"><p>Often, yes. The exact connection depends on the CRM’s API, webhooks, marketplace apps, exports, permissions, and approved actions. AI for Dealers evaluates what can be connected rather than assuming every platform supports every action.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI integrate with our DMS?</summary>
+          <div class="afd-faq-answer"><p>Possibly. DMS access varies significantly by vendor, dealership agreement, data type, and integration method. The use case must be evaluated against the system’s available access and security requirements.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI work with our current phone number?</summary>
+          <div class="afd-faq-answer"><p>Often, yes. The setup depends on the carrier, phone tree, forwarding, porting, departments, call-routing goals, and whether AI handles all calls, after-hours, overflow, missed calls, or selected campaigns.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Can AI support multiple rooftops?</summary>
+          <div class="afd-faq-answer"><p>Yes. A multi-store system can use location-specific inventory, hours, brands, calendars, departments, routing, ownership, and reporting. Knowledge governance is important so one rooftop’s information does not cross into another.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>How long does dealership AI implementation take?</summary>
+          <div class="afd-faq-answer"><p>A focused role can launch faster than a full multi-store workforce. Timing depends on scope, integrations, source quality, approvals, testing, and how quickly the dealership provides accurate decisions and access. The implementation plan should be confirmed after the audit.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>What information is needed to train dealership AI?</summary>
+          <div class="afd-faq-answer"><p>Typical inputs include departments, hours, locations, inventory sources, brands, offers, trade and finance boundaries, appointment rules, service policies, common questions, escalation contacts, brand voice, CRM ownership, and examples of real conversations.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>How much does dealership AI cost?</summary>
+          <div class="afd-faq-answer"><p>Cost depends on roles, channels, integrations, usage, locations, implementation, communication volume, and support. A missed-call workflow and a multi-rooftop Voice AI workforce are different projects. AI for Dealers scopes the dealership problem before recommending the build.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>How do we measure dealership AI?</summary>
+          <div class="afd-faq-answer"><p>Measure response time, coverage, qualified conversations, appointments, confirmations, shows, write-ups, sales, service visits, recovered opportunities, correct routing, successful handoffs, opt-outs, complaints, employee corrections, and cost per outcome.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Is dealership AI secure and private?</summary>
+          <div class="afd-faq-answer"><p>Security and privacy depend on the full implementation, including vendors, access, data types, storage, retention, integrations, and dealership practices. Systems should minimize data, limit permissions, protect credentials, and follow applicable requirements.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>What does “own your AI workforce” mean?</summary>
+          <div class="afd-faq-answer"><p>It means having clarity and control over dealership data, business logic, knowledge, accounts, assets, access, support, and transition expectations where practical. It does not mean every underlying model, carrier, CRM, or cloud platform becomes dealership property.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>What is the best first AI project for a dealership?</summary>
+          <div class="afd-faq-answer"><p>The best first project is frequent, painful, measurable, and tied to a complete outcome. Common starting points include after-hours calls, missed-call recovery, new-lead response, BDC follow-up, aged-lead reactivation, service intake, or appointment confirmation.</p></div>
+        </details>
+        <details class="afd-faq">
+          <summary>Why choose AI for Dealers?</summary>
+          <div class="afd-faq-answer"><p>AI for Dealers combines custom AI implementation with more than 30 years of automotive sales, leadership, and training experience. We focus on dealership-specific roles, connected actions, human handoff, measurable outcomes, and systems built around the store’s inventory, process, and voice.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-section afd-section-alt" aria-labelledby="roadmap-title">
+    <div class="afd-shell">
+      <div class="afd-section-head">
+        <div>
+          <p class="afd-eyebrow">Your first 30 days</p>
+          <h2 id="roadmap-title">A practical dealership AI readiness roadmap</h2>
+        </div>
+        <div>
+          <p class="afd-intro">You do not need to automate every rooftop and department at once. You need one meaningful leak, one accountable owner, one complete workflow, and one honest definition of success.</p>
+        </div>
+      </div>
+
+      <div class="afd-grid-4">
+        <article class="afd-card">
+          <span class="afd-card-number">1</span>
+          <h3>List the leaks</h3>
+          <p>Document missed calls, slow leads, incomplete follow-up, phone congestion, lost service requests, CRM gaps, and after-hours demand.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">2</span>
+          <h3>Choose one outcome</h3>
+          <p>Select a problem with enough volume to matter and a result you can measure, such as shown appointments from missed sales calls.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">3</span>
+          <h3>Document reality</h3>
+          <p>Capture the current phone flow, messages, rules, calendar, CRM, handoff, ownership, response time, and baseline performance.</p>
+        </article>
+        <article class="afd-card">
+          <span class="afd-card-number">4</span>
+          <h3>Build and prove</h3>
+          <p>Launch a focused role, review real outcomes, fix the edges, and expand only after the first workflow is dependable.</p>
+        </article>
+      </div>
+
+      <div class="afd-prose">
+        <h3>Questions to answer before the discovery call</h3>
+        <ul class="afd-check-list">
+          <li>Which customer conversations create the most value?</li>
+          <li>Where do those conversations begin?</li>
+          <li>How many receive a fast response today?</li>
+          <li>What information must be collected?</li>
+          <li>What action should happen next?</li>
+          <li>Which CRM, DMS, inventory source, or calendar is involved?</li>
+          <li>When must a person take over?</li>
+          <li>Who owns the process after AI completes its part?</li>
+          <li>How will the dealership measure the result?</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="afd-final" aria-labelledby="final-title">
+    <div class="afd-shell">
+      <p class="afd-eyebrow">Ready to put dealership AI to work?</p>
+      <h2 id="final-title">Find the leak. Build the role. Own the workforce.</h2>
+      <p class="afd-intro">Book a dealership AI discovery call. We will look at your calls, leads, website conversations, follow-up, appointments, sales, and service flow, then show you where AI can create the clearest value. If AI is not the right answer, we will tell you that too.</p>
+      <div class="afd-actions">
+        <a class="afd-button afd-button-primary" href="https://app.rockstarinfo.com/widget/bookings/rockstarai">Book your dealership AI call</a>
+        <a class="afd-button" href="https://aifordealers.com/choose-your-ai-demo">Try the AI demos</a>
+        <a class="afd-button" href="https://rockstarinfo.com">Visit Rockstar Designs</a>
+      </div>
+      <p class="afd-small">AI for Dealers by Rockstar Designs LLC — Custom Voice AI, Text AI, website AI, BDC automation, sales and service workflows, and dealership AI workforce solutions.</p>
+    </div>
+  </section>
+</main>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://aifordealers.com/ai-guide#faq",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is dealership AI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Dealership AI is software configured to understand shopper or customer intent, communicate naturally, use approved dealership information, follow business rules, and complete actions inside sales, service, BDC, reception, parts, customer care, or workflow processes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI answer dealership phone calls?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Dealership Voice AI can answer inbound calls, identify sales, service, parts, accounting, or general intent, ask questions, provide approved information, collect details, schedule eligible appointments, route calls, and trigger follow-up."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI respond to internet leads?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. AI can respond to eligible leads, confirm the vehicle or need, ask focused questions, answer approved early-stage questions, offer an appointment, and alert the assigned employee."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI answer inventory questions?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, when the system has access to a dependable inventory source and clear fallback rules. It can identify a unit, discuss verified details, check current feed status, suggest alternatives, and schedule a visit."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI schedule test drives and sales appointments?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. AI can collect the customer, vehicle, trade, timing, and preferred appointment, check connected availability, book an eligible time, notify ownership, and send confirmations or reminders."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI schedule service appointments?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, for appointment types and rules the dealership approves. Complex work may require advisor review, diagnostic time, parts verification, or a callback instead of direct booking."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will dealership AI replace our BDC?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "AI can replace or reduce specific BDC tasks and may change staffing needs, but the right operating model depends on the store. Many dealerships use AI for first response, repetitive follow-up, qualification, confirmation, and reactivation while people handle judgment, complex conversations, coaching, and relationship."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI integrate with our CRM?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Often, yes. The exact connection depends on the CRM's API, webhooks, marketplace apps, exports, permissions, and approved actions."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the best first AI project for a dealership?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The best first project is frequent, painful, measurable, and tied to a complete outcome. Common starting points include after-hours calls, missed-call recovery, new-lead response, BDC follow-up, aged-lead reactivation, service intake, or appointment confirmation."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why choose AI for Dealers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "AI for Dealers combines custom AI implementation with more than 30 years of automotive sales, leadership, and training experience. The company focuses on dealership-specific roles, connected actions, human handoff, measurable outcomes, and systems built around the store's inventory, process, and voice."
+      }
+    }
+  ]
+}
+</script>

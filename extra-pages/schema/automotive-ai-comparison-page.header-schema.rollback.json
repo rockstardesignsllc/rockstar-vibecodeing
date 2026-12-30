@@ -1,0 +1,116 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aifordealers.com/#website",
+      "url": "https://aifordealers.com/",
+      "name": "RockstarAI for Automotive",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aifordealers.com/automotive-ai-comparison-page#webpage",
+      "url": "https://aifordealers.com/automotive-ai-comparison-page",
+      "name": "Compare Dealership AI | RockstarAI vs Podium, Matador and More",
+      "description": "See how RockstarAI stacks up against Podium, Fullpath, CallRevu, Pam, Dealership Accelerator and Matador on calls, texts, leads and service.",
+      "isPartOf": {
+        "@id": "https://aifordealers.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aifordealers.com/automotive-ai-comparison-page#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aifordealers.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare AI",
+          "item": "https://aifordealers.com/automotive-ai-comparison-page"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://aifordealers.com/automotive-ai-comparison-page#comparisons",
+      "name": "RockstarAI comparisons",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RockstarAI vs Podium",
+          "url": "https://aifordealers.com/rockstarai-vs-podium"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "RockstarAI vs Fullpath",
+          "url": "https://aifordealers.com/rockstarai-vs-fullpath"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RockstarAI vs CallRevu",
+          "url": "https://aifordealers.com/rockstarai-vs-callrevu"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "RockstarAI vs Pam",
+          "url": "https://aifordealers.com/rockstarai-vs-pam"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "RockstarAI vs Dealership Accelerator",
+          "url": "https://aifordealers.com/rockstarai-vs-dealership-accelerator"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "RockstarAI vs Matador",
+          "url": "https://aifordealers.com/rockstarai-vs-matador"
+        }
+      ]
+    }
+  ]
+}
