@@ -1,18 +1,23 @@
 /**
- * InventoryDesk: one Durable Object that holds every dealer's current inventory and the crawl jobs.
+ * InventoryDesk: one Durable Object that holds every dealer's current inventory and runs the crawls.
  *
- * The nightly run (1 AM Central) queues every crawled dealer. The Worker then reads pages in short ticks and saves
- * progress here, so a dropped request or a 15-minute cron limit resumes instead of losing the run. A crawl replaces
- * the dealer's list only after it finishes and passes the sanity checks: sold units drop off and new arrivals are
- * added. When a crawl fails, finds nothing, or finds less than half of what was there the night before, the old list
- * is kept. Mat gets one email per run listing the dealers whose crawls just started failing.
+ * The nightly run (1 AM Central) queues every dealer and the alarm crawls them one at a time, so each dealer gets its
+ * own request budget. A crawl replaces the dealer's list: sold units drop off and new arrivals are added. When a crawl
+ * fails, finds nothing, or finds less than half of what was there the night before, the old list is kept, so a website
+ * outage never empties a dealer's inventory. Mat gets one email per run listing the dealers whose crawls just started
+ * failing; a dealer that keeps failing is not emailed about again until a crawl has worked. The 10 minute cron also queues any dealer that has
+ * never been crawled, or whose last good crawl is more than a day and a half old.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { notifyMat } from '../coachdemo';
+import type { Env } from '../types';
 import { dealerIdsForVins, listingCount } from './autodev';
 import { crawlDealer, directGet, probeDealer, type PageGet, type ProbeReport } from './crawl';
-import { CRAWL_DEALERS, FEED_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
-import { notifyMat } from './notify';
-import type { CrawlJob, CrawlJobStatus, CrawlOutcome, CrawlStatus, CrawlSummary, Env, InventoryDealer, StoredVehicle, Vehicle } from './types';
+import { FEED_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
+
+/** Dealers the Worker's own schedule crawls; the rest are crawled by the admin's nightly browser run. */
+const SCHEDULED_DEALERS = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'schedule');
+import type { CrawlOutcome, CrawlStatus, CrawlSummary, InventoryDealer, StoredVehicle, Vehicle } from './types';
 
 const HOUR_MS = 60 * 60 * 1000;
 /** A dealer whose last good crawl is older than this is crawled again by the 10 minute cron. */
@@ -23,8 +28,7 @@ const RETRY_GAP_MS = 6 * HOUR_MS;
 const MIN_SHARE_OF_PREVIOUS = 0.5;
 const MIN_COUNT_FOR_SHARE_CHECK = 10;
 const KEEP_CRAWLS = 60;
-/** A tick that dies without unlocking is treated as abandoned after this long, and the next cron resumes it. */
-const TICK_LOCK_MS = 3 * 60 * 1000;
+const NEXT_DEALER_DELAY_MS = 5_000;
 
 /** The Auto.dev count check runs once a day per dealer, from this hour Central, after the night's crawls and feeds. */
 const WATCH_FROM_HOUR = 6;
@@ -66,21 +70,6 @@ export interface WatchStatus {
 
 type CrawlRow = { slug: string; at: number; status: CrawlStatus; count: number; added: number; removed: number; site_total: number | null; note: string };
 
-type JobRow = {
-	slug: string;
-	status: CrawlJobStatus;
-	trigger: string;
-	started_at: number;
-	updated_at: number;
-	pages_done: number;
-	pages_total: number;
-	vehicles_found: number;
-	note: string;
-	alert_now: number;
-	lock_until: number;
-	state: string;
-};
-
 export interface DealerStatus {
 	slug: string;
 	name: string;
@@ -94,38 +83,11 @@ export interface DealerStatus {
 	last_good_crawl: string | null;
 	recent: CrawlSummary[];
 	autodev: WatchStatus | null;
-	crawl_job: CrawlJob | null;
-}
-
-export interface ClaimedJob {
-	slug: string;
-	trigger: string;
-	alert_now: boolean;
-	state: string;
 }
 
 const toSummary = (row: CrawlRow): CrawlSummary => ({ ...row, at: new Date(row.at).toISOString() });
 
-const toJob = (row: JobRow): CrawlJob => ({
-	slug: row.slug,
-	status: row.status,
-	trigger: row.trigger,
-	started_at: new Date(row.started_at).toISOString(),
-	updated_at: new Date(row.updated_at).toISOString(),
-	pages_done: row.pages_done,
-	pages_total: row.pages_total,
-	vehicles_found: row.vehicles_found,
-	note: row.note
-});
-
 const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/**
- * The one InventoryDesk, pinned to eastern North America. The dealers' sites refuse requests from outside the US, and an
- * object without a location hint lives wherever its first request came from.
- */
-export const inventoryDesk = (env: Env): DurableObjectStub<InventoryDesk> =>
-	env.INVENTORY_DESK.get(env.INVENTORY_DESK.idFromName('us'), { locationHint: 'enam' });
 
 export class InventoryDesk extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
@@ -149,20 +111,6 @@ export class InventoryDesk extends DurableObject<Env> {
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_checks (slug TEXT NOT NULL, at INTEGER NOT NULL, ours INTEGER NOT NULL, theirs INTEGER, note TEXT NOT NULL)');
 			ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS watch_checks_slug ON watch_checks (slug, at)');
 			ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS watch_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-			ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS crawl_jobs (
-				slug TEXT PRIMARY KEY,
-				status TEXT NOT NULL,
-				trigger TEXT NOT NULL,
-				started_at INTEGER NOT NULL,
-				updated_at INTEGER NOT NULL,
-				pages_done INTEGER NOT NULL,
-				pages_total INTEGER NOT NULL,
-				vehicles_found INTEGER NOT NULL,
-				note TEXT NOT NULL,
-				alert_now INTEGER NOT NULL,
-				lock_until INTEGER NOT NULL,
-				state TEXT NOT NULL
-			)`);
 			const counting = ctx.storage.sql.exec<{ value: string }>(`SELECT value FROM watch_meta WHERE key = 'count_mode'`).toArray()[0]?.value;
 			if (counting !== WATCH_COUNT_MODE) {
 				ctx.storage.sql.exec('DELETE FROM watch_checks');
@@ -172,136 +120,30 @@ export class InventoryDesk extends DurableObject<Env> {
 		});
 	}
 
-	/** The nightly run: every crawled dealer, including the ones that used to need a browser tab. */
+	/** The nightly run: every dealer, one after another. */
 	async startNightly(): Promise<number> {
 		const now = Date.now();
-		for (const d of CRAWL_DEALERS) this.enqueue(d.slug, 'nightly', d === CRAWL_DEALERS[CRAWL_DEALERS.length - 1], now);
-		return CRAWL_DEALERS.length;
+		for (const d of SCHEDULED_DEALERS) this.ctx.storage.sql.exec('INSERT OR IGNORE INTO queue (slug, queued_at) VALUES (?, ?)', d.slug, now);
+		await this.ctx.storage.setAlarm(now);
+		return SCHEDULED_DEALERS.length;
 	}
 
 	/** Queues dealers that were never crawled or whose inventory has gone stale. Called by the 10 minute cron. */
 	async catchUp(): Promise<string[]> {
 		const now = Date.now();
 		const queued: string[] = [];
-		for (const d of CRAWL_DEALERS) {
-			const job = this.jobRow(d.slug);
-			if (job && (job.status === 'queued' || job.status === 'running')) continue;
+		for (const d of SCHEDULED_DEALERS) {
 			const last = this.lastCrawl(d.slug);
 			const good = this.lastGood(d.slug);
 			const due = !last || ((!good || now - good.at > STALE_MS) && now - last.at > RETRY_GAP_MS);
 			if (!due) continue;
-			this.enqueue(d.slug, 'catch-up', true, now);
+			this.ctx.storage.sql.exec('INSERT OR IGNORE INTO queue (slug, queued_at) VALUES (?, ?)', d.slug, now);
 			queued.push(d.slug);
 		}
+		if (queued.length && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now);
 		await this.checkFeeds(now);
 		await this.watch(now);
 		return queued;
-	}
-
-	/**
-	 * Starts a crawl job for one dealer, or returns the job already queued or running. Live inventory is left alone
-	 * until the job finishes and passes the sanity checks.
-	 */
-	async startJob(dealer: InventoryDealer, trigger: string, alertNow = true): Promise<CrawlJob> {
-		const existing = this.jobRow(dealer.slug);
-		if (existing && (existing.status === 'queued' || existing.status === 'running')) return toJob(existing);
-		this.enqueue(dealer.slug, trigger, alertNow, Date.now());
-		const row = this.jobRow(dealer.slug);
-		if (!row) throw new Error(`could not start a crawl for ${dealer.slug}`);
-		return toJob(row);
-	}
-
-	/** Starts background jobs for several dealers and returns each job. */
-	async startJobs(dealers: readonly InventoryDealer[], trigger: string): Promise<CrawlJob[]> {
-		const jobs: CrawlJob[] = [];
-		for (const [i, dealer] of dealers.entries()) jobs.push(await this.startJob(dealer, trigger, i === dealers.length - 1));
-		return jobs;
-	}
-
-	/**
-	 * Claims the running job, or starts the next queued one. Returns null when a tick is already in flight or nothing
-	 * is waiting. The lock expires so a killed tick can be resumed.
-	 */
-	async claimTick(): Promise<ClaimedJob | null> {
-		const now = Date.now();
-		const running = this.ctx.storage.sql.exec<JobRow>(`SELECT * FROM crawl_jobs WHERE status = 'running' LIMIT 1`).toArray()[0];
-		if (running) {
-			if (running.lock_until > now) return null;
-			this.ctx.storage.sql.exec(`UPDATE crawl_jobs SET lock_until = ?, updated_at = ? WHERE slug = ?`, now + TICK_LOCK_MS, now, running.slug);
-			return { slug: running.slug, trigger: running.trigger, alert_now: running.alert_now === 1, state: running.state };
-		}
-		const queued = this.ctx.storage.sql.exec<JobRow>(`SELECT * FROM crawl_jobs WHERE status = 'queued' ORDER BY started_at, slug LIMIT 1`).toArray()[0];
-		if (!queued) return null;
-		this.ctx.storage.sql.exec(
-			`UPDATE crawl_jobs SET status = 'running', lock_until = ?, updated_at = ?, note = ? WHERE slug = ?`,
-			now + TICK_LOCK_MS,
-			now,
-			'starting',
-			queued.slug
-		);
-		return { slug: queued.slug, trigger: queued.trigger, alert_now: queued.alert_now === 1, state: queued.state };
-	}
-
-	/** Saves crawl progress after a batch. Live inventory is not changed. */
-	async saveProgress(slug: string, pagesDone: number, pagesTotal: number, vehiclesFound: number, note: string, state: string): Promise<void> {
-		const now = Date.now();
-		this.ctx.storage.sql.exec(
-			`UPDATE crawl_jobs SET pages_done = ?, pages_total = ?, vehicles_found = ?, note = ?, state = ?, lock_until = 0, updated_at = ? WHERE slug = ?`,
-			pagesDone,
-			pagesTotal,
-			vehiclesFound,
-			note.slice(0, 500),
-			state,
-			now,
-			slug
-		);
-	}
-
-	/** Applies a finished crawl and marks the job done. */
-	async finishJob(dealer: InventoryDealer, outcome: CrawlOutcome, alertNow: boolean): Promise<CrawlSummary> {
-		const summary = await this.applyCrawl(dealer, Date.now(), outcome, alertNow);
-		const now = Date.now();
-		this.ctx.storage.sql.exec(
-			`UPDATE crawl_jobs SET status = ?, pages_done = pages_total, vehicles_found = ?, note = ?, lock_until = 0, updated_at = ?, state = '' WHERE slug = ?`,
-			summary.status === 'failed' ? 'failed' : 'done',
-			summary.count,
-			summary.note || summary.status,
-			now,
-			dealer.slug
-		);
-		if (!alertNow) {
-			const more = this.ctx.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM crawl_jobs WHERE status IN ('queued', 'running')`).one().n;
-			if (!more) await this.sendAlerts();
-		}
-		return summary;
-	}
-
-	/** Records a job that could not finish, keeping the previous inventory. */
-	async failJob(dealer: InventoryDealer, error: string, alertNow: boolean): Promise<CrawlSummary> {
-		return this.finishJob(dealer, { ok: false, error }, alertNow);
-	}
-
-	async job(slug: string): Promise<CrawlJob | null> {
-		const row = this.jobRow(slug);
-		return row ? toJob(row) : null;
-	}
-
-	private enqueue(slug: string, trigger: string, alertNow: boolean, now: number): void {
-		const existing = this.jobRow(slug);
-		if (existing && (existing.status === 'queued' || existing.status === 'running')) return;
-		this.ctx.storage.sql.exec(
-			`INSERT OR REPLACE INTO crawl_jobs (slug, status, trigger, started_at, updated_at, pages_done, pages_total, vehicles_found, note, alert_now, lock_until, state)
-			 VALUES (?, 'queued', ?, ?, ?, 0, 0, 0, 'queued', ?, 0, '')`,
-			slug,
-			trigger,
-			now,
-			now,
-			alertNow ? 1 : 0
-		);
-	}
-
-	private jobRow(slug: string): JobRow | null {
-		return this.ctx.storage.sql.exec<JobRow>('SELECT * FROM crawl_jobs WHERE slug = ?', slug).toArray()[0] ?? null;
 	}
 
 	/**
@@ -396,11 +238,11 @@ export class InventoryDesk extends DurableObject<Env> {
 		const dealer = inventoryDealer(next.slug);
 		if (dealer) await this.crawl(dealer, false);
 		const more = this.ctx.storage.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM queue').one().n;
-		if (more > 0) await this.ctx.storage.setAlarm(Date.now() + 5_000);
+		if (more > 0) await this.ctx.storage.setAlarm(Date.now() + NEXT_DEALER_DELAY_MS);
 		else await this.sendAlerts();
 	}
 
-	/** Crawls one dealer now and applies the result. Used by the probe path; admin crawls start a background job instead. */
+	/** Crawls one dealer now and applies the result. `alertNow` sends any alert at once instead of with the rest of the run. */
 	async crawl(dealer: InventoryDealer, alertNow = true): Promise<CrawlSummary> {
 		const at = Date.now();
 		let outcome: CrawlOutcome;
@@ -414,7 +256,7 @@ export class InventoryDesk extends DurableObject<Env> {
 
 	/**
 	 * Applies a crawl's outcome to the dealer's list: replaces it, keeps the old one when the read looks broken, or
-	 * records the failure. Live inventory is replaced only here, after the crawl has finished.
+	 * records the failure. Also used by the browser run, which reads the pages in the Worker and hands the result here.
 	 */
 	async applyCrawl(dealer: InventoryDealer, at: number, outcome: CrawlOutcome, alertNow = true): Promise<CrawlSummary> {
 		const before = this.lastCrawl(dealer.slug);
@@ -441,13 +283,13 @@ export class InventoryDesk extends DurableObject<Env> {
 					note: `found ${count} vehicles (was ${previous.length}); kept yesterday's list${shortOfSite ? `, ${shortOfSite}` : ''}`
 				};
 			} else {
-				const seen = new Map(previous.map(p => [p.id, p.first_seen]));
+				const before = new Map(previous.map(p => [p.id, p.first_seen]));
 				let added = 0;
 				this.ctx.storage.transactionSync(() => {
 					this.ctx.storage.sql.exec('DELETE FROM vehicles WHERE slug = ?', dealer.slug);
 					for (const [id, v] of fresh) {
-						const firstSeen = seen.get(id) ?? at;
-						if (!seen.has(id)) added++;
+						const firstSeen = before.get(id) ?? at;
+						if (!before.has(id)) added++;
 						this.ctx.storage.sql.exec('INSERT INTO vehicles (slug, id, first_seen, data) VALUES (?, ?, ?, ?)', dealer.slug, id, firstSeen, JSON.stringify(v));
 					}
 				});
@@ -558,7 +400,6 @@ export class InventoryDesk extends DurableObject<Env> {
 			const good = this.lastGood(d.slug);
 			const check = this.ctx.storage.sql.exec<WatchCheck>('SELECT at, ours, theirs, note FROM watch_checks WHERE slug = ? ORDER BY at DESC LIMIT 1', d.slug).toArray()[0];
 			const watching = this.ctx.storage.sql.exec<{ alerting: number }>('SELECT alerting FROM watch_dealers WHERE slug = ?', d.slug).toArray()[0];
-			const job = this.jobRow(d.slug);
 			return {
 				slug: d.slug,
 				name: d.name,
@@ -571,8 +412,7 @@ export class InventoryDesk extends DurableObject<Env> {
 				last_crawl: recent[0] ?? null,
 				last_good_crawl: good ? new Date(good.at).toISOString() : null,
 				recent,
-				autodev: check ? { at: new Date(check.at).toISOString(), ours: check.ours, theirs: check.theirs, alerting: watching?.alerting === 1, note: check.note } : null,
-				crawl_job: job && (job.status === 'queued' || job.status === 'running') ? toJob(job) : null
+				autodev: check ? { at: new Date(check.at).toISOString(), ours: check.ours, theirs: check.theirs, alerting: watching?.alerting === 1, note: check.note } : null
 			};
 		});
 	}
