@@ -86,3 +86,17 @@ export interface CrawlSummary {
 	site_total: number | null;
 	note: string;
 }
+
+export type CrawlJobStatus = 'queued' | 'running' | 'done' | 'failed';
+
+export interface CrawlJob {
+	slug: string;
+	status: CrawlJobStatus;
+	trigger: string;
+	started_at: string;
+	updated_at: string;
+	pages_done: number;
+	pages_total: number;
+	vehicles_found: number;
+	note: string;
+}

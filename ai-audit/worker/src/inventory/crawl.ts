@@ -12,9 +12,12 @@ const FETCH_TIMEOUT_MS = 30_000;
 const MAX_PAGES = 30;
 const DCS_PAGE_SIZE = 100;
 /** DealerInspire sites ask crawlers for one request a second (robots.txt Crawl-delay: 1). */
-const DEALERINSPIRE_DELAY_MS = 1_000;
+export const DEALERINSPIRE_DELAY_MS = 1_000;
 /** A DealerInspire run fails, keeping yesterday's list, when more than this share of vehicle pages can't be read. */
-const DEALERINSPIRE_MAX_UNREADABLE = 0.2;
+export const DEALERINSPIRE_MAX_UNREADABLE = 0.2;
+/** Vehicle pages read in one HTTP batch. At one request a second this stays well under a minute. */
+export const DEALERINSPIRE_BATCH = 20;
+const MAX_ATTEMPTS = 4;
 /** A runaway sitemap (a site change) stops here instead of using up the request budget. */
 const DEALERINSPIRE_MAX_VEHICLES = 900;
 /** DealerCarSearch body filters and the body type each one means. Its "Wagon" holds the SUVs (Equinox, Durango, XT5). */
@@ -31,7 +34,7 @@ const DCS_BODY_FILTERS: readonly [string, BodyType][] = [
 ];
 
 /** The headers every crawl request sends. */
-const CRAWL_HEADERS: Record<string, string> = { 'user-agent': USER_AGENT, accept: '*/*' };
+export const CRAWL_HEADERS: Record<string, string> = { 'user-agent': USER_AGENT, accept: '*/*' };
 
 /** What a site answered one request: status, the server and Cloudflare ray headers, and the body text. */
 export interface FetchedPage {
@@ -39,27 +42,67 @@ export interface FetchedPage {
 	server: string;
 	cf_ray: boolean;
 	body: string;
+	retry_after_ms: number | null;
 }
 
 /** Fetches one URL with the given headers. The crawl gets it from InventoryFetcher, so requests leave from the Worker. */
 export type PageGet = (url: string, headers: Record<string, string>) => Promise<FetchedPage>;
 
+const retryAfterMs = (header: string | null): number | null => {
+	if (!header) return null;
+	const seconds = Number(header);
+	if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 60_000);
+	const when = Date.parse(header);
+	if (Number.isNaN(when)) return null;
+	return Math.min(Math.max(when - Date.now(), 0), 60_000);
+};
+
+/** True when the status is worth waiting and trying again. */
+export const isRetryableStatus = (status: number): boolean => status === 429 || status >= 500;
+
+/** How long to wait before the next attempt. */
+export const backoffMs = (attempt: number, retryAfter: number | null): number => retryAfter ?? Math.min(1000 * 2 ** attempt, 16_000);
+
+const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+export interface FetchLog {
+	url: string;
+	status: number;
+	attempt: number;
+	ok: boolean;
+}
+
 /** Fetches a URL from wherever this code runs. */
 export const directGet: PageGet = async (url, headers) => {
 	const response = await fetch(url, { headers, redirect: 'follow', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-	return { status: response.status, server: response.headers.get('server') ?? '', cf_ray: response.headers.has('cf-ray'), body: await response.text() };
+	return {
+		status: response.status,
+		server: response.headers.get('server') ?? '',
+		cf_ray: response.headers.has('cf-ray'),
+		body: await response.text(),
+		retry_after_ms: retryAfterMs(response.headers.get('retry-after'))
+	};
 };
 
-async function fetchPage(get: PageGet, url: string): Promise<string> {
+async function fetchPage(get: PageGet, url: string, log?: FetchLog[]): Promise<string> {
 	let lastError = '';
-	for (let attempt = 0; attempt < 2; attempt++) {
+	for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
 		try {
 			const page = await get(url, CRAWL_HEADERS);
-			if (page.status >= 200 && page.status < 300) return page.body;
+			if (page.status >= 200 && page.status < 300) {
+				log?.push({ url, status: page.status, attempt: attempt + 1, ok: true });
+				return page.body;
+			}
 			lastError = `HTTP ${page.status} from ${url}`;
+			log?.push({ url, status: page.status, attempt: attempt + 1, ok: false });
 			if (page.status === 403 || page.status === 404) break;
+			if (!isRetryableStatus(page.status) || attempt === MAX_ATTEMPTS - 1) break;
+			await sleep(backoffMs(attempt, page.retry_after_ms));
 		} catch (error) {
 			lastError = `${error instanceof Error ? error.message : String(error)} (${url})`;
+			log?.push({ url, status: 0, attempt: attempt + 1, ok: false });
+			if (attempt === MAX_ATTEMPTS - 1) break;
+			await sleep(backoffMs(attempt, null));
 		}
 	}
 	throw new Error(lastError);
@@ -72,24 +115,24 @@ const withQuery = (dealer: InventoryDealer, query: Record<string, string | numbe
 };
 
 /** Reads page 1, then every further page `pageUrl` names, and joins the vehicles without duplicates. */
-async function allPages(get: PageGet, first: string, pageUrl: (page: number) => string, read: (html: string) => PageRead): Promise<CrawlResult> {
-	const one = read(await fetchPage(get, first));
+async function allPages(get: PageGet, first: string, pageUrl: (page: number) => string, read: (html: string) => PageRead, log?: FetchLog[]): Promise<CrawlResult> {
+	const one = read(await fetchPage(get, first, log));
 	const pages = Math.min(MAX_PAGES, one.pages);
 	const byId = new Map(one.vehicles.map(v => [v.id, v]));
-	for (let page = 2; page <= pages; page++) for (const v of read(await fetchPage(get, pageUrl(page))).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
+	for (let page = 2; page <= pages; page++) for (const v of read(await fetchPage(get, pageUrl(page), log)).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
 	return { vehicles: [...byId.values()], site_total: one.total, pages };
 }
 
-async function crawlDealerCarSearch(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
+async function crawlDealerCarSearch(dealer: InventoryDealer, get: PageGet, log?: FetchLog[]): Promise<CrawlResult> {
 	const read = (html: string) => readDealerCarSearch(html, dealer.origin);
-	const result = await allPages(get, withQuery(dealer, { clearall: 1, pagesize: DCS_PAGE_SIZE }), page => withQuery(dealer, { pagesize: DCS_PAGE_SIZE, page }), read);
+	const result = await allPages(get, withQuery(dealer, { clearall: 1, pagesize: DCS_PAGE_SIZE }), page => withQuery(dealer, { pagesize: DCS_PAGE_SIZE, page }), read, log);
 	const listingId = (v: Vehicle): string => v.url.match(/\/vdp\/(\d+)\//)?.[1] ?? '';
 	const bodyById = new Map<string, BodyType>();
 	for (const [filter, body] of DCS_BODY_FILTERS) {
-		const first = dealerCarSearchIds(await fetchPage(get, withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE })));
+		const first = dealerCarSearchIds(await fetchPage(get, withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE }), log));
 		const ids = [...first.ids];
 		for (let page = 2; page <= Math.min(MAX_PAGES, first.pages); page++) {
-			ids.push(...dealerCarSearchIds(await fetchPage(get, withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE, page }))).ids);
+			ids.push(...dealerCarSearchIds(await fetchPage(get, withQuery(dealer, { clearall: 1, typelist: filter, pagesize: DCS_PAGE_SIZE, page }), log)).ids);
 		}
 		for (const id of ids) if (!bodyById.has(id)) bodyById.set(id, body);
 	}
@@ -97,63 +140,96 @@ async function crawlDealerCarSearch(dealer: InventoryDealer, get: PageGet): Prom
 	return { ...result, pages: result.pages + DCS_BODY_FILTERS.length };
 }
 
+export interface InspireProgress {
+	urls: string[];
+	cursor: number;
+	vehicles: Vehicle[];
+	unreadable: string[];
+	unread_ids: string[];
+}
+
+/** Loads the DealerInspire sitemap and returns the vehicle page URLs to walk. */
+export async function loadDealerInspireUrls(dealer: InventoryDealer, get: PageGet, log?: FetchLog[]): Promise<string[]> {
+	const urls = dealerInspireVehicleUrls(await fetchPage(get, new URL(dealer.list_path, dealer.origin).toString(), log)).slice(0, DEALERINSPIRE_MAX_VEHICLES);
+	if (!urls.length) throw new Error('the inventory sitemap lists no vehicle pages (the site may have changed)');
+	return urls;
+}
+
+/**
+ * Reads the next batch of DealerInspire vehicle pages, one a second. The caller saves the result so a later HTTP
+ * request can resume at `cursor`.
+ */
+export async function crawlDealerInspireBatch(get: PageGet, progress: InspireProgress, batch = DEALERINSPIRE_BATCH, log?: FetchLog[]): Promise<InspireProgress> {
+	const byId = new Map(progress.vehicles.map(v => [v.id, v]));
+	const unreadable = [...progress.unreadable];
+	const unreadIds = [...progress.unread_ids];
+	const end = Math.min(progress.urls.length, progress.cursor + batch);
+	for (let i = progress.cursor; i < end; i++) {
+		const url = progress.urls[i] ?? '';
+		if (i > 0) await sleep(DEALERINSPIRE_DELAY_MS);
+		try {
+			const vehicle = readDealerInspireVehicle(await fetchPage(get, url, log), url);
+			if (vehicle) {
+				byId.set(vehicle.id, vehicle);
+			} else {
+				unreadable.push(url);
+				const vin = url.match(/-([a-hj-npr-z0-9]{17})\/?$/i)?.[1];
+				if (vin) unreadIds.push(vin.toUpperCase());
+			}
+		} catch (error) {
+			unreadable.push(`${url} (${error instanceof Error ? error.message : String(error)})`);
+			const vin = url.match(/-([a-hj-npr-z0-9]{17})\/?$/i)?.[1];
+			if (vin) unreadIds.push(vin.toUpperCase());
+		}
+	}
+	return { urls: progress.urls, cursor: end, vehicles: [...byId.values()], unreadable, unread_ids: unreadIds };
+}
+
+/** Turns a finished DealerInspire walk into a crawl result, or throws when too many pages were unreadable. */
+export function finishDealerInspire(progress: InspireProgress): CrawlResult {
+	if (progress.unreadable.length > progress.urls.length * DEALERINSPIRE_MAX_UNREADABLE) {
+		throw new Error(`${progress.unreadable.length} of ${progress.urls.length} vehicle pages could not be read, first: ${progress.unreadable[0]}`);
+	}
+	return { vehicles: progress.vehicles, site_total: progress.urls.length, pages: progress.urls.length + 1, unread_ids: progress.unread_ids };
+}
+
 /**
  * DealerInspire: the inventory sitemap lists every vehicle page, and each page carries that vehicle's record. Pages are
  * read one a second, as the site's robots.txt asks, so a dealer with 370 vehicles takes about seven minutes.
  */
-async function crawlDealerInspire(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
-	const urls = dealerInspireVehicleUrls(await fetchPage(get, new URL(dealer.list_path, dealer.origin).toString())).slice(0, DEALERINSPIRE_MAX_VEHICLES);
-	if (!urls.length) throw new Error('the inventory sitemap lists no vehicle pages (the site may have changed)');
-	const byId = new Map<string, Vehicle>();
-	const unreadable: string[] = [];
-	const unreadIds: string[] = [];
-	for (const [i, url] of urls.entries()) {
-		if (i > 0) await new Promise(resolve => setTimeout(resolve, DEALERINSPIRE_DELAY_MS));
-		try {
-			const vehicle = readDealerInspireVehicle(await fetchPage(get, url), url);
-			if (vehicle) {
-				byId.set(vehicle.id, vehicle);
-				continue;
-			}
-			unreadable.push(url);
-		} catch (error) {
-			unreadable.push(`${url} (${error instanceof Error ? error.message : String(error)})`);
-		}
-		const vin = url.match(/-([a-hj-npr-z0-9]{17})\/?$/i)?.[1];
-		if (vin) unreadIds.push(vin.toUpperCase());
-	}
-	if (unreadable.length > urls.length * DEALERINSPIRE_MAX_UNREADABLE) {
-		throw new Error(`${unreadable.length} of ${urls.length} vehicle pages could not be read, first: ${unreadable[0]}`);
-	}
-	return { vehicles: [...byId.values()], site_total: urls.length, pages: urls.length + 1, unread_ids: unreadIds };
+async function crawlDealerInspire(dealer: InventoryDealer, get: PageGet, log?: FetchLog[]): Promise<CrawlResult> {
+	const urls = await loadDealerInspireUrls(dealer, get, log);
+	let progress: InspireProgress = { urls, cursor: 0, vehicles: [], unreadable: [], unread_ids: [] };
+	while (progress.cursor < urls.length) progress = await crawlDealerInspireBatch(get, progress, DEALERINSPIRE_BATCH, log);
+	return finishDealerInspire(progress);
 }
 
-async function crawlOverfuel(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
+async function crawlOverfuel(dealer: InventoryDealer, get: PageGet, log?: FetchLog[]): Promise<CrawlResult> {
 	const read = (html: string) => readOverfuel(html, dealer.origin);
 	const base = new URL(dealer.list_path, dealer.origin).toString().replace(/\/$/, '');
-	return allPages(get, base, page => `${base}/page/${page}`, read);
+	return allPages(get, base, page => `${base}/page/${page}`, read, log);
 }
 
 /** Reads every CSV link the dealer's vendor publishes and joins them; a vehicle listed twice is kept once. */
-async function crawlCsv(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
+async function crawlCsv(dealer: InventoryDealer, get: PageGet, log?: FetchLog[]): Promise<CrawlResult> {
 	const urls = dealer.csv_urls ?? [];
 	if (!urls.length) throw new Error(`${dealer.slug} has platform "csv" but no csv_urls`);
 	const byId = new Map<string, Vehicle>();
-	for (const url of urls) for (const v of readFeed(await fetchPage(get, url), dealer).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
+	for (const url of urls) for (const v of readFeed(await fetchPage(get, url, log), dealer).vehicles) if (!byId.has(v.id)) byId.set(v.id, v);
 	return { vehicles: [...byId.values()], site_total: null, pages: urls.length };
 }
 
 /** Every vehicle on the dealer's site right now, plus the total the site itself reports. */
-export async function crawlDealer(dealer: InventoryDealer, get: PageGet): Promise<CrawlResult> {
+export async function crawlDealer(dealer: InventoryDealer, get: PageGet, log?: FetchLog[]): Promise<CrawlResult> {
 	switch (dealer.platform) {
 		case 'dealercarsearch':
-			return crawlDealerCarSearch(dealer, get);
+			return crawlDealerCarSearch(dealer, get, log);
 		case 'dealerinspire':
-			return crawlDealerInspire(dealer, get);
+			return crawlDealerInspire(dealer, get, log);
 		case 'overfuel':
-			return crawlOverfuel(dealer, get);
+			return crawlOverfuel(dealer, get, log);
 		case 'csv':
-			return crawlCsv(dealer, get);
+			return crawlCsv(dealer, get, log);
 	}
 }
 

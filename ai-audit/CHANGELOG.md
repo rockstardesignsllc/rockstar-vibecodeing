@@ -1,5 +1,10 @@
 # Rockstar AI Audit changelog
 
+## v1.44: Browser inventory crawls run in short resumable batches
+- Jay Hodge Ford, McCloskey and Coastal still crawl only while the Worker is answering an HTTP request from the setup page, because those sites refuse the cron crawler. Crawl now and browser-run no longer hold one 10-20 minute request open. The page starts a job, then calls `POST /inventory/admin/crawl/<dealer>/next` for each batch of about 20 vehicle pages, through InventoryFetcher, with the same bot name, `Accept: */*` and one request a second.
+- Progress (sitemap snapshot, cursor, parsed vehicles) is saved in InventoryDesk after every batch. If the tab drops, opening the page or pressing Crawl now resumes from the cursor. A second batch for the same dealer waits if one is already in flight. Live inventory is replaced only after the full run passes the existing sanity checks.
+- The setup page shows pages done / total. 429 and 5xx responses are retried with backoff, and each batch logs the dealer response statuses. MCP, search, feed and setup URLs are unchanged.
+
 ## Audit page v2.0: Rebel Pro redesign (draft, 2026-12-30)
 - pages/audit.html puts the existing Rex chat inside a full Rebel Pro page with a hero, what you get, how it works, customer testimonials, and the matching rockstarinfo.com header and footer. Mobile visitors now start at the top of the page instead of being scrolled to the chat. Chat markup, API calls, saved sessions, and completion redirect are unchanged. See PUBLISH-REBEL-PRO.md.
 
