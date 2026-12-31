@@ -1,5 +1,12 @@
 # Rockstar AI Audit changelog
 
+## v1.44: Inventory crawl runs in the background on its own Worker
+- Inventory is no longer part of the Call Coach Worker. `rockstar-inventory` holds `InventoryDesk` and serves `/inventory`. `rockstar-ai-audit` still owns `callcoach.rockstarai.app` and forwards `/inventory` there, so the MCP URL, search URL, feed upload URL and `/inventory/setup` stay the same.
+- "Crawl now", `browser-run` and the 1 AM Central schedule start a background job and return at once. The setup page polls and shows pages done / total. A dropped browser tab no longer cancels the crawl. Progress is saved after each batch, and the every-minute cron resumes a job that was interrupted.
+- Live inventory is replaced only after the crawl finishes and passes the existing sanity checks (including the DealerInspire >20% unreadable rule). The previous good list stays in place until then. A second crawl for the same dealer is refused while one is queued or running.
+- Dealer pages that answer 429 or 5xx are retried with backoff. Each batch logs the dealer response statuses. Jay Hodge Ford, McCloskey and Coastal are included in the nightly server schedule, so the old browser automation is no longer required.
+- Status page v1.4. Deploy order and secrets: `ai-audit/inventory/DEPLOY.md`.
+
 ## Audit page v2.0: Rebel Pro redesign (draft, 2026-12-30)
 - pages/audit.html puts the existing Rex chat inside a full Rebel Pro page with a hero, what you get, how it works, customer testimonials, and the matching rockstarinfo.com header and footer. Mobile visitors now start at the top of the page instead of being scrolled to the chat. Chat markup, API calls, saved sessions, and completion redirect are unchanged. See PUBLISH-REBEL-PRO.md.
 

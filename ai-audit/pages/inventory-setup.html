@@ -1,4 +1,4 @@
-<!-- Rockstar inventory search setup v1.3 | Updated 2026-12-11 17:42 UTC -->
+<!-- Rockstar inventory search setup v1.4 | Updated 2026-12-31 13:20 UTC -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -29,6 +29,8 @@
 	.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 	#msg { margin-top:10px; }
 	.bad { color:var(--bad); } .ok { color:var(--ok); }
+	.bar { height:8px; background:#eef0f3; border-radius:6px; overflow:hidden; margin-top:6px; }
+	.bar > span { display:block; height:100%; background:var(--ok); }
 </style>
 </head>
 <body>
@@ -45,7 +47,7 @@
 	</div>
 	<div class="card">
 		<h2>Dealers</h2>
-		<p class="muted">Every dealer is crawled at 1 AM Central. Sold units drop off and new arrivals are added. If a crawl fails or finds less than half of the night before, the old list is kept and Mat gets an email.</p>
+		<p class="muted">Every dealer is crawled at 1 AM Central on the server. Sold units drop off and new arrivals are added. Crawl now starts a background job; this page shows pages done and total while it runs. If a crawl fails or finds less than half of the night before, the old list is kept and Mat gets an email.</p>
 		<div id="dealers" class="muted">Load dealers to see them.</div>
 	</div>
 	<div class="card">
@@ -65,6 +67,7 @@
 	var $ = function (id) { return document.getElementById(id); };
 	var KEY_STORE = 'rockstar-call-coach-admin-key';
 	var dealers = [];
+	var pollTimer = 0;
 	function say(cls, text) { $('msg').className = cls; $('msg').textContent = text; }
 	function saved() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
 	function remember() {
@@ -83,6 +86,12 @@
 	function button(label, onclick) { var b = document.createElement('button'); b.type = 'button'; b.className = 'light'; b.textContent = label; b.onclick = onclick; return b; }
 	function copy(text, b) { navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; }, function () { say('ok', text); }); }
 	var COLORS = { ok: 'var(--ok)', kept_previous: 'var(--warn)', failed: 'var(--bad)' };
+	function crawling(d) { return d.crawl_job && (d.crawl_job.status === 'queued' || d.crawl_job.status === 'running'); }
+	function progressText(job) {
+		if (!job) return '';
+		if (job.pages_total) return job.pages_done + ' / ' + job.pages_total + ' pages';
+		return job.status === 'queued' ? 'queued' : 'starting';
+	}
 	function show() {
 		var box = $('dealers'); box.textContent = '';
 		var table = document.createElement('table'), head = document.createElement('tr');
@@ -102,7 +111,19 @@
 				count.appendChild(check);
 			}
 			var last = cell(tr);
-			if (d.last_crawl) {
+			if (crawling(d)) {
+				var run = document.createElement('span'); run.className = 'pill'; run.style.background = 'var(--warn)'; run.textContent = d.crawl_job.status;
+				last.appendChild(run);
+				var prog = document.createElement('div'); prog.className = 'muted';
+				prog.textContent = progressText(d.crawl_job) + (d.crawl_job.vehicles_found ? ' · ' + d.crawl_job.vehicles_found + ' vehicles read' : '') + (d.crawl_job.note ? ' · ' + d.crawl_job.note : '');
+				last.appendChild(prog);
+				if (d.crawl_job.pages_total) {
+					var bar = document.createElement('div'); bar.className = 'bar';
+					var fill = document.createElement('span');
+					fill.style.width = Math.min(100, Math.round((d.crawl_job.pages_done / d.crawl_job.pages_total) * 100)) + '%';
+					bar.appendChild(fill); last.appendChild(bar);
+				}
+			} else if (d.last_crawl) {
 				var pill = document.createElement('span'); pill.className = 'pill'; pill.style.background = COLORS[d.last_crawl.status] || 'var(--muted)'; pill.textContent = d.last_crawl.status.replace('_', ' ');
 				last.appendChild(pill);
 				var info = document.createElement('div'); info.className = 'muted';
@@ -114,37 +135,51 @@
 			l.appendChild(button('Copy search URL', function () { copy(d.search_url, this); }));
 			if (d.feed_url) l.appendChild(button('Copy feed upload URL', function () { copy(d.feed_url, this); }));
 			var a = cell(tr);
-			if (d.crawl_trigger !== 'feed') a.appendChild(button('Crawl now', function () {
-				var b = this; b.disabled = true; b.textContent = 'Crawling…';
+			if (d.crawl_trigger !== 'feed') a.appendChild(button(crawling(d) ? 'Crawling…' : 'Crawl now', function () {
+				var b = this; b.disabled = true; b.textContent = 'Starting…';
 				api('POST', '/inventory/admin/crawl/' + d.slug).then(function (r) {
-					say(r.status === 'ok' ? 'ok' : 'bad', d.name + ': ' + r.status + ', ' + r.count + ' vehicles, +' + r.added + ' / -' + r.removed + (r.note ? ' (' + r.note + ')' : ''));
-					load();
+					say('ok', d.name + ': crawl started' + (r.job && r.job.pages_total ? ' (' + r.job.pages_done + ' / ' + r.job.pages_total + ' pages)' : '') + '. This page will keep updating.');
+					load(true);
 				}).catch(function (e) { say('bad', e.message); b.disabled = false; b.textContent = 'Crawl now'; });
 			}));
+			if (crawling(d) && a.lastChild) a.lastChild.disabled = true;
 			table.appendChild(tr);
 		});
 		box.appendChild(table);
+		schedulePoll();
 	}
-	function load() {
+	function anyCrawling() { return dealers.some(crawling); }
+	function schedulePoll() {
+		if (pollTimer) { clearTimeout(pollTimer); pollTimer = 0; }
+		if (anyCrawling()) pollTimer = setTimeout(function () { load(true); }, 2000);
+	}
+	function load(quiet) {
 		if (!$('admin').value) { say('bad', 'Enter the admin key first.'); return; }
-		api('GET', '/inventory/admin/status').then(function (r) { dealers = r.dealers; show(); say('ok', 'Loaded ' + dealers.length + ' dealers.'); }).catch(function (e) { say('bad', e.message); });
+		api('GET', '/inventory/admin/status').then(function (r) {
+			dealers = r.dealers; show();
+			if (!quiet) say('ok', 'Loaded ' + dealers.length + ' dealers.');
+			else if (anyCrawling()) say('ok', 'Crawl in progress. ' + dealers.filter(crawling).map(function (d) { return d.name + ': ' + progressText(d.crawl_job); }).join('; '));
+			else say('ok', 'Crawl finished. Loaded ' + dealers.length + ' dealers.');
+		}).catch(function (e) { say('bad', e.message); });
 	}
 	$('admin').value = saved();
 	$('remember').checked = Boolean(saved());
 	$('admin').onchange = remember;
 	$('remember').onchange = remember;
-	$('load').onclick = load;
+	$('load').onclick = function () { load(false); };
 	$('go').onclick = function () {
 		var d = dealers.filter(function (x) { return x.slug === $('dealer').value; })[0];
 		if (!d) { say('bad', 'Load dealers first.'); return; }
 		var u = new URL(d.search_url);
+		u.protocol = location.protocol;
+		u.host = location.host;
 		u.searchParams.set('tool', $('tool').value);
 		if ($('q').value) u.searchParams.set('query', $('q').value);
 		if ($('max').value) u.searchParams.set('price_max', $('max').value);
 		$('out').textContent = 'Searching…';
 		fetch(u.toString()).then(function (r) { return r.json(); }).then(function (r) { $('out').textContent = r.text || r.error; }).catch(function (e) { $('out').textContent = e.message; });
 	};
-	if (saved()) load();
+	if (saved()) load(false);
 })();
 </script>
 </body>

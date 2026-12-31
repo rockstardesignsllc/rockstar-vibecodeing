@@ -3,8 +3,9 @@ import type { InventoryDealer } from './types';
 /**
  * Every dealership whose AI agent gets live inventory search. Adding a dealer is one entry here: pick the platform
  * its website runs on (look for "Powered by" in the footer, or the image host), the full inventory list path, and the
- * page shoppers should be sent to, and whether the Worker's schedule or the admin's browser starts its crawl (see `crawl_trigger`). The nightly crawl picks it up on the next run, and a dealer that has never been
- * crawled is crawled within 10 minutes of the deploy.
+ * page shoppers should be sent to. The nightly crawl picks it up on the next run, and a dealer that has never been
+ * crawled is crawled within 10 minutes of the deploy. `crawl_trigger` "browser" is kept for dealers whose sites used
+ * to need a browser-started Worker request; those crawls now run on the same server schedule as the others.
  */
 export const INVENTORY_DEALERS: readonly InventoryDealer[] = [
 	{
@@ -69,5 +70,8 @@ export const inventoryDealer = (slug: string): InventoryDealer | null => INVENTO
 /** Dealers whose inventory system uploads a feed file instead of being crawled. */
 export const FEED_DEALERS: readonly InventoryDealer[] = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'feed');
 
-/** Dealers whose crawl the admin's browser starts each night. */
+/** Dealers the nightly server schedule crawls, including the ones that used to need a browser tab. */
+export const CRAWL_DEALERS: readonly InventoryDealer[] = INVENTORY_DEALERS.filter(d => d.crawl_trigger !== 'feed');
+
+/** Dealers whose crawl the admin's browser used to start each night. browser-run still starts these as background jobs. */
 export const BROWSER_RUN_DEALERS: readonly InventoryDealer[] = INVENTORY_DEALERS.filter(d => d.crawl_trigger === 'browser');

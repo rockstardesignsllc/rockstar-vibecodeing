@@ -1,0 +1,32 @@
+{
+	"name": "rockstar-inventory",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": { "enabled": true, "traces": { "enabled": true } },
+	"workers_dev": true,
+	"limits": { "cpu_ms": 300000 },
+	"durable_objects": {
+		"bindings": [{ "name": "INVENTORY_DESK", "class_name": "InventoryDesk" }]
+	},
+	// First deploy transfers the existing InventoryDesk namespace (and its stored vehicles) off rockstar-ai-audit.
+	// Do not add a create migration for InventoryDesk before this transfer.
+	"migrations": [
+		{
+			"tag": "v1",
+			"transferred_classes": [{ "from": "InventoryDesk", "from_script": "rockstar-ai-audit", "to": "InventoryDesk" }]
+		}
+	],
+	// The crawl's page requests go through this Worker's own InventoryFetcher entrypoint.
+	"services": [{ "binding": "INVENTORY_FETCHER", "service": "rockstar-inventory", "entrypoint": "InventoryFetcher" }],
+	// Every minute: resume a crawl that is already running, or start the next queued dealer.
+	// Every 10 minutes: catch up dealers that were never crawled or whose last good crawl is stale, check feeds, Auto.dev.
+	// 06:00 and 07:00 UTC: the nightly crawl, which runs from whichever one is 1 AM in Chicago (CDT or CST).
+	"triggers": { "crons": ["* * * * *", "*/10 * * * *", "0 6 * * *", "0 7 * * *"] },
+	"rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+	"vars": {
+		"HIGHLEVEL_LOCATION_ID": "hrsRmtnUmvqCKm3d01tx",
+		// Public links stay on the Call Coach address; that Worker proxies /inventory here.
+		"COACH_BASE_URL": "https://callcoach.rockstarai.app"
+	}
+}
