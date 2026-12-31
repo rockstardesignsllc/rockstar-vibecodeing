@@ -28,8 +28,8 @@
  * updates to dealers' own CRMs live under /adf, see adf/routes.ts. The email handler takes lead emails from
  * Cloudflare Email Routing once the leads domain points there.
  *
- * Live inventory search for dealers' AI agents (an MCP server per dealer, crawled nightly at 1 AM Central) lives under
- * /inventory, see inventory/routes.ts.
+ * Live inventory search for dealers' AI agents is proxied under /inventory to the rockstar-inventory Worker, so the
+ * customer URLs stay on this address. See inventory-proxy.ts.
  */
 import { AdfRouter } from './adf/router';
 import { CrmSync } from './adf/crm';
@@ -42,9 +42,7 @@ import { handleLeadWatch } from './leadwatch/routes';
 import { alertUnansweredTexts } from './leadwatch/unanswered';
 import { handleStripe } from './billing/stripe';
 import { handleLeads } from './leads/routes';
-import { InventoryFetcher } from './inventory/fetcher';
-import { InventoryDesk } from './inventory/store';
-import { handleInventory, inventoryDesk } from './inventory/routes';
+import { proxyInventory } from './inventory-proxy';
 import { deliverLead, practiceNumber, readLead } from './coachdemo';
 import { demoEmbed } from './demo/embed';
 import { DemoSession, type DemoResult } from './demo/session';
@@ -55,14 +53,10 @@ import { ENROLL_HOST, ENROLL_TEST_PREFIX, handleEnroll } from './onboard/site';
 import { AuditSession, MAX_MESSAGE_CHARS, type SessionResult } from './session';
 import type { Env } from './types';
 
-export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, InventoryDesk, InventoryFetcher, OnboardDesk };
+export { AdfRouter, AuditSession, CoachDirectory, CrmSync, DealerCoach, DemoSession, OnboardDesk };
 
 const SESSION_ID = /^[0-9a-f]{64}$/;
 const EVERY_TEN_MINUTES = '*/10 * * * *';
-const NIGHTLY_INVENTORY_HOUR = 1;
-
-const centralHour = (time: number): number =>
-	Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' }).format(new Date(time)));
 const MAX_BODY_BYTES = MAX_MESSAGE_CHARS * 4 + 256;
 
 const allowedOrigin = (env: Env, origin: string | null): string | null => {
@@ -184,7 +178,7 @@ export default {
 		if (parts[0] === 'billing') return handleStripe(request, env, parts.slice(1));
 		if (parts[0] === 'adf') return handleAdf(request, env, parts.slice(1), url);
 		if (parts[0] === 'leads') return handleLeads(request, env, ctx, parts.slice(1), url);
-		if (parts[0] === 'inventory') return handleInventory(request, env, parts.slice(1), url);
+		if (parts[0] === 'inventory') return proxyInventory(request, env);
 		if (parts[0] === 'coach-demo') return handleCoachDemo(request, env, ctx, parts.slice(1), origin);
 		if (parts[0] !== 'sessions') return json(404, { error: 'not found' }, origin);
 
@@ -228,13 +222,9 @@ export default {
 	async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
 		if (controller.cron === EVERY_TEN_MINUTES) {
 			ctx.waitUntil(desk(env).poll());
-			ctx.waitUntil(inventoryDesk(env).catchUp());
 			ctx.waitUntil(routerStub(env).health());
 			ctx.waitUntil(alertUnansweredTexts(env));
-			return;
 		}
-		// The nightly inventory crawl is scheduled at both 06:00 and 07:00 UTC; only the one that is 1 AM in Chicago runs.
-		if (centralHour(controller.scheduledTime) === NIGHTLY_INVENTORY_HOUR) ctx.waitUntil(inventoryDesk(env).startNightly());
 	},
 
 	async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
