@@ -1,6 +1,6 @@
 /* getrockstarai.com additions for Rebel Pro. Scoped under .rs-gra so the other sites are untouched.
    Load after rockstarinfo-rebel.css, aifordealers-rebel.css and aiforpowersports-rebel.css.
-   Local mockup file only. Not deployed. */
+   Deployed to assets.rockstarinfo.com as a new file. */
 
 /* Missed Call Calculator poster: five example rows, stacked label over value */
 .rs-page.rs-page.rs-page.rs-gra .rs-calc--gra{display:grid;grid-template-columns:1fr 1fr;gap:0}

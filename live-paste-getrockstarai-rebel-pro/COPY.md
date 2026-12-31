@@ -1,4 +1,4 @@
-# getrockstarai.com Rebel Pro: proposed copy (mockup only, nothing published)
+# getrockstarai.com Rebel Pro: approved copy (nothing published yet)
 
 Site: **RockstarAI for Business** (getrockstarai.com). Audience: local and small businesses, mainly home services (plumbers, HVAC, electrical), tattoo and piercing shops, and restaurants. Offer: RockstarAI answers every call, text and web inquiry in seconds, books the appointment and sends conversations to your CRM. Four tools: Reception, Lead Response, Booking, Follow Up, plus the Missed Call Calculator. Live in 14 days. Custom pricing, given in the free AI audit.
 
@@ -26,7 +26,7 @@ Hero poster: the live homepage conversation, word for word. A homeowner texts Tu
 | Proof strip | 12 second response / 5.0 stars on Google / 90+ businesses served | 12s Average response / 5.0 Stars on Google / 90+ Businesses served / 14 days To go live | Uses the site's own numbers. "Average response" matches the required wording. |
 | Problem headline | You don't have a lead problem. You have an answering problem. | You don't have an inquiry problem. You have an answering problem. | Removes "lead" and keeps the site's "answering" angle. |
 | Problem card 03 | Leads land everywhere | Inquiries land everywhere | Removes "lead". |
-| Tool card label | LEADS / RockstarAI Lead Response: Replies to every web form, Google and Facebook lead in 12 seconds. | INQUIRIES / RockstarAI Inquiry Response: Replies to every web form, Google and Facebook inquiry in 12 seconds. | Removes "lead" from the product name shown on the page. **Needs Mat's OK**, because it renames a product. The URL /rockstarai-lead-response stays the same so no links break. |
+| Tool card label | LEADS / RockstarAI Lead Response: Replies to every web form, Google and Facebook lead in 12 seconds. | INQUIRIES / RockstarAI Instant Response: Replies to every web form, Google and Facebook inquiry in 12 seconds. | Removes "lead" from the product name shown on the page. Mat picked "RockstarAI Instant Response" on Dec 30, 2026. The URL /rockstarai-lead-response stays the same so no links break. |
 | Two businesses | Same call. Two businesses. A homeowner calls at 7:40 PM with a leak. | Same content, in the Rebel Pro win/lose timeline. | Already strong and specific. Only the layout changes. |
 | Calculator | Missed Call Calculator: How much is voicemail costing you? | Same copy, with the live example numbers (40 calls a week, 25% missed, 40% would book, $450 job, $7,794 a month) in a poster panel. | Real example from the live page. Nothing invented. |
 | Reviews | Don't take our word for it. Real businesses. Real 5 star reviews. (IOM Plumbing LLC, Seven Davis) | Same reviews and the "5.0 on Google, 21 reviews" line, in the Rebel Pro quote layout. | Real Google reviews, quoted as they appear live. |
@@ -50,12 +50,17 @@ The live Reception copy is already clean apart from "lead", so it is kept and pu
 |---|---|---|---|
 | Hero | Every call answered. Every time. | Same | Already blunt and fits the poster headline. |
 | Day one numbers | 12s Average lead response | 12s Average response | Removes "lead". |
-| Other tools card | LEADS / RockstarAI Lead Response: Replies to every web form, Google and Facebook lead in 12 seconds. | INQUIRIES / RockstarAI Inquiry Response: Replies to every web form, Google and Facebook inquiry in 12 seconds. | Removes "lead". Same rename question as the homepage. |
+| Other tools card | LEADS / RockstarAI Lead Response: Replies to every web form, Google and Facebook lead in 12 seconds. | INQUIRIES / RockstarAI Instant Response: Replies to every web form, Google and Facebook inquiry in 12 seconds. | Removes "lead". Same rename question as the homepage. |
 | Bottom CTA | Find out how many calls you're missing. / ...Call the AI Demo | Same headline and body. Buttons: Free Instant AI Audit / Book a Meeting | Two buttons, same as the other Rebel Pro tool pages. |
 
 ## Other pages (not mocked up yet): "lead" fixes to make when they're built
 
 - /rockstarai-lead-response: "Every lead answered in 12 seconds." becomes "Every inquiry answered in 12 seconds." "You paid for that lead. Then it waited." becomes "You paid for that inquiry. Then it waited." "100% of leads answered" becomes "100% of inquiries answered".
 - /rockstarai-follow-up: "wakes up old leads" becomes "wakes up past customers".
-- /rockstar-tech-page: "Reception, Lead Response, Booking and Follow Up" becomes "Reception, Inquiry Response, Booking and Follow Up". "New website lead" in the poster becomes "New website inquiry".
+- /rockstar-tech-page: "Reception, Lead Response, Booking and Follow Up" becomes "Reception, Instant Response, Booking and Follow Up". "New website lead" in the poster becomes "New website inquiry".
 - /missed-call-calculator: the slider label "Calls and leads per week" becomes "Calls and inquiries per week".
+
+## Mat's picks (Dec 30, 2026)
+
+- Hero headline: "EVERY MISSED CALL IS A LOST JOB." (option 1).
+- Product rename: "RockstarAI Lead Response" becomes "RockstarAI Instant Response" everywhere on this site. The URL /rockstarai-lead-response stays the same.

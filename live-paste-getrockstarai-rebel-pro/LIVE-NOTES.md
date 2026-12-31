@@ -64,5 +64,5 @@ Every one of the 14 pages has the footer link `<a href="https://managemychurch.o
 
 ## Mockup notes
 
-- The redesigned pages reuse the powersports Rebel stylesheet, so each paste loads rockstarinfo-rebel.css, aifordealers-rebel.css and aiforpowersports-rebel.css, then getrockstarai-rebel.css. getrockstarai-rebel.css only adds the calculator poster rows, the Google rating line and the 4-tile industry grid. It is local only and not deployed. Before publishing, either deploy it to assets.rockstarinfo.com or fold it into a hosted file.
-- Proposed product rename "RockstarAI Lead Response" to "RockstarAI Inquiry Response" needs Mat's OK.
+- The redesigned pages reuse the powersports Rebel stylesheet, so each paste loads rockstarinfo-rebel.css, aifordealers-rebel.css and aiforpowersports-rebel.css, then getrockstarai-rebel.css. getrockstarai-rebel.css only adds the calculator poster rows, the Google rating line and the 4-tile industry grid. It is now deployed at https://assets.rockstarinfo.com/getrockstarai-rebel.css.
+- Mat picked the rename "RockstarAI Lead Response" to "RockstarAI Instant Response". getrockstarai-rebel.css is now deployed at https://assets.rockstarinfo.com/getrockstarai-rebel.css.
