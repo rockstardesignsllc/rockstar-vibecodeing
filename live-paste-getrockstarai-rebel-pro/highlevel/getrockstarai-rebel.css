@@ -1,0 +1,21 @@
+/* getrockstarai.com additions for Rebel Pro. Scoped under .rs-gra so the other sites are untouched.
+   Load after rockstarinfo-rebel.css, aifordealers-rebel.css and aiforpowersports-rebel.css.
+   Local mockup file only. Not deployed. */
+
+/* Missed Call Calculator poster: five example rows, stacked label over value */
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra > div{padding:12px 14px;border-top:2px solid #d7ceb8}
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra small{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5b554b}
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra b{display:block;font-family:var(--rs-d);font-weight:400;font-size:34px;line-height:1;margin-top:4px}
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra .rs-pay{grid-column:1 / -1;background:var(--rs-ink);color:var(--rs-cream)}
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra .rs-pay small{color:#CFC7B8}
+.rs-page.rs-page.rs-page.rs-gra .rs-calc--gra .rs-pay b{color:var(--rs-cream);font-size:52px}
+
+/* Google rating line under the reviews heading (dark section) */
+.rs-page.rs-page.rs-page.rs-gra .rs-gra-rating{margin:14px 0 0;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:15px}
+.rs-page.rs-page.rs-page.rs-gra .rs-gra-rating .rs-stars{color:var(--rs-red);letter-spacing:2px}
+
+/* Four industry tiles */
+@media (min-width:961px){
+  .rs-page.rs-page.rs-page.rs-gra .rs-tiles--4{grid-template-columns:repeat(4,1fr)}
+}
