@@ -23,6 +23,7 @@ import * as ghl from '../coach/ghl';
 import { isContactGone } from '../highlevel';
 import type { Env } from '../types';
 import { adfDate, buildAdf, type CrmLead } from './build';
+import { firstTouchLead } from './contactlead';
 import { firstTouch, SLOT_WINDOW_MS, vehicleName } from './firsttouch';
 import { BLANK_OPENER, openerLine } from './opener';
 import { routerStub } from './stubs';
@@ -395,7 +396,8 @@ export class CrmSync extends DurableObject<Env> {
 		const now = Date.now();
 		const [contact, place] = await Promise.all([ghl.contact(access, contactId), ghl.location(access)]);
 		const timeZone = place.timezone || 'America/Chicago';
-		const lead = (await routerStub(this.env).leadFor(locationId, contact.email, contact.phone))?.lead ?? null;
+		const stored = (await routerStub(this.env).leadFor(locationId, contact.email, contact.phone))?.lead ?? null;
+		const lead = firstTouchLead(stored, contact);
 		const vehicle = vehicleName(lead);
 		const [slots, rep, opener] = await Promise.all([
 			vehicle && dealer.first_touch_calendar_id
