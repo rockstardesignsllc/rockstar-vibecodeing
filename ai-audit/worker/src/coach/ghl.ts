@@ -237,6 +237,13 @@ const person = (id: string, raw: unknown): Person => {
 	};
 };
 
+/** One custom field on a HighLevel contact. GET /contacts returns `id` and `value`; some payloads also carry a key. */
+export interface ContactCustomField {
+	id: string;
+	key: string;
+	value: string;
+}
+
 export interface ContactRecord extends Person {
 	/** The id of the user the contact is assigned to, empty when unassigned. */
 	assigned_to: string;
@@ -247,6 +254,23 @@ export interface ContactRecord extends Person {
 	source: string;
 	/** Do Not Disturb is on for everything, or for email. */
 	email_blocked: boolean;
+	custom_fields: ContactCustomField[];
+}
+
+const fieldValue = (value: unknown): string => {
+	if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+	return str(value);
+};
+
+/** Custom fields from a HighLevel contact payload. Numerical fields arrive as numbers; blanks and spaces become empty. */
+export function contactCustomFields(raw: unknown): ContactCustomField[] {
+	if (!Array.isArray(raw)) return [];
+	return raw.filter(isRecord).flatMap(field => {
+		const id = str(field.id);
+		const key = str(field.key) || str(field.fieldKey);
+		const value = fieldValue(field.value ?? field.field_value ?? field.fieldValue);
+		return id || key ? [{ id, key, value }] : [];
+	});
 }
 
 const dndActive = (settings: unknown, channel: string): boolean => {
@@ -265,7 +289,8 @@ export async function contact(dealer: Dealer, contactId: string): Promise<Contac
 		state: str(raw.state),
 		zip: str(raw.postalCode),
 		source: str(raw.source),
-		email_blocked: raw.dnd === true || dndActive(raw.dndSettings, 'Email')
+		email_blocked: raw.dnd === true || dndActive(raw.dndSettings, 'Email'),
+		custom_fields: contactCustomFields(raw.customFields)
 	};
 }
 
