@@ -1,20 +1,3 @@
-import type { InventoryFetcher } from './fetcher';
-import type { InventoryDesk } from './store';
-
-export interface Env {
-	/** Every dealer's live inventory and the crawl jobs (one instance, named "us"). */
-	INVENTORY_DESK: DurableObjectNamespace<InventoryDesk>;
-	/** This Worker's InventoryFetcher entrypoint, kept for the admin probe. */
-	INVENTORY_FETCHER: Service<InventoryFetcher>;
-	ADMIN_KEY?: string;
-	HIGHLEVEL_TOKEN?: string;
-	HIGHLEVEL_LOCATION_ID: string;
-	/** Public address used in MCP, search, feed and setup links. */
-	COACH_BASE_URL: string;
-	/** Auto.dev API key for the daily inventory count check. Unset = no check. */
-	AUTODEV_API_KEY?: string;
-}
-
 /**
  * Where the nightly crawler reads a dealer's inventory: one of the website platforms, or "csv" for CSV files the
  * dealer's vendor publishes at fixed links (`csv_urls`).
@@ -37,9 +20,9 @@ export interface InventoryDealer {
 	/** For platform "csv": the vendor's CSV links, one per site, read with feed.ts and joined into one list. */
 	csv_urls?: readonly string[];
 	/**
-	 * Who starts the dealer's crawl. "schedule": the Worker's own 1 AM run, continued by the every-minute cron until
-	 * the dealer is done. "browser": kept so an old nightly automation that still posts browser-run starts a background
-	 * job instead of holding a tab open. "feed": nobody crawls; the dealer's inventory system uploads a CSV file
+	 * Who starts the dealer's crawl. "schedule": the Worker's own 1 AM run. "browser": the admin's browser calls
+	 * POST /inventory/admin/browser-run nightly, because the site refuses the scheduled crawler and accepts the Worker
+	 * only while it answers a browser's request. "feed": nobody crawls; the dealer's inventory system uploads a CSV file
 	 * to the Rockstar FTP inbox, which posts it to POST /inventory/feed/<dealer>/<token> (feed.ts). Any dealer may send a
 	 * feed file; "feed" only means nothing else updates the list.
 	 */
@@ -101,19 +84,5 @@ export interface CrawlSummary {
 	added: number;
 	removed: number;
 	site_total: number | null;
-	note: string;
-}
-
-export type CrawlJobStatus = 'queued' | 'running' | 'done' | 'failed';
-
-export interface CrawlJob {
-	slug: string;
-	status: CrawlJobStatus;
-	trigger: string;
-	started_at: string;
-	updated_at: string;
-	pages_done: number;
-	pages_total: number;
-	vehicles_found: number;
 	note: string;
 }

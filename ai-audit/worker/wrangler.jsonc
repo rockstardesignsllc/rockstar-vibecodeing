@@ -19,7 +19,8 @@
 			{ "name": "COACH_DIRECTORY", "class_name": "CoachDirectory" },
 			{ "name": "ONBOARD_DESK", "class_name": "OnboardDesk" },
 			{ "name": "ADF_ROUTER", "class_name": "AdfRouter" },
-			{ "name": "CRM_SYNC", "class_name": "CrmSync" }
+			{ "name": "CRM_SYNC", "class_name": "CrmSync" },
+			{ "name": "INVENTORY_DESK", "class_name": "InventoryDesk" }
 		]
 	},
 	"migrations": [
@@ -36,10 +37,11 @@
 	"send_email": [{ "name": "ADF_EMAIL" }],
 	// Workers AI (Whisper) transcribes call recordings from dealers' own phone systems (RingCentral, GoTo, Calldrip).
 	"ai": { "binding": "AI" },
-	// /inventory on this host is forwarded to the inventory Worker. Deploy that Worker first so this binding resolves.
-	"services": [{ "binding": "INVENTORY", "service": "rockstar-inventory" }],
-	// Every 10 minutes: checks the client signup forms (src/onboard), ADF router health, and unanswered texts.
-	"triggers": { "crons": ["*/10 * * * *"] },
+	// The inventory crawl's page requests go through this Worker's own InventoryFetcher entrypoint (src/inventory/fetcher.ts).
+	"services": [{ "binding": "INVENTORY_FETCHER", "service": "rockstar-ai-audit", "entrypoint": "InventoryFetcher" }],
+	// Every 10 minutes: checks the client signup forms (src/onboard) and crawls any dealer inventory never loaded.
+	// 06:00 and 07:00 UTC: the nightly inventory crawl, which runs from whichever one is 1 AM in Chicago (CDT or CST).
+	"triggers": { "crons": ["*/10 * * * *", "0 6 * * *", "0 7 * * *"] },
 	"ratelimits": [
 		// New audits per visitor IP, per minute
 		{ "name": "START_LIMITER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },

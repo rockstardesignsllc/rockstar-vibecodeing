@@ -4,31 +4,36 @@
  *   GET  /inventory/search/<dealer>/<token>?query=   the same search as plain JSON {text, total}, for a custom action
  *   GET  /inventory/setup                            status page: counts, last crawls, links to copy, a test search
  *   GET  /inventory/admin/status                     every dealer's counts and recent crawls, with its links (x-admin-key)
- *   POST /inventory/admin/crawl/<dealer>             starts a background crawl and returns at once (x-admin-key)
- *   POST /inventory/admin/browser-run                starts background crawls for the former browser dealers (x-admin-key)
+ *   POST /inventory/admin/crawl/<dealer>             crawls that dealer now (x-admin-key)
+ *   POST /inventory/admin/browser-run                crawls every crawl_trigger "browser" dealer in this request (x-admin-key)
  *   GET  /inventory/admin/vehicles/<dealer>          the stored vehicles (x-admin-key)
  *   POST /inventory/admin/probe/<dealer>             what the dealer's site answers the Worker, per client name (x-admin-key)
  *   POST /inventory/feed/<dealer>/<feed token>       a crawl_trigger "feed" dealer's inventory file (CSV body), from the FTP inbox
  *
  * A dealer's tokens are derived from ADMIN_KEY, so there is no extra secret to set up and the links show on the status
- * page. Dealers are listed in dealers.ts; the crawl itself is in store.ts, crawl.ts and job.ts.
+ * page. Dealers are listed in dealers.ts; the crawl itself is in store.ts and crawl.ts.
  */
-import { sameText } from './admin';
-import type { Env } from './types';
-import SETUP_PAGE from '../../pages/inventory-setup.html';
+import { sameText } from '../admin';
+import type { Env } from '../types';
+import SETUP_PAGE from '../../../pages/inventory-setup.html';
 import { BROWSER_RUN_DEALERS, INVENTORY_DEALERS, inventoryDealer } from './dealers';
-import { directGet, probeDealer } from './crawl';
+import { crawlDealer, directGet, probeDealer } from './crawl';
 import { readFeed } from './feed';
-import { runCrawlTicks } from './job';
 import { handleMcp } from './mcp';
-import { inventoryDesk, type InventoryDesk } from './store';
+import type { InventoryDesk } from './store';
 import { runTool } from './tools';
-import type { CrawlOutcome, InventoryDealer } from './types';
+import type { CrawlOutcome, CrawlSummary, InventoryDealer } from './types';
 
 const json = (status: number, body: object): Response =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-export { inventoryDesk };
+/**
+ * The one InventoryDesk, pinned to eastern North America. The dealers' sites refuse requests from outside the US, and an
+ * object without a location hint lives wherever its first request came from (the first desk, "all", ended up where
+ * every dealer site behind Overfuel or DealerInspire answered 403).
+ */
+export const inventoryDesk = (env: Env): DurableObjectStub<InventoryDesk> =>
+	env.INVENTORY_DESK.get(env.INVENTORY_DESK.idFromName('us'), { locationHint: 'enam' });
 
 /**
  * A dealer's access token: the first 32 hex characters of HMAC-SHA256(ADMIN_KEY, "<purpose>:<slug>"). Purpose
@@ -81,7 +86,22 @@ async function receiveFeed(request: Request, env: Env, dealer: InventoryDealer):
 	return json(200, { ...summary, columns, missing, skipped });
 }
 
-async function handleAdmin(request: Request, env: Env, ctx: ExecutionContext, parts: string[]): Promise<Response> {
+/**
+ * Reads a dealer's pages here, in the Worker answering the admin's request, and hands the result to the desk. Used for
+ * dealers whose sites refuse the scheduled crawler (crawl_trigger "browser").
+ */
+async function crawlInWorker(desk: DurableObjectStub<InventoryDesk>, dealer: InventoryDealer, alertNow: boolean): Promise<CrawlSummary> {
+	const at = Date.now();
+	let outcome: CrawlOutcome;
+	try {
+		outcome = { ok: true, result: await crawlDealer(dealer, directGet) };
+	} catch (error) {
+		outcome = { ok: false, error: error instanceof Error ? error.message : String(error) };
+	}
+	return desk.applyCrawl(dealer, at, outcome, alertNow);
+}
+
+async function handleAdmin(request: Request, env: Env, parts: string[]): Promise<Response> {
 	const key = request.headers.get('x-admin-key') ?? '';
 	if (!env.ADMIN_KEY || !key || !sameText(key, env.ADMIN_KEY)) return json(401, { error: 'admin key required' });
 	const desk = inventoryDesk(env);
@@ -96,23 +116,14 @@ async function handleAdmin(request: Request, env: Env, ctx: ExecutionContext, pa
 		return json(200, { dealers: withLinks });
 	}
 	if (parts.length === 1 && parts[0] === 'browser-run' && request.method === 'POST') {
-		const jobs = await desk.startJobs(BROWSER_RUN_DEALERS, 'browser-run');
-		ctx.waitUntil(runCrawlTicks(env, 25_000));
-		return json(202, { started: true, jobs });
-	}
-	if (parts.length === 1 && parts[0] === 'tick' && request.method === 'POST') {
-		const ticks = await runCrawlTicks(env);
-		return json(200, { ticks });
+		const results: CrawlSummary[] = [];
+		for (const [i, d] of BROWSER_RUN_DEALERS.entries()) results.push(await crawlInWorker(desk, d, i === BROWSER_RUN_DEALERS.length - 1));
+		return json(200, { crawls: results });
 	}
 	const dealer = inventoryDealer(parts[1] ?? '');
 	if (!dealer) return json(404, { error: `unknown dealer; known: ${INVENTORY_DEALERS.map(d => d.slug).join(', ')}` });
 	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST' && dealer.crawl_trigger === 'feed') return json(409, { error: `${dealer.name} is fed by file upload, not crawled` });
-	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') {
-		const job = await desk.startJob(dealer, 'manual', true);
-		ctx.waitUntil(runCrawlTicks(env, 25_000));
-		return json(202, { started: true, job });
-	}
-	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'GET') return json(200, { job: await desk.job(dealer.slug) });
+	if (parts.length === 2 && parts[0] === 'crawl' && request.method === 'POST') return json(200, dealer.crawl_trigger === 'browser' ? await crawlInWorker(desk, dealer, true) : await desk.crawl(dealer));
 	if (parts.length === 2 && parts[0] === 'vehicles' && request.method === 'GET') return json(200, await desk.vehicles(dealer.slug));
 	if (parts.length === 2 && parts[0] === 'probe' && request.method === 'POST') return json(200, { worker: await probeDealer(dealer, directGet), crawler: await desk.probe(dealer) });
 	return json(405, { error: 'method not allowed' });
@@ -135,11 +146,11 @@ async function searchArgs(request: Request, url: URL): Promise<Record<string, un
 	return args;
 }
 
-export async function handleInventory(request: Request, env: Env, ctx: ExecutionContext, parts: string[], url: URL): Promise<Response> {
+export async function handleInventory(request: Request, env: Env, parts: string[], url: URL): Promise<Response> {
 	if (parts.length === 1 && parts[0] === 'setup' && request.method === 'GET') {
 		return new Response(SETUP_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 	}
-	if (parts[0] === 'admin') return handleAdmin(request, env, ctx, parts.slice(1));
+	if (parts[0] === 'admin') return handleAdmin(request, env, parts.slice(1));
 	if (parts[0] === 'feed' && parts.length === 3) {
 		const dealer = await authorizedDealer(env, parts[1] ?? '', parts[2] ?? '', 'inventory-feed');
 		if (!dealer) return json(404, { error: 'not found' });
