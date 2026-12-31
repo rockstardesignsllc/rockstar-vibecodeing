@@ -1,0 +1,76 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/powersports-ai-comparison-page#webpage",
+      "url": "https://aiforpowersports.com/powersports-ai-comparison-page",
+      "name": "RockstarAI vs Kenect, DP360 and PSX Ascend | Powersports AI",
+      "description": "See how RockstarAI compares to Kenect, DP360 and PSX Ascend. An AI workforce that answers, follows up and books 24/7, and works with the CRM you use.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/powersports-ai-comparison-page#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/powersports-ai-comparison-page#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare AI",
+          "item": "https://aiforpowersports.com/powersports-ai-comparison-page"
+        }
+      ]
+    }
+  ]
+}

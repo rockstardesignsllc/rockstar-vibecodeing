@@ -1,0 +1,19 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@id": "#webpage",
+      "@type": "WebPage",
+      "hasPart": [
+        {
+          "@id": "#section-IL7daxUIMx"
+        }
+      ]
+    },
+    {
+      "@id": "#section-IL7daxUIMx",
+      "@type": "WebPageElement",
+      "name": "section-IL7daxUIMx"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "#page",
+      "hasPart": {
+        "@id": "#section-6GlBVmeJgy"
+      }
+    },
+    {
+      "@type": "WebPageElement",
+      "@id": "#section-6GlBVmeJgy"
+    }
+  ]
+}

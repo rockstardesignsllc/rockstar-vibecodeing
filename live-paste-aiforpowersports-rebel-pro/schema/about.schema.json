@@ -1,0 +1,76 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "AboutPage",
+      "@id": "https://aiforpowersports.com/about#webpage",
+      "url": "https://aiforpowersports.com/about",
+      "name": "About RockstarAI | Built by Dealer Veteran Mat Koenig",
+      "description": "RockstarAI was built by Mat Koenig, a 30 year dealership veteran, national sales trainer and NADA and NPDA speaker, to help dealers respond faster.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/about#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/about#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "About",
+          "item": "https://aiforpowersports.com/about"
+        }
+      ]
+    }
+  ]
+}

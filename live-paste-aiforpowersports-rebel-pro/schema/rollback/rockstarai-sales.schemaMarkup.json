@@ -1,0 +1,12 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "hasPart": {
+        "@id": "#section-olwey0KD3W",
+        "@type": "WebPageElement"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "mainEntity": {
+        "@id": "#section-nuDKNEUAyL"
+      }
+    },
+    {
+      "@id": "#section-nuDKNEUAyL",
+      "@type": "WebPageElement"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
-<!-- Rockstar Rebel Pro v2.0 | aiforpowersports.com RockstarAI Sales Rebel Pro mockup (not published) -->
+<!-- Rockstar Rebel Pro v2.0 | aiforpowersports.com RockstarAI Sales Rebel Pro -->
 <link rel="preload" href="https://assets.rockstarinfo.com/fonts/Anton-subset.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="https://assets.rockstarinfo.com/rockstarinfo-rebel.css">
 <link rel="stylesheet" href="https://assets.rockstarinfo.com/aifordealers-rebel.css">
-<link rel="stylesheet" href="aiforpowersports-rebel.css">
+<link rel="stylesheet" href="https://assets.rockstarinfo.com/aiforpowersports-rebel.css">
 <script src="https://assets.rockstarinfo.com/rockstar-shared.js" defer></script>
 <div class="rs-page rs-afd rs-afp">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -184,7 +184,7 @@
     </div>
     <div class="rs-faq">
       <details><summary>Will it quote prices?</summary><p>It shares the information you approve, like listed prices, rebates and current specials. Anything that needs a manager goes to your team with full context.</p></details>
-      <details><summary>Can it handle trade questions?</summary><p>Yes. It captures the year, make, model and miles so your team has what they need. Trade values always come from you.</p></details>
+      <details><summary>Can it handle trade questions?</summary><p>Yes. It captures the year, make, model and condition so your team has what they need. Trade values always come from you.</p></details>
       <details><summary>Does it work with my CRM?</summary><p>Yes. RockstarAI plays nice with your CRM, DMS, inventory feeds and calendar. It sends conversations to your CRM. No rip and replace.</p></details>
       <details><summary>What if a rider wants a real person?</summary><p>It hands the conversation to your team instantly with the full history, so nobody repeats themselves.</p></details>
     </div>
@@ -322,69 +322,4 @@
   var y = page.querySelector('.rs-year');
   if (y) y.textContent = new Date().getFullYear();
 })();
-</script>
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "https://aiforpowersports.com/#organization",
-      "name": "Rockstar Designs LLC",
-      "url": "https://aiforpowersports.com",
-      "sameAs": ["https://rockstarinfo.com"],
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "2222 W Grand River Ave, STE A",
-        "addressLocality": "Okemos",
-        "addressRegion": "MI",
-        "postalCode": "48864",
-        "addressCountry": "US"
-      }
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://aiforpowersports.com/#website",
-      "url": "https://aiforpowersports.com",
-      "name": "AI for Powersports",
-      "publisher": {"@id": "https://aiforpowersports.com/#organization"}
-    },
-    {
-      "@type": "SoftwareApplication",
-      "@id": "https://aiforpowersports.com/#rockstarai",
-      "name": "RockstarAI",
-      "applicationCategory": "BusinessApplication",
-      "description": "RockstarAI answers every call, text and web inquiry for powersports stores in seconds, books the appointment and sends conversations to your CRM. Built for motorcycle, ATV, UTV, marine and RV stores.",
-      "operatingSystem": "Web",
-      "url": "https://aiforpowersports.com",
-      "provider": {"@id": "https://aiforpowersports.com/#organization"}
-    },
-    {
-      "@type": "WebPage",
-      "@id": "https://aiforpowersports.com/#webpage",
-      "url": "https://aiforpowersports.com",
-      "name": "AI for Powersports Dealers | Free AI Audit | RockstarAI",
-      "description": "RockstarAI answers every powersports inquiry, call and text in seconds and books the appointment. Built for motorcycle, ATV, UTV, marine and RV stores.",
-      "isPartOf": {"@id": "https://aiforpowersports.com/#website"},
-      "about": {"@id": "https://aiforpowersports.com/#rockstarai"},
-      "publisher": {"@id": "https://aiforpowersports.com/#organization"}
-    }
-  ]
-}
-</script>
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {"@type": "Question", "name": "Is this just car dealer AI with a new name?", "acceptedAnswer": {"@type": "Answer", "text": "No. RockstarAI for Powersports talks units, riders, seasons and service the way your store does. Same proven engine, built for your world."}},
-    {"@type": "Question", "name": "How fast can my store go live?", "acceptedAnswer": {"@type": "Answer", "text": "Most stores are live in 14 days. We build it around your inventory, your departments and your process, then test it with real questions first."}},
-    {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Custom pricing based on what your store needs. You only pay for the tools you use. Your free AI audit gives you exact numbers."}},
-    {"@type": "Question", "name": "Does it handle the spring rush and the slow season?", "acceptedAnswer": {"@type": "Answer", "text": "That's where it shines. It answers every inquiry when you're slammed in spring and keeps service booked when sales slow down in winter."}},
-    {"@type": "Question", "name": "Does it work for marine and RV?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Motorcycle, ATV, UTV, PWC, boats and RVs, plus multi line stores that sell a bit of everything."}},
-    {"@type": "Question", "name": "Do I own my customer data?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Your customers, conversations and customer data belong to your store. Full stop."}}
-  ]
-}
 </script>

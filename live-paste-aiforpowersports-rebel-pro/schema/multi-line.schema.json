@@ -1,0 +1,129 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/multi-line#webpage",
+      "url": "https://aiforpowersports.com/multi-line",
+      "name": "AI for Multi Line Powersports Dealers | RockstarAI",
+      "description": "RockstarAI answers every inquiry across every brand you carry in 12 seconds and routes each one to the right expert. Built for multi line powersports stores.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/multi-line#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://aiforpowersports.com/multi-line#service"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/multi-line#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Multi Line",
+          "item": "https://aiforpowersports.com/multi-line"
+        }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aiforpowersports.com/multi-line#service",
+      "name": "RockstarAI for Multi Line Powersports Dealers",
+      "serviceType": "AI customer communication for multi line powersports dealerships",
+      "description": "RockstarAI answers every inquiry across every brand you carry in 12 seconds and routes each one to the right expert. Built for multi line powersports stores.",
+      "url": "https://aiforpowersports.com/multi-line",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Powersports dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/multi-line#faq",
+      "url": "https://aiforpowersports.com/multi-line",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can it handle multiple brands?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It's trained on your whole inventory and every brand you carry."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it route by department and brand?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. We set routing rules so each caller and inquiry gets to the right expert."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is setup harder for multi line stores?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Most stores are live in 14 days, no matter how many brands they carry."
+          }
+        }
+      ]
+    }
+  ]
+}

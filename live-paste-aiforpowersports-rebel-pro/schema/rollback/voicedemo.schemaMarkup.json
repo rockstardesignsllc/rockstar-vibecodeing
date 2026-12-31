@@ -1,0 +1,19 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@id": "#webpage-1",
+      "@type": "WebPage",
+      "hasPart": [
+        {
+          "@id": "#section-oYenzmWTEg"
+        }
+      ]
+    },
+    {
+      "@id": "#section-oYenzmWTEg",
+      "@type": "WebPageElement",
+      "cssSelector": "#section-oYenzmWTEg"
+    }
+  ]
+}

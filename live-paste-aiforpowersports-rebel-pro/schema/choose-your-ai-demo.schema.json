@@ -1,0 +1,115 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/choose-your-ai-demo#webpage",
+      "url": "https://aiforpowersports.com/choose-your-ai-demo",
+      "name": "Powersports AI Demos | Call, Text or Try RockstarAI",
+      "description": "Try RockstarAI live. Call the voice AI, text the SMS AI or build a payment with the calculator. Every demo tailors itself to what your store sells.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/choose-your-ai-demo#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/choose-your-ai-demo#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "AI Demos",
+          "item": "https://aiforpowersports.com/choose-your-ai-demo"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/choose-your-ai-demo#faq",
+      "url": "https://aiforpowersports.com/choose-your-ai-demo",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need to buy anything to test it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Start with any demo or grab a free AI audit. No purchase required."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will the demo know about my dealership?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It asks what you sell and tailors the conversation to your answers, so you hear it the way your customers would."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the Engagement Calculator?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It lets customers set their own monthly payment, down payment and term before they visit, so they show up already sold and price objections disappear."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work for my kind of store?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Motorcycle, ATV, UTV, PWC, marine, RV and multi line stores. Car dealers can visit aifordealers.com."
+          }
+        }
+      ]
+    }
+  ]
+}

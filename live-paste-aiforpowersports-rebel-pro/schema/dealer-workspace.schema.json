@@ -1,0 +1,76 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/dealer-workspace#webpage",
+      "url": "https://aiforpowersports.com/dealer-workspace",
+      "name": "Dealer Workspace | RockstarAI Engagement Calculator",
+      "description": "Build custom payment quotes for bikes, side by sides, boats and RVs, then text or email the link to your rider or work the deal at the desk.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/dealer-workspace#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/dealer-workspace#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Dealer Workspace",
+          "item": "https://aiforpowersports.com/dealer-workspace"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/voicedemo#webpage",
+      "url": "https://aiforpowersports.com/voicedemo",
+      "name": "Live Voice AI Demo for Powersports | RockstarAI",
+      "description": "Call 866.521.3366 and talk to a live RockstarAI voice agent. Ask about units, trades and service and hear how it answers and books every call.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/voicedemo#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/voicedemo#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Voice Demo",
+          "item": "https://aiforpowersports.com/voicedemo"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/voicedemo#faq",
+      "url": "https://aiforpowersports.com/voicedemo",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this a real AI or a recording?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It's a live RockstarAI voice agent. Every call is a real conversation that responds to what you say."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will it know about my dealership?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It asks what you sell and tailors the demo to your answers. The version we build for your store is trained on your inventory, hours and process."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will someone call me afterward?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No pressure. If you want to talk next steps, grab a free AI audit and we'll show you what it would do in your store."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How fast could my store have this?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most stores are live in 14 days."
+          }
+        }
+      ]
+    }
+  ]
+}

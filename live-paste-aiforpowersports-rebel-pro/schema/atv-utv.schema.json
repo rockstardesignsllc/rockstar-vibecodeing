@@ -1,0 +1,129 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/atv-utv#webpage",
+      "url": "https://aiforpowersports.com/atv-utv",
+      "name": "AI for ATV and UTV Dealers | RockstarAI",
+      "description": "RockstarAI answers every ATV and side by side inquiry in 12 seconds, handles trade and payment questions and books the visit. Built for ATV and UTV dealers.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/atv-utv#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://aiforpowersports.com/atv-utv#service"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/atv-utv#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "ATV and UTV",
+          "item": "https://aiforpowersports.com/atv-utv"
+        }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aiforpowersports.com/atv-utv#service",
+      "name": "RockstarAI for ATV and UTV Dealers",
+      "serviceType": "AI customer communication for ATV and UTV dealerships",
+      "description": "RockstarAI answers every ATV and side by side inquiry in 12 seconds, handles trade and payment questions and books the visit. Built for ATV and UTV dealers.",
+      "url": "https://aiforpowersports.com/atv-utv",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Powersports dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/atv-utv#faq",
+      "url": "https://aiforpowersports.com/atv-utv",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can it talk about accessories?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It answers the accessory and package questions you approve and passes build details to your team."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it handle hunting and farm buyers differently?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It asks how they'll use the unit and steers the conversation to the right models and next step."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it answer Marketplace messages?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It works the inquiries that come into your CRM and messaging channels, so riders get fast answers instead of silence."
+          }
+        }
+      ]
+    }
+  ]
+}

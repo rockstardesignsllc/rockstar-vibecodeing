@@ -1,0 +1,143 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/rockstarai-sales#webpage",
+      "url": "https://aiforpowersports.com/rockstarai-sales",
+      "name": "AI Sales Assistant for Powersports | RockstarAI Sales",
+      "description": "RockstarAI Sales answers unit, trade and payment questions by text, phone and web chat, then books the test ride or pickup. Your store sells 24/7.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/rockstarai-sales#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://aiforpowersports.com/rockstarai-sales#service"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/rockstarai-sales#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "AI Tools",
+          "item": "https://aiforpowersports.com/ai-tools"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RockstarAI Sales",
+          "item": "https://aiforpowersports.com/rockstarai-sales"
+        }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aiforpowersports.com/rockstarai-sales#service",
+      "name": "RockstarAI Sales",
+      "serviceType": "AI sales assistant for powersports dealerships",
+      "description": "RockstarAI Sales answers unit, trade and payment questions by text, phone and web chat, then books the test ride or pickup. Your store sells 24/7.",
+      "url": "https://aiforpowersports.com/rockstarai-sales",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Powersports dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/rockstarai-sales#faq",
+      "url": "https://aiforpowersports.com/rockstarai-sales",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Will it quote prices?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It shares the information you approve, like listed prices, rebates and current specials. Anything that needs a manager goes to your team with full context."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it handle trade questions?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It captures the year, make, model and condition so your team has what they need. Trade values always come from you."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work with my CRM?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. RockstarAI plays nice with your CRM, DMS, inventory feeds and calendar. It sends conversations to your CRM. No rip and replace."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if a rider wants a real person?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It hands the conversation to your team instantly with the full history, so nobody repeats themselves."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@id": "#webpage",
+      "@type": "WebPage",
+      "mainEntity": {
+        "@id": "#section-ZCXktWhjxi",
+        "@type": "WebPageElement",
+        "name": "section-ZCXktWhjxi"
+      }
+    }
+  ]
+}

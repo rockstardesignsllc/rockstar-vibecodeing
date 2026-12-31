@@ -1,0 +1,143 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/rockstarai-bdc#webpage",
+      "url": "https://aiforpowersports.com/rockstarai-bdc",
+      "name": "AI BDC for Powersports Dealers | 12 Second Response",
+      "description": "RockstarAI BDC answers every OEM, Cycle Trader, Boat Trader, RV Trader and Marketplace inquiry in 12 seconds and follows up until they book.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/rockstarai-bdc#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://aiforpowersports.com/rockstarai-bdc#service"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/rockstarai-bdc#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "AI Tools",
+          "item": "https://aiforpowersports.com/ai-tools"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RockstarAI BDC",
+          "item": "https://aiforpowersports.com/rockstarai-bdc"
+        }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aiforpowersports.com/rockstarai-bdc#service",
+      "name": "RockstarAI BDC",
+      "serviceType": "AI BDC and inquiry follow up for powersports dealerships",
+      "description": "RockstarAI BDC answers every OEM, Cycle Trader, Boat Trader, RV Trader and Marketplace inquiry in 12 seconds and follows up until they book.",
+      "url": "https://aiforpowersports.com/rockstarai-bdc",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Powersports dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/rockstarai-bdc#faq",
+      "url": "https://aiforpowersports.com/rockstarai-bdc",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "We don't have a BDC. Is this for us?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "That's exactly who it's for. RockstarAI gives you a full BDC without adding payroll."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which inquiry sources does it work with?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "OEM websites, Cycle Trader, ATV Trader, Boat Trader, RV Trader, Facebook, your website and more. If it lands in your CRM, RockstarAI can work it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How long does it follow up?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "As long as your process says to. It keeps going until the rider books, answers or opts out."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it compliant?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Messaging is TCPA aware, every text honors STOP instantly, and it runs on registered A2P 10DLC channels."
+          }
+        }
+      ]
+    }
+  ]
+}

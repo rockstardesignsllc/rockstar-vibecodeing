@@ -1,0 +1,143 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com/rockstarai-service#webpage",
+      "url": "https://aiforpowersports.com/rockstarai-service",
+      "name": "AI Service Scheduler for Powersports | RockstarAI",
+      "description": "RockstarAI Service books maintenance, winterization and spring prep by phone and text, sends reminders and keeps your powersports shop busy all year.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "breadcrumb": {
+        "@id": "https://aiforpowersports.com/rockstarai-service#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://aiforpowersports.com/rockstarai-service#service"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aiforpowersports.com/rockstarai-service#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://aiforpowersports.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "AI Tools",
+          "item": "https://aiforpowersports.com/ai-tools"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "RockstarAI Service",
+          "item": "https://aiforpowersports.com/rockstarai-service"
+        }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aiforpowersports.com/rockstarai-service#service",
+      "name": "RockstarAI Service",
+      "serviceType": "AI service scheduling for powersports dealerships",
+      "description": "RockstarAI Service books maintenance, winterization and spring prep by phone and text, sends reminders and keeps your powersports shop busy all year.",
+      "url": "https://aiforpowersports.com/rockstarai-service",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Powersports dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com/rockstarai-service#faq",
+      "url": "https://aiforpowersports.com/rockstarai-service",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can it run winterization and spring prep campaigns?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. RockstarAI makes outbound calls and texts, so it can reach riders before the season and fill your calendar."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it connect to our scheduling tools?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We connect it to the calendar and tools your store uses during setup, so appointments land where your team already looks."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if a customer is upset?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It hands the call to the right person right away with notes, so the rider doesn't have to start over."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it speak other languages?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. RockstarAI offers multilingual support so no rider gets lost in translation."
+          }
+        }
+      ]
+    }
+  ]
+}

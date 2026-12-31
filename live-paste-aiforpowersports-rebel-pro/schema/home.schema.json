@@ -1,0 +1,132 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rockstarinfo.com/#organization",
+      "name": "Rockstar Designs LLC",
+      "alternateName": "RockstarAI",
+      "url": "https://rockstarinfo.com",
+      "slogan": "Communicate Better.",
+      "founder": {
+        "@type": "Person",
+        "name": "Mat Koenig"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2222 W Grand River Ave, STE A",
+        "addressLocality": "Okemos",
+        "addressRegion": "MI",
+        "postalCode": "48864",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-866-521-3366",
+        "contactType": "sales",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiforpowersports.com/#website",
+      "url": "https://aiforpowersports.com/",
+      "name": "RockstarAI for Powersports",
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://aiforpowersports.com#webpage",
+      "url": "https://aiforpowersports.com/",
+      "name": "AI for Powersports Dealers | Free AI Audit | RockstarAI",
+      "description": "RockstarAI answers every powersports inquiry, call and text in seconds and books the appointment. Built for motorcycle, ATV, UTV, marine and RV stores.",
+      "isPartOf": {
+        "@id": "https://aiforpowersports.com/#website"
+      },
+      "publisher": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "inLanguage": "en-US",
+      "about": {
+        "@id": "https://aiforpowersports.com#rockstarai"
+      }
+    },
+    {
+      "@type": "Service",
+      "@id": "https://aiforpowersports.com#rockstarai",
+      "name": "RockstarAI for Powersports",
+      "serviceType": "AI customer communication and appointment booking for powersports dealerships",
+      "description": "RockstarAI answers every powersports inquiry, call and text in seconds and books the appointment. Built for motorcycle, ATV, UTV, marine and RV stores.",
+      "url": "https://aiforpowersports.com/",
+      "provider": {
+        "@id": "https://rockstarinfo.com/#organization"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "United States"
+      },
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Powersports dealerships"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aiforpowersports.com#faq",
+      "url": "https://aiforpowersports.com/",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this just car dealer AI with a new name?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. RockstarAI for Powersports talks units, riders, seasons and service the way your store does. Same proven engine, built for your world."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How fast can my store go live?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most stores are live in 14 days. We build it around your inventory, your departments and your process, then test it with real questions first."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Custom pricing based on what your store needs. You only pay for the tools you use. Your free AI audit gives you exact numbers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it handle the spring rush and the slow season?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "That's where it shines. It answers every inquiry when you're slammed in spring and keeps service booked when sales slow down in winter."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work for marine and RV?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Motorcycle, ATV, UTV, PWC, boats and RVs, plus multi line stores that sell a bit of everything."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I own my customer data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Your customers, conversations and customer data belong to your store. Full stop."
+          }
+        }
+      ]
+    }
+  ]
+}
